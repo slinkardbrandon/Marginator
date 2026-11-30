@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Marginator
+## Notes: Profit-ranked recipes beside the profession window, priced by Auctionator.
+## Author: Brandon Slinkard
+## Version: @project-version@
+## Dependencies: Auctionator
+## OptionalDeps: TradeSkillMaster
+## SavedVariables: MarginatorDB
+## X-License: MIT
+
+Core\Profit.lua
+Core\Rank.lua

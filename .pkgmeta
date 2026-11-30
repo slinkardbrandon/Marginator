@@ -1,0 +1,8 @@
+package-as: Marginator
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+ignore:
+  - spec
+  - docs
+  - README.md

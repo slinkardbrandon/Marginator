@@ -13,14 +13,43 @@ local DEFAULTS = {
 local MIN_FONT_SIZE, MAX_FONT_SIZE = 8, 24
 local MAX_DEPTH = 5
 local REFRESH_DELAY = 0.2
-local USAGE = "Marginator: usage: /marginator, /marginator dock, /marginator thin <0-100>, /marginator slow <0-100>, "
-  .. "/marginator offset <pixels>, or /marginator font <8-24>"
+-- The profession window may show or hide a moment after its event.
+local QUEUE_REFRESH_DELAY = 0.1
+local USAGE = "Marginator: usage: /marginator, /marginator queue, /marginator dock, /marginator thin <0-100>, "
+  .. "/marginator slow <0-100>, /marginator offset <pixels>, or /marginator font <8-24>"
 
 local uiReady = false
 local refreshPending = false
 
-local function chat(message)
-  print("|cffffd100Marginator:|r " .. message)
+local chat = ns.Style.Chat
+
+-- Queues are saved per character: bags, bank and mailbox are per character.
+-- Computed on each call, not cached at load.
+local function queueKey()
+  return UnitName("player") .. "-" .. GetRealmName()
+end
+
+-- This character's queue, or nil. A stored queue from another version, or
+-- one with no items, is deleted.
+function ns.GetQueue()
+  local key = queueKey()
+  local queue = MarginatorDB.queues[key]
+  if not queue then
+    return nil
+  end
+  if queue.version ~= ns.Queue.VERSION or not queue.items or #queue.items == 0 then
+    MarginatorDB.queues[key] = nil
+    return nil
+  end
+  return queue
+end
+
+-- Stores this character's queue. Nil, or a queue with no items, deletes it.
+function ns.SetQueue(queue)
+  if queue and #queue.items == 0 then
+    queue = nil
+  end
+  MarginatorDB.queues[queueKey()] = queue
 end
 
 function ns.Refresh()
@@ -79,47 +108,94 @@ local function initSavedVariables()
   end
   -- Recipe IDs seen on cooldown, so they stay flagged once the cooldown ends.
   MarginatorDB.cooldownRecipes = MarginatorDB.cooldownRecipes or {}
+  -- Build queues, keyed by character.
+  MarginatorDB.queues = MarginatorDB.queues or {}
 end
 
-local INVENTORY_EVENTS = {
-  BAG_UPDATE_DELAYED = true,
-  BANKFRAME_OPENED = true,
-  BANKFRAME_CLOSED = true,
-}
+local function refreshQueue()
+  ns.QueueWindow.Refresh()
+end
+
+local function refreshQueueTwice()
+  ns.QueueWindow.Refresh()
+  C_Timer.After(QUEUE_REFRESH_DELAY, ns.QueueWindow.Refresh)
+end
+
+-- One handler per event, so no event falls through to another's work.
+local handlers = {}
+
+function handlers.ADDON_LOADED(name)
+  if name == ADDON then
+    initSavedVariables()
+    ns.Prices.OnUpdate(ns.RequestRefresh)
+    ns.QueueWindow.Init()
+  end
+  if MarginatorDB then
+    initUI()
+  end
+end
+
+function handlers.TRADE_SKILL_SHOW()
+  initUI()
+  ns.RequestRefresh()
+  refreshQueueTwice()
+end
+
+function handlers.TRADE_SKILL_LIST_UPDATE()
+  initUI()
+  ns.RequestRefresh()
+end
+
+handlers.TRADE_SKILL_CLOSE = refreshQueueTwice
+
+-- Only the queue's "have / buy / craft" state depends on these.
+handlers.BAG_UPDATE_DELAYED = refreshQueue
+handlers.BANKFRAME_OPENED = refreshQueue
+handlers.BANKFRAME_CLOSED = refreshQueue
+
+-- A recipe's ID is the spell ID of its cast, and the event fires once per
+-- craft, so each one counts toward the queued recipe's target.
+function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
+  if unit ~= "player" then
+    return
+  end
+  local queue = ns.GetQueue()
+  if not queue then
+    return
+  end
+  if ns.Queue.RecordCraft(queue, spellID) then
+    if ns.Queue.IsReady(ns.Queue.Find(queue, spellID)) then
+      -- The row moves to "Ready to list".
+      ns.QueueWindow.Rebuild()
+    else
+      ns.QueueWindow.Refresh()
+    end
+  end
+end
 
 local events = CreateFrame("Frame")
 -- An unknown event name throws on register, so each one is tried on its own.
-for _, event in ipairs({ "ADDON_LOADED", "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE" }) do
+for _, event in ipairs({
+  "ADDON_LOADED", "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_CLOSE",
+  "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED",
+}) do
   pcall(events.RegisterEvent, events, event)
 end
-for event in pairs(INVENTORY_EVENTS) do
-  pcall(events.RegisterEvent, events, event)
+-- Only the player's own casts matter. Fall back to every unit's if the
+-- filtered form is missing; the handler checks the unit either way.
+if not pcall(events.RegisterUnitEvent, events, "UNIT_SPELLCAST_SUCCEEDED", "player") then
+  pcall(events.RegisterEvent, events, "UNIT_SPELLCAST_SUCCEEDED")
 end
 
-events:SetScript("OnEvent", function(_, event, arg1)
-  if event == "ADDON_LOADED" then
-    if arg1 == ADDON then
-      initSavedVariables()
-      ns.Prices.OnUpdate(ns.RequestRefresh)
-    end
-    if MarginatorDB then
-      initUI()
-    end
+events:SetScript("OnEvent", function(_, event, ...)
+  -- Saved variables do not exist until our own ADDON_LOADED.
+  if event ~= "ADDON_LOADED" and not MarginatorDB then
     return
   end
-
-  if not MarginatorDB then
-    return
+  local handler = handlers[event]
+  if handler then
+    handler(...)
   end
-  if INVENTORY_EVENTS[event] then
-    -- Only the "have / buy / craft" state depends on these, not the ranking.
-    if uiReady then
-      ns.Panel.RefreshInventory()
-    end
-    return
-  end
-  initUI()
-  ns.RequestRefresh()
 end)
 
 SLASH_MARGINATOR1 = "/marginator"
@@ -140,6 +216,11 @@ SlashCmdList["MARGINATOR"] = function(input)
       ns.Panel.Dock()
     end
     chat("panel docked beside the profession window.")
+    return
+  end
+
+  if message == "queue" then
+    ns.QueueWindow.Toggle()
     return
   end
 

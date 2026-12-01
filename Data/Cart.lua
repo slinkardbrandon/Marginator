@@ -25,26 +25,6 @@ function Cart.InBags(itemID)
   return count(itemID, false)
 end
 
-local function tsmQuantity(method, itemID)
-  if not TSM_API or not TSM_API[method] then
-    return 0
-  end
-  local ok, quantity = pcall(TSM_API[method], "i:" .. itemID)
-  if not ok or type(quantity) ~= "number" then
-    return 0
-  end
-  return quantity
-end
-
--- How many of a crafted item the player is already holding or selling:
--- bags and bank, plus this character's auctions and mailbox when TSM is
--- there to track them. Posting a batch should not make it look uncrafted.
-function Cart.OutputOwned(itemID)
-  return count(itemID, true)
-    + tsmQuantity("GetAuctionQuantity", itemID)
-    + tsmQuantity("GetMailQuantity", itemID)
-end
-
 -- Replaces the "Marginator" shopping list with every auction reagent that
 -- still needs buying. `entries` comes from Shopping.ToBuy.
 -- Returns created, skipped: how many items went on the list, and how many

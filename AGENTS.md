@@ -137,6 +137,8 @@ busted
 - Before running anything, check what the machine has: `busted --version` and `luacheck --version`, then inside WSL if it exists.
 - If the tools are missing, say so and ask before installing anything. Do not report lint or tests as passing when they were not run.
 - With no local tooling, the fallback is CI: with the owner's go-ahead, push a branch and read the run.
+- `spec/helper.lua` loads `Core/` files the way the game does. Add new `Core/` files to its `CORE_FILES` list.
+- When luacheck flags a WoW global, add it to `read_globals` in `.luacheckrc`. Do not relax other rules, and delete unused locals instead of silencing them.
 
 Setup, by platform:
 
@@ -157,8 +159,47 @@ Native Windows, tried on 2026-11-30 on Windows 11 with Smart App Control on:
 - Do not turn Smart App Control off or try to get round it. It is the owner's security setting, and it cannot be turned back on without reinstalling Windows.
 - On such a machine, install WSL (`wsl --install`, then the Ubuntu row above) or rely on CI. Check the state with `(Get-MpComputerStatus).SmartAppControlState`.
 - With Smart App Control off or in evaluation mode, the steps above should carry on to `luarocks install busted` and `luacheck`. That part is untested.
-- `spec/helper.lua` loads `Core/` files the way the game does. Add new `Core/` files to its `CORE_FILES` list.
-- When luacheck flags a WoW global, add it to `read_globals` in `.luacheckrc`. Do not relax other rules, and delete unused locals instead of silencing them.
+
+## What it is for, and decisions already made
+
+The owner wants professions on autopilot: open the window, see the handful of things worth making and how many, buy, craft, list. The goal is paying off the recipes he keeps buying. Judge a feature by whether it shortens that loop.
+
+These were decided with the owner. Do not reopen them without asking.
+
+| Decision | Why |
+| --- | --- |
+| Two levels of detail: "Craft today" stays short, "All recipes" stays detailed | He found the full list overwhelming day to day, but wants the detail when digging into one item. Do not simplify one or complicate the other. |
+| "Craft today" only recommends; the build queue owns shopping, banking, crafting and progress | The tab had grown too many jobs. |
+| A queue is frozen when the batch starts | A rescan reshuffled a batch halfway through. |
+| Progress is counted from craft events, never guessed from inventory | Stock already held counted as done, and sold items came back. |
+| A vendor-sold reagent is always a vendor errand, even when an auction is cheaper | Vials turned up on the auction shopping list. |
+| Picks price an item at the lower of its cheapest listing and realm `DBMarket` | One optimistic listing inflated profit. |
+| Columns show money and percentages, not a blended score | A weighted "Score" column was built and removed; he could not tell what it meant. |
+| Auctionator is the only hard dependency | He does not want to rely on other addons. A similar addon, CraftMargin, exists and was deliberately not used. |
+
+Not confirmed in-game as of 2026-12-01. Guard these and ask the owner before building on them:
+
+- `Data/Bank.lua` Withdraw actually moves reagents.
+- `C_TradeSkillUI.CraftRecipe(recipeID, n)` crafts n and not one. TSM clamps it to 1.
+- Profession detection for the `open <profession>` state.
+- `C_TradeSkillUI.GetRecipeRequirements` behaves on Forever as described above.
+- The build queue window as a whole. Its spec lists the manual checks.
+
+## Adding a feature
+
+1. Anything that touches more than one folder gets a spec first, in `docs/specs/YYYY-MM-DD-<name>.md`. The build queue spec is the model: data shapes, function contracts, UI states, tests, manual checks.
+2. Build `Core/` first with tests, then `Data/`, then `UI/`.
+3. A new `Core/` file goes in `Marginator.toc` and in `CORE_FILES` in `spec/helper.lua`. A new `Data/` or `UI/` file goes in the `.toc`. Order in the `.toc` is load order.
+4. The same change updates `README.md` and `CHANGELOG.md` when the player would notice it.
+5. Finish by listing what the owner has to check in-game. Lint and tests passing is not "works".
+
+## Splitting work between agents
+
+- `Core/` plus its spec file is self-contained and fully testable. It is the safe thing to hand to a subagent or a smaller model, and several can run at once if each owns its own files.
+- `Data/` and `UI/` call APIs nobody here can run. Give them to the strongest model available, and tell it to check each call against the installed addon source first.
+- These files are touched by almost every feature, so they get one writer at a time: `Main.lua`, `UI/Panel.lua`, `UI/QueueWindow.lua`, `Marginator.toc`, `spec/helper.lua`, `.luacheckrc`, `README.md`, `CHANGELOG.md`. When fanning out, let the workers write new files and have one agent do the wiring afterwards.
+- A brief for a worker names its files, the contract it must meet, the lint and test commands, and that it must not commit. It also says the game cannot be run.
+- A worker reports what it ran and what it could not verify. Read its diff before repeating its claims.
 
 ## Working agreements
 

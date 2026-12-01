@@ -10,3 +10,16 @@
 
 Core\Profit.lua
 Core\Rank.lua
+Core\Picks.lua
+Core\Freshness.lua
+Core\Shopping.lua
+Data\DataAge.lua
+Data\Cart.lua
+Data\Bank.lua
+Data\Prices.lua
+Data\SaleRate.lua
+Data\Recipes.lua
+Data\Market.lua
+UI\Panel.lua
+UI\RowTint.lua
+Main.lua

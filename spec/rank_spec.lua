@@ -23,25 +23,68 @@ describe("Rank", function()
     return list
   end
 
-  describe("DefaultKey", function()
-    it("picks score when any result has a score", function()
-      local results = {
-        result("A", { profit = 10 }),
-        result("B", { profit = 5, score = 2 }),
+  describe("Partition", function()
+    it("separates cooldown recipes from repeatable ones, keeping order", function()
+      local transmute = result("Transmute", { profit = 50 })
+      transmute.recipe.hasCooldown = true
+      local second = result("Second transmute", { profit = 10 })
+      second.recipe.hasCooldown = true
+      local input = {
+        result("Potion", { profit = 5 }),
+        transmute,
+        result("Elixir", { profit = 9 }),
+        second,
       }
-      assert.are.equal("score", Rank.DefaultKey(results))
+      local limited, repeatable = Rank.Partition(input)
+      assert.are.same({ "Transmute", "Second transmute" }, names(limited))
+      assert.are.same({ "Potion", "Elixir" }, names(repeatable))
     end)
 
-    it("picks profit when no result has a score", function()
-      local results = {
-        result("A", { profit = 10, saleRate = 0.5 }),
-        result("B", { profit = 5 }),
+    it("returns two empty lists for an empty input", function()
+      local limited, repeatable = Rank.Partition({})
+      assert.are.same({}, limited)
+      assert.are.same({}, repeatable)
+    end)
+  end)
+
+  describe("Arrange", function()
+    local function input()
+      return {
+        result("DeadLoss", { profit = -1, status = "loss", slow = true }),
+        result("SlowBig", { profit = 90, slow = true }),
+        result("NoPrice", { status = "unknown" }),
+        result("GoodSmall", { profit = 5 }),
+        result("Loss", { profit = -20, status = "loss" }),
+        result("SlowThin", { profit = 2, status = "thin", slow = true }),
+        result("GoodBig", { profit = 50 }),
       }
-      assert.are.equal("profit", Rank.DefaultKey(results))
+    end
+
+    it("puts slow but profitable recipes after the ones that sell", function()
+      local worth = Rank.Arrange(input(), "profit", true)
+      assert.are.same({ "GoodBig", "GoodSmall", "SlowBig", "SlowThin" }, names(worth))
     end)
 
-    it("picks profit for an empty list", function()
-      assert.are.equal("profit", Rank.DefaultKey({}))
+    it("puts losses, then slow losses, then unknown recipes in the second list", function()
+      local _, notWorth = Rank.Arrange(input(), "profit", true)
+      assert.are.same({ "Loss", "DeadLoss", "NoPrice" }, names(notWorth))
+    end)
+
+    it("keeps the tiers when the sort direction flips", function()
+      local worth, notWorth = Rank.Arrange(input(), "profit", false)
+      assert.are.same({ "GoodSmall", "GoodBig", "SlowThin", "SlowBig" }, names(worth))
+      assert.are.same({ "Loss", "DeadLoss", "NoPrice" }, names(notWorth))
+    end)
+
+    it("keeps the tiers when sorting by name", function()
+      local worth = Rank.Arrange(input(), "name", false)
+      assert.are.same({ "GoodBig", "GoodSmall", "SlowBig", "SlowThin" }, names(worth))
+    end)
+
+    it("returns two empty lists for an empty input", function()
+      local worth, notWorth = Rank.Arrange({}, "profit", true)
+      assert.are.same({}, worth)
+      assert.are.same({}, notWorth)
     end)
   end)
 
@@ -84,29 +127,29 @@ describe("Rank", function()
 
     it("puts results with a nil sort value after results with a value, by profit descending", function()
       local input = {
-        result("ScoreHigh", { profit = 20, score = 10 }),
-        result("NoScoreLow", { profit = 5 }),
-        result("NoScoreHigh", { profit = 9 }),
-        result("ScoreLow", { profit = 6, score = 3 }),
+        result("RateHigh", { profit = 20, saleRate = 0.9 }),
+        result("NoRateLow", { profit = 5 }),
+        result("NoRateHigh", { profit = 9 }),
+        result("RateLow", { profit = 6, saleRate = 0.3 }),
       }
       assert.are.same(
-        { "ScoreHigh", "ScoreLow", "NoScoreHigh", "NoScoreLow" },
-        names(Rank.Sort(input, "score", true))
+        { "RateHigh", "RateLow", "NoRateHigh", "NoRateLow" },
+        names(Rank.Sort(input, "saleRate", true))
       )
       assert.are.same(
-        { "ScoreLow", "ScoreHigh", "NoScoreHigh", "NoScoreLow" },
-        names(Rank.Sort(input, "score", false))
+        { "RateLow", "RateHigh", "NoRateHigh", "NoRateLow" },
+        names(Rank.Sort(input, "saleRate", false))
       )
     end)
 
     it("keeps unknown recipes last for every sort key and direction, ordered by name", function()
       local input = {
         result("Zed", { status = "unknown", saleRate = 0.9 }),
-        result("Known", { profit = 5, margin = 0.5, saleRate = 0.1, score = 0.5 }),
-        result("Alpha", { status = "unknown", saleRate = 0.8 }),
-        result("Other", { profit = 7, margin = 0.2, saleRate = 0.3, score = 2.1 }),
+        result("Known", { cost = 10, profit = 5, margin = 0.5, saleRate = 0.1 }),
+        result("Alpha", { status = "unknown", cost = 99, saleRate = 0.8 }),
+        result("Other", { cost = 35, profit = 7, margin = 0.2, saleRate = 0.3 }),
       }
-      for _, key in ipairs({ "score", "profit", "margin", "saleRate", "name" }) do
+      for _, key in ipairs({ "cost", "profit", "margin", "saleRate", "name" }) do
         for _, descending in ipairs({ true, false }) do
           local sorted = names(Rank.Sort(input, key, descending))
           assert.are.equal("Alpha", sorted[3])
@@ -130,7 +173,7 @@ describe("Rank", function()
         result("Beta", { profit = 5 }),
         result("Alpha", { profit = 5 }),
       }
-      assert.are.same({ "Alpha", "Beta" }, names(Rank.Sort(input, "score", true)))
+      assert.are.same({ "Alpha", "Beta" }, names(Rank.Sort(input, "saleRate", true)))
     end)
 
     it("does not mutate the input table", function()

@@ -8,5 +8,7 @@ read_globals = {
   "CreateScrollBoxListLinearView", "CreateDataProvider", "ScrollUtil",
   "ScrollBoxListMixin", "ScrollBoxConstants", "ProfessionsFrame",
   "GetMoneyString", "GameTooltip", "Auctionator", "TSM_API", "print",
+  "GetSpellBaseCooldown", "hooksecurefunc", "TSM_APPHELPER_LOAD_DATA", "time", "GetItemCount",
+  "Constants", "NUM_BAG_SLOTS", "C_Container", "BankFrame", "UIParent",
 }
 files["spec"] = { std = "+busted" }

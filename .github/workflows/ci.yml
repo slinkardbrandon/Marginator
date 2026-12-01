@@ -27,7 +27,7 @@ jobs:
           luarocks install busted
 
       - name: Lint
-        run: luacheck Core spec
+        run: luacheck Core Data UI Main.lua spec
 
       - name: Test
         run: busted

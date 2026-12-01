@@ -1,0 +1,126 @@
+local _, ns = ...
+
+-- Reads the learned recipes of the open profession into plain tables that
+-- Core can consume.
+local Recipes = {}
+ns.Recipes = Recipes
+
+local function outputItemID(recipeID)
+  local output = C_TradeSkillUI.GetRecipeOutputItemData(recipeID, {})
+  if not output then
+    return nil
+  end
+  if output.itemID then
+    return output.itemID
+  end
+  if output.hyperlink then
+    return tonumber(output.hyperlink:match("item:(%d+)"))
+  end
+  return nil
+end
+
+local function readReagents(schematic)
+  local reagents = {}
+  for _, slot in ipairs(schematic.reagentSlotSchematics or {}) do
+    local first = slot.reagents and slot.reagents[1]
+    if slot.reagentType == Enum.CraftingReagentType.Basic and first and first.itemID then
+      reagents[#reagents + 1] = {
+        itemID = first.itemID,
+        quantity = slot.quantityRequired or 1,
+      }
+    end
+  end
+  return reagents
+end
+
+-- Returns onCooldown, hasCooldown.
+-- The game only reports a cooldown while it is running, so "has a cooldown"
+-- is inferred: it is running now, the recipe uses charges, the spell has a
+-- base cooldown, or we saw it on cooldown before and saved that.
+local function readCooldown(recipeID)
+  local remaining, maxCharges
+  if C_TradeSkillUI.GetRecipeCooldown then
+    local _
+    remaining, _, _, maxCharges = C_TradeSkillUI.GetRecipeCooldown(recipeID)
+  end
+  local onCooldown = remaining ~= nil
+
+  local seen = MarginatorDB.cooldownRecipes
+  if onCooldown then
+    seen[recipeID] = true
+  end
+
+  local baseCooldown = GetSpellBaseCooldown and GetSpellBaseCooldown(recipeID) or 0
+  local hasCooldown = onCooldown
+    or seen[recipeID] == true
+    or (maxCharges or 0) > 0
+    or (baseCooldown or 0) > 0
+  return onCooldown, hasCooldown
+end
+
+local function readRecipe(recipeID)
+  local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
+  if not info or not info.learned then
+    return nil
+  end
+  local schematic = C_TradeSkillUI.GetRecipeSchematic(recipeID, false)
+  if not schematic then
+    return nil
+  end
+  local itemID = outputItemID(recipeID)
+  if not itemID then
+    return nil
+  end
+  local onCooldown, hasCooldown = readCooldown(recipeID)
+  return {
+    id = recipeID,
+    name = info.name or ("Recipe " .. recipeID),
+    icon = info.icon,
+    outputItemID = itemID,
+    yield = schematic.quantityMin or 1,
+    reagents = readReagents(schematic),
+    onCooldown = onCooldown,
+    hasCooldown = hasCooldown,
+  }
+end
+
+-- The name of the first thing a recipe needs nearby that is missing right
+-- now, such as "Fermenter" or "Anvil", or nil when nothing blocks it.
+-- Read live, not cached: it changes as the player walks around.
+function Recipes.UnmetRequirement(recipeID)
+  if not C_TradeSkillUI.GetRecipeRequirements then
+    return nil
+  end
+  local requirements = C_TradeSkillUI.GetRecipeRequirements(recipeID)
+  if type(requirements) ~= "table" then
+    return nil
+  end
+  for _, requirement in ipairs(requirements) do
+    if requirement.met == false then
+      return requirement.name or "something nearby"
+    end
+  end
+  return nil
+end
+
+function Recipes.Read()
+  local recipes = {}
+  for _, recipeID in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
+    local recipe = readRecipe(recipeID)
+    if recipe then
+      recipes[#recipes + 1] = recipe
+    end
+  end
+  return recipes
+end
+
+-- The first recipe wins when two recipes make the same item.
+function Recipes.IndexByOutput(recipes)
+  local index = {}
+  for _, recipe in ipairs(recipes) do
+    if not index[recipe.outputItemID] then
+      index[recipe.outputItemID] = recipe
+    end
+  end
+  return index
+end

@@ -22,14 +22,49 @@ local function byProfitDescending(a, b)
   return byName(a, b)
 end
 
--- `score` when any result has one (sale rate is available), else `profit`.
-function Rank.DefaultKey(results)
+-- Splits results into recipes gated by a cooldown and recipes that can be
+-- crafted back to back. Each list keeps the input order.
+function Rank.Partition(results)
+  local limited, repeatable = {}, {}
   for _, result in ipairs(results) do
-    if result.score ~= nil then
-      return "score"
+    if result.recipe.hasCooldown then
+      limited[#limited + 1] = result
+    else
+      repeatable[#repeatable + 1] = result
     end
   end
-  return "profit"
+  return limited, repeatable
+end
+
+-- 1 sells and pays, 2 pays but sells slowly, 3 loses money, 4 loses money
+-- and sells slowly, 5 unknown.
+local function tierOf(result)
+  if result.status == "unknown" then
+    return 5
+  end
+  if result.status == "loss" then
+    return result.slow and 4 or 3
+  end
+  return result.slow and 2 or 1
+end
+
+-- Orders results by tier first and by the sort key inside each tier.
+-- Returns two lists: `worth` (tiers 1 and 2) and `notWorth` (tiers 3 to 5).
+function Rank.Arrange(results, key, descending)
+  local tiers = { {}, {}, {}, {}, {} }
+  for _, result in ipairs(results) do
+    local tier = tiers[tierOf(result)]
+    tier[#tier + 1] = result
+  end
+
+  local worth, notWorth = {}, {}
+  for index, tier in ipairs(tiers) do
+    local target = index <= 2 and worth or notWorth
+    for _, result in ipairs(Rank.Sort(tier, key, descending)) do
+      target[#target + 1] = result
+    end
+  end
+  return worth, notWorth
 end
 
 -- Returns a new table. Order:

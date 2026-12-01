@@ -1,0 +1,179 @@
+local helper = require("spec.helper")
+
+describe("Picks", function()
+  local Profit, Picks
+
+  before_each(function()
+    local ns = helper.load()
+    Profit, Picks = ns.Profit, ns.Picks
+  end)
+
+  -- One recipe: item 100 from one of item 2. Reagent costs 100.
+  local function setup(options)
+    options = options or {}
+    local recipe = helper.recipe(100, { { 2, 1 } }, options.yield, options.name)
+    recipe.hasCooldown = options.hasCooldown or false
+    recipe.onCooldown = options.onCooldown or false
+    local ctx = helper.ctx({
+      auction = { [100] = options.listed or 300, [2] = 100 },
+      saleRate = { [100] = options.saleRate },
+      market = { [100] = options.market },
+      marketShare = options.marketShare,
+      maxQuantity = options.maxQuantity,
+      maxPicks = options.maxPicks,
+    })
+    return Profit.Evaluate(recipe, ctx), ctx
+  end
+
+  describe("pricing", function()
+    it("prices at the cheapest listing when there is no market value", function()
+      local pick = Picks.Evaluate(setup({ listed = 300 }))
+      assert.are.equal(300, pick.sellPrice)
+      assert.is_false(pick.cappedByMarket)
+      -- 300 * 0.95 = 285, minus 100
+      assert.are.equal(185, pick.profit)
+    end)
+
+    it("prices at the market value when the listing is higher", function()
+      local pick = Picks.Evaluate(setup({ listed = 300, market = { marketValue = 200 } }))
+      assert.are.equal(200, pick.sellPrice)
+      assert.is_true(pick.cappedByMarket)
+      -- 200 * 0.95 = 190, minus 100
+      assert.are.equal(90, pick.profit)
+    end)
+
+    it("keeps the listing when the market value is higher", function()
+      local pick = Picks.Evaluate(setup({ listed = 300, market = { marketValue = 900 } }))
+      assert.are.equal(300, pick.sellPrice)
+      assert.is_false(pick.cappedByMarket)
+    end)
+  end)
+
+  describe("filters", function()
+    it("drops a recipe that only profits at an inflated listing", function()
+      assert.is_nil(Picks.Evaluate(setup({ listed = 300, market = { marketValue = 100 } })))
+    end)
+
+    it("drops a recipe with a thin margin", function()
+      -- 110 * 0.95 = 104, profit 4 on a cost of 100
+      assert.is_nil(Picks.Evaluate(setup({ listed = 110 })))
+    end)
+
+    it("drops a slow seller", function()
+      assert.is_nil(Picks.Evaluate(setup({ saleRate = 0.2 })))
+    end)
+
+    it("drops a recipe that is on cooldown", function()
+      assert.is_nil(Picks.Evaluate(setup({ hasCooldown = true, onCooldown = true })))
+    end)
+
+    it("drops a recipe with no listing for its output", function()
+      local recipe = helper.recipe(100, { { 2, 1 } })
+      local ctx = helper.ctx({ auction = { [2] = 100 } })
+      assert.is_nil(Picks.Evaluate(Profit.Evaluate(recipe, ctx), ctx))
+    end)
+
+    it("drops a recipe with an unpriced reagent", function()
+      local recipe = helper.recipe(100, { { 2, 1 } })
+      local ctx = helper.ctx({ auction = { [100] = 300 } })
+      assert.is_nil(Picks.Evaluate(Profit.Evaluate(recipe, ctx), ctx))
+    end)
+
+    it("drops a recipe that sells less than one craft a day", function()
+      assert.is_nil(Picks.Evaluate(setup({ market = { soldPerDay = 1 } })))
+    end)
+  end)
+
+  describe("quantity", function()
+    it("suggests a quarter of daily sales by default", function()
+      local pick = Picks.Evaluate(setup({ market = { soldPerDay = 40 } }))
+      assert.are.equal(10, pick.quantity)
+      assert.is_false(pick.flooded)
+      assert.are.equal(1000, pick.spend)
+      assert.are.equal(1850, pick.total)
+    end)
+
+    it("uses the market share from the context", function()
+      local pick = Picks.Evaluate(setup({ market = { soldPerDay = 40 }, marketShare = 0.5 }))
+      assert.are.equal(20, pick.quantity)
+    end)
+
+    it("divides by the recipe yield", function()
+      local pick = Picks.Evaluate(setup({ market = { soldPerDay = 40 }, yield = 5 }))
+      -- 10 items a day is 2 crafts of 5
+      assert.are.equal(2, pick.quantity)
+    end)
+
+    it("caps the quantity", function()
+      local pick = Picks.Evaluate(setup({ market = { soldPerDay = 4000 } }))
+      assert.are.equal(20, pick.quantity)
+    end)
+
+    it("cuts the quantity when the auction house is flooded", function()
+      -- 240 listed against 40 a day is 6 days of supply: half of 10
+      local pick = Picks.Evaluate(setup({ market = { soldPerDay = 40, available = 240 } }))
+      assert.are.equal(5, pick.quantity)
+      assert.is_true(pick.flooded)
+    end)
+
+    it("leaves the quantity alone under three days of supply", function()
+      local pick = Picks.Evaluate(setup({ market = { soldPerDay = 40, available = 100 } }))
+      assert.are.equal(10, pick.quantity)
+      assert.is_false(pick.flooded)
+    end)
+
+    it("suggests one craft for a cooldown recipe that is ready", function()
+      local pick = Picks.Evaluate(setup({ hasCooldown = true, market = { soldPerDay = 400 } }))
+      assert.are.equal(1, pick.quantity)
+      assert.are.equal(185, pick.total)
+    end)
+
+    it("leaves quantity nil without demand data and totals one craft", function()
+      local pick = Picks.Evaluate(setup())
+      assert.is_nil(pick.quantity)
+      assert.are.equal(185, pick.total)
+    end)
+  end)
+
+  describe("Select", function()
+    local function build(maxPicks)
+      local big = helper.recipe(100, { { 2, 1 } }, 1, "Big")
+      local small = helper.recipe(101, { { 2, 1 } }, 1, "Small")
+      local popular = helper.recipe(102, { { 2, 1 } }, 1, "Popular")
+      local loser = helper.recipe(103, { { 2, 1 } }, 1, "Loser")
+      local ctx = helper.ctx({
+        auction = { [100] = 1000, [101] = 200, [102] = 200, [103] = 50, [2] = 100 },
+        market = {
+          [100] = { soldPerDay = 8 },
+          [101] = { soldPerDay = 8 },
+          [102] = { soldPerDay = 80 },
+          [103] = { soldPerDay = 80 },
+        },
+        maxPicks = maxPicks,
+      })
+      return Picks.Select(Profit.EvaluateAll({ small, loser, popular, big }, ctx), ctx)
+    end
+
+    local function names(picks)
+      local list = {}
+      for index, pick in ipairs(picks) do
+        list[index] = pick.result.recipe.name
+      end
+      return list
+    end
+
+    it("ranks by total profit, not profit per craft", function()
+      -- Big: 850 x 2. Popular: 90 x 20. Small: 90 x 2. Loser is dropped.
+      assert.are.same({ "Popular", "Big", "Small" }, names(build()))
+    end)
+
+    it("keeps only the best maxPicks", function()
+      assert.are.same({ "Popular", "Big" }, names(build(2)))
+    end)
+
+    it("returns an empty list when nothing qualifies", function()
+      local ctx = helper.ctx()
+      assert.are.same({}, Picks.Select({}, ctx))
+    end)
+  end)
+end)

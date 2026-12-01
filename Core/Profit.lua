@@ -8,6 +8,7 @@ local _, ns = ...
 --   getSaleRate     = function(itemID) -> number 0..1|nil,
 --   recipesByOutput = { [itemID] = Recipe },
 --   afterCut = number, thinMargin = number, maxDepth = number,
+--   slowSaleRate = number|nil (sale rate below this marks a slow seller),
 -- }
 local Profit = {}
 ns.Profit = Profit
@@ -70,6 +71,11 @@ function Profit.UnitCost(itemID, ctx, visited, depth)
   return nil, nil
 end
 
+-- What one craft brings in at `price` per item, after the auction house cut.
+function Profit.Revenue(price, yield, afterCut)
+  return math.floor(price * yield * afterCut + EPSILON)
+end
+
 local function statusOf(result, ctx)
   if result.cost == nil or result.revenue == nil then
     return "unknown"
@@ -110,7 +116,7 @@ function Profit.Evaluate(recipe, ctx)
 
   local outputPrice = ctx.getAuctionPrice(recipe.outputItemID)
   if outputPrice then
-    result.revenue = math.floor(outputPrice * recipe.yield * ctx.afterCut + EPSILON)
+    result.revenue = Profit.Revenue(outputPrice, recipe.yield, ctx.afterCut)
   end
 
   if result.cost and result.revenue then
@@ -121,9 +127,11 @@ function Profit.Evaluate(recipe, ctx)
   end
 
   result.saleRate = ctx.getSaleRate(recipe.outputItemID)
-  if result.profit and result.saleRate then
-    result.score = result.profit * result.saleRate
-  end
+  -- A slow seller has a known sale rate under the threshold. No sale rate
+  -- (TSM absent, or no data for the item) is never slow.
+  result.slow = result.saleRate ~= nil
+    and ctx.slowSaleRate ~= nil
+    and result.saleRate < ctx.slowSaleRate
 
   result.status = statusOf(result, ctx)
   return result

@@ -1,0 +1,3 @@
+# Keep LF everywhere. The Lua tooling runs on Linux in CI and WSL, and the
+# repo is worked on from more than one machine.
+* text=auto eol=lf

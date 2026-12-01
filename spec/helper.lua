@@ -2,7 +2,7 @@
 -- the addon name and a shared namespace table as varargs.
 local helper = {}
 
-local CORE_FILES = { "Core/Profit.lua", "Core/Rank.lua" }
+local CORE_FILES = { "Core/Profit.lua", "Core/Rank.lua", "Core/Picks.lua", "Core/Freshness.lua", "Core/Shopping.lua" }
 
 function helper.load()
   local ns = {}
@@ -33,6 +33,12 @@ function helper.ctx(overrides)
     afterCut = overrides.afterCut or 0.95,
     thinMargin = overrides.thinMargin or 0.05,
     maxDepth = overrides.maxDepth or 5,
+    slowSaleRate = overrides.slowSaleRate or 0.4,
+    getMarket = function(itemID) return (overrides.market or {})[itemID] end,
+    marketShare = overrides.marketShare,
+    floodDays = overrides.floodDays,
+    maxQuantity = overrides.maxQuantity,
+    maxPicks = overrides.maxPicks,
   }
 end
 

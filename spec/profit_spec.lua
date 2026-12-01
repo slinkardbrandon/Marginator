@@ -15,6 +15,12 @@ describe("Profit", function()
       assert.are.equal(316, result.revenue)
     end)
 
+    it("exposes the revenue calculation for other prices", function()
+      assert.are.equal(316, Profit.Revenue(333, 1, 0.95))
+      assert.are.equal(2850, Profit.Revenue(1000, 3, 0.95))
+      assert.are.equal(95, Profit.Revenue(100, 1, 0.95))
+    end)
+
     it("multiplies revenue by the recipe yield", function()
       local recipe = helper.recipe(100, {}, 3)
       local result = Profit.Evaluate(recipe, helper.ctx({ auction = { [100] = 1000 } }))
@@ -310,34 +316,58 @@ describe("Profit", function()
     end)
   end)
 
-  describe("sale rate and score", function()
-    it("returns nil score when sale rate is nil", function()
+  describe("sale rate", function()
+    it("returns nil sale rate when none is known", function()
       local recipe = helper.recipe(100, { { 2, 1 } })
       local result = Profit.Evaluate(recipe, helper.ctx({
         auction = { [100] = 200, [2] = 100 },
       }))
       assert.is_nil(result.saleRate)
-      assert.is_nil(result.score)
     end)
 
-    it("computes score as profit x sale rate", function()
+    it("reports the sale rate of the crafted item", function()
       local recipe = helper.recipe(100, { { 2, 1 } })
       local result = Profit.Evaluate(recipe, helper.ctx({
         auction = { [100] = 200, [2] = 100 },
-        saleRate = { [100] = 0.5 },
+        saleRate = { [100] = 0.5, [2] = 0.9 },
       }))
       assert.are.equal(0.5, result.saleRate)
-      assert.are.equal(45, result.score)
     end)
 
-    it("returns nil score for an unknown recipe even with a sale rate", function()
+    local function withSaleRate(rate, threshold)
+      local recipe = helper.recipe(100, { { 2, 1 } })
+      return Profit.Evaluate(recipe, helper.ctx({
+        auction = { [100] = 200, [2] = 100 },
+        saleRate = { [100] = rate },
+        slowSaleRate = threshold,
+      }))
+    end
+
+    it("flags a recipe as slow when its sale rate is under the threshold", function()
+      assert.is_true(withSaleRate(0.39).slow)
+    end)
+
+    it("does not flag a recipe at or above the threshold", function()
+      assert.is_false(withSaleRate(0.4).slow)
+      assert.is_false(withSaleRate(0.9).slow)
+    end)
+
+    it("does not flag a recipe with no sale rate", function()
+      assert.is_false(withSaleRate(nil).slow)
+    end)
+
+    it("uses the slow threshold from the context", function()
+      assert.is_true(withSaleRate(0.5, 0.6).slow)
+    end)
+
+    it("reports the sale rate for an unknown recipe", function()
       local recipe = helper.recipe(100, { { 2, 1 } })
       local result = Profit.Evaluate(recipe, helper.ctx({
         auction = { [100] = 200 },
         saleRate = { [100] = 0.5 },
       }))
+      assert.are.equal("unknown", result.status)
       assert.are.equal(0.5, result.saleRate)
-      assert.is_nil(result.score)
     end)
   end)
 

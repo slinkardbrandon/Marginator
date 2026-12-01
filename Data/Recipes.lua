@@ -103,11 +103,59 @@ function Recipes.UnmetRequirement(recipeID)
   return nil
 end
 
+-- The ID and name of the profession whose window is open, or nil when the
+-- client cannot say. The parent is preferred, which keeps the ID stable when
+-- the client reports a child skill line.
+local function baseProfession()
+  if not C_TradeSkillUI.GetBaseProfessionInfo then
+    return nil
+  end
+  local info = C_TradeSkillUI.GetBaseProfessionInfo()
+  if not info then
+    return nil
+  end
+  return info.parentProfessionID or info.professionID, info.parentProfessionName or info.professionName
+end
+
+-- True when the profession window is showing this profession. A nil ID on
+-- either side cannot be compared, so any open profession window counts.
+function Recipes.IsProfessionOpen(professionID)
+  if not ProfessionsFrame or not ProfessionsFrame:IsShown() then
+    return false
+  end
+  if professionID == nil then
+    return true
+  end
+  local openID = baseProfession()
+  if openID == nil then
+    return true
+  end
+  return openID == professionID
+end
+
+-- Read live. A recipe with charges is only on cooldown once they run out.
+function Recipes.IsOnCooldown(recipeID)
+  if not C_TradeSkillUI.GetRecipeCooldown then
+    return false
+  end
+  local remaining, _, charges, maxCharges = C_TradeSkillUI.GetRecipeCooldown(recipeID)
+  if remaining == nil then
+    return false
+  end
+  if (maxCharges or 0) > 0 and (charges or 0) > 0 then
+    return false
+  end
+  return true
+end
+
 function Recipes.Read()
+  local professionID, professionName = baseProfession()
   local recipes = {}
   for _, recipeID in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
     local recipe = readRecipe(recipeID)
     if recipe then
+      recipe.professionID = professionID
+      recipe.professionName = professionName
       recipes[#recipes + 1] = recipe
     end
   end

@@ -2,7 +2,9 @@
 -- the addon name and a shared namespace table as varargs.
 local helper = {}
 
-local CORE_FILES = { "Core/Profit.lua", "Core/Rank.lua", "Core/Picks.lua", "Core/Freshness.lua", "Core/Shopping.lua" }
+local CORE_FILES = {
+  "Core/Profit.lua", "Core/Rank.lua", "Core/Picks.lua", "Core/Freshness.lua", "Core/Shopping.lua", "Core/Queue.lua",
+}
 
 function helper.load()
   local ns = {}
@@ -55,6 +57,7 @@ function helper.recipe(outputItemID, reagents, yield, name)
     yield = yield or 1,
     reagents = list,
     onCooldown = false,
+    hasCooldown = false,
   }
 end
 

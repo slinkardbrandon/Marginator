@@ -13,6 +13,7 @@ Core\Rank.lua
 Core\Picks.lua
 Core\Freshness.lua
 Core\Shopping.lua
+Core\Queue.lua
 Data\DataAge.lua
 Data\Cart.lua
 Data\Bank.lua
@@ -20,6 +21,8 @@ Data\Prices.lua
 Data\SaleRate.lua
 Data\Recipes.lua
 Data\Market.lua
+UI\Style.lua
 UI\Panel.lua
 UI\RowTint.lua
+UI\QueueWindow.lua
 Main.lua

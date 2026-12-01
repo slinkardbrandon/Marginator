@@ -14,9 +14,11 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 - Optional sale-rate weighting from TradeSkillMaster.
 - Cooldown recipes grouped above a divider.
 - Slow sellers (under 40% sale rate) dimmed and ranked below recipes that sell; losses under their own divider.
-- Spend column, reagent breakdown and Auctionator shopping lists (per recipe or for the whole list) on "Craft today".
-- Vendor and bank errand lines, a bank Withdraw button, per-recipe craft state and a "Craft next" button on "Craft today".
-- Progress tracking on "Craft today": crafted items count toward each recipe's target, and errands cover only what is left.
+- Spend column and a "Start batch" button on "Craft today".
+- Build queue: a window of its own holding one batch per character, started from "Craft today" and opened with `/marginator queue`.
+- Build queue rows count each craft as it lands, with editable targets, removable rows and a "Ready to list" section for finished recipes.
+- Build queue errands: an Auctionator shopping list, vendor and bank lines, a bank Withdraw button, per-recipe craft state and a "Craft next" button.
+- Reagent sources are fixed when a batch starts, so a price change cannot rewrite the shopping list mid-batch.
 - Recipes that need something nearby, such as a Fermenter, are skipped by "Craft next" until you are next to one.
 - Draggable panel with a saved position, and `/marginator dock` to reset it.
 - Data age footer on "Craft today", with a rescan or reload prompt once prices are over three hours old.

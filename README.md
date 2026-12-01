@@ -7,6 +7,7 @@ Profit-ranked recipes beside the WoW Forever profession window, priced by Auctio
 ## What it does
 
 - Docks a panel beside the default profession window that lists your recipes from most to least profitable.
+- Turns the day's best recipes into a build queue that tracks buying, banking and crafting until each one is ready to list.
 - Tints unprofitable and thin-margin recipes in Blizzard's own recipe list.
 - Costs a reagent at the cheaper of buying it or crafting it, when the same profession can craft it.
 - Ranks slow sellers below recipes that sell, when TradeSkillMaster is loaded.
@@ -29,25 +30,47 @@ Open a profession window. The panel appears to its right, with two tabs.
 
 A short list of what to make and how many. For each recipe it shows the suggested number of crafts, what the reagents for that many cost, and the profit once they sell.
 
-- Hover a row to see every reagent it needs and how many you still have to buy.
-- Right-click a row to put its missing reagents on an Auctionator shopping list, with quantities.
-- "Shop all" does the same for the whole list. The list is named "Marginator" and sits on Auctionator's Shopping tab; at the auction house it starts searching straight away.
-- Vendor reagents and anything already in your bags or bank are left off the shopping list.
-- The footer lists what to pick up from a vendor for the whole list, such as vials, and what to fetch from your bank. Both update as your bags change.
-- With the bank window open, "Withdraw" moves those reagents to your bags. It takes whole stacks.
-- Each row's last cell shows where that recipe stands: `shop`, `in bank`, or `Craft 20` once your bags cover it. Click it to craft.
-- The list tracks what you have already made. The Make column counts up (`7/20`) and shows a tick when a recipe is finished, and finished crafts stop asking for reagents.
-- Made items count wherever they are: bags, bank, and with TradeSkillMaster your mailbox and active auctions too. Posting a batch does not put it back on the to-do list.
-- "Craft next" crafts the first ready recipe on the list. The game crafts one recipe per click, so click it again when each one finishes.
-- A recipe that needs something nearby, such as a Fermenter or an Anvil, shows `not here` until you are standing next to one. "Craft next" skips it and moves on.
+- Hover a row to see why it is on the list: spend, profit, the price it assumes and how many sell per day.
+- Click a row to select that recipe in the profession window.
+- The footer totals the spend and profit for the whole list.
+- "Start batch" freezes the list into a build queue and opens the queue window. That is where the shopping, banking and crafting happen.
 - Drag the panel by its background to move it. `/marginator dock` snaps it back beside the profession window.
-
 - An item is priced at the lower of its cheapest listing and your realm's TSM market value, so one optimistic listing cannot inflate it.
 - Losses, thin margins, slow sellers and recipes on cooldown are left out.
 - The quantity is a quarter of what sells per day, cut back when the auction house is already crowded, and capped at 20.
 - The list is ranked by total profit and holds at most 8 recipes.
 - Without TradeSkillMaster there is no sales data, so the quantity shows `?` and the list ranks by profit per craft.
 - A footer shows how old the Auctionator scan and the TSM prices are. Past three hours it turns orange and tells you to rescan or `/reload`.
+
+### Build queue
+
+A window of its own that holds one batch per character and tracks each recipe until it is ready to list. It stays usable with the profession window closed, so it can follow you to the auction house, a vendor and the bank.
+
+- "Start batch" on Craft today fills it with the current list. A rescan or `/reload` never changes a batch in progress.
+- Starting a new batch while the old one has work left asks first.
+- Each row shows crafts made against the target, such as `7/20`. Crafts are counted as they land, so selling or mailing the items does not undo them.
+- `+` and `-` change a row's target; hold Shift for steps of 5. `x` removes the row. Cooldown recipes stay at one craft.
+- The cell beside the count says what the row is waiting for:
+
+| State | Meaning |
+| --- | --- |
+| `shop` | A reagent still has to be bought. |
+| `in bank` | Everything is owned, but some of it is in the bank. |
+| `make parts` | A reagent that is cheaper to craft has to be crafted first. Hover the row to see which. |
+| `open <profession>` | Your bags cover it, but that profession's window is not open. |
+| `cooldown` | The recipe is on cooldown. |
+| `not here` | It needs something nearby, such as a Fermenter or an Anvil. |
+| `Craft 20` | Your bags cover that many. Click it to craft them. |
+| `ready` | The target is met. The row moves under "Ready to list". |
+
+- Hover a row for its reagents: how many are needed, how many are in the bank and how many to buy.
+- Three errand lines cover what is left of the whole batch: what to buy at the auction house, what to buy from a vendor, and what to fetch from your bank.
+- "Shop" puts the missing auction reagents on an Auctionator shopping list named "Marginator", with quantities. At the auction house it starts searching straight away.
+- With the bank window open, "Withdraw" moves the listed reagents to your bags. It takes whole stacks.
+- "Craft next" crafts the first row your bags cover. The game crafts one recipe per click, so click it again when each one finishes.
+- Where a reagent comes from is decided when the batch starts and does not change with later prices.
+- "Ready to list" is your posting checklist. Remove rows as you post them, or press "Clear" to end the batch.
+- `/marginator queue` shows or hides the window. Escape closes it, and it can be dragged anywhere.
 
 ### All recipes
 
@@ -73,6 +96,7 @@ The list sorts by Profit by default.
 | Command | Effect |
 | --- | --- |
 | `/marginator` | Show or hide the panel. |
+| `/marginator queue` | Show or hide the build queue window. |
 | `/marginator dock` | Snap a moved panel back beside the profession window. |
 | `/marginator thin <0-100>` | Set the margin, in percent, below which a recipe counts as thin. Default 5. |
 | `/marginator slow <0-100>` | Set the sale rate, in percent, below which a recipe counts as a slow seller. Default 40. Needs TSM. |
@@ -99,7 +123,7 @@ luacheck Core Data UI Main.lua spec
 busted
 ```
 
-Both need Lua 5.1 with `luacheck` and `busted` installed through LuaRocks. CI runs them on every pull request.
+Both need Lua 5.1 with `luacheck` and `busted` installed through LuaRocks. CI runs them on every pull request and push to `main`. Per-platform setup notes are in `AGENTS.md`.
 
 ## License
 

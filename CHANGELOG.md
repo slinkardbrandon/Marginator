@@ -20,6 +20,9 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 - Build queue errands: an Auctionator shopping list, vendor and bank lines, a bank Withdraw button, per-recipe craft state and a "Craft next" button.
 - Reagent sources are fixed when a batch starts, so a price change cannot rewrite the shopping list mid-batch.
 - Recipes that need something nearby, such as a Fermenter, are skipped by "Craft next" until you are next to one.
+- Build queue part rows: parts to craft first show indented under their item, each with its own Craft button.
+- "Craft next" crafts the deepest part first and has a key binding ("Craft next (build queue)"), so one key walks the whole queue.
+- Build queue craft times: per row, a total for the queue and a live countdown for the stack in progress.
 - Draggable panel with a saved position, and `/marginator dock` to reset it.
 - Data age footer on "Craft today", with a rescan or reload prompt once prices are over three hours old.
 - Column header tooltips.

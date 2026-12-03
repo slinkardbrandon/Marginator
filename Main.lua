@@ -159,6 +159,8 @@ function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
   if unit ~= "player" then
     return
   end
+  -- Parts are not queue items, so the countdown steps before the lookup.
+  ns.QueueWindow.OnCraftSucceeded(spellID)
   local queue = ns.GetQueue()
   if not queue then
     return
@@ -173,6 +175,16 @@ function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
   end
 end
 
+-- A stack that stops early clears the countdown.
+local function craftStopped(unit, _, spellID)
+  if unit ~= "player" then
+    return
+  end
+  ns.QueueWindow.OnCraftStopped(spellID)
+end
+handlers.UNIT_SPELLCAST_INTERRUPTED = craftStopped
+handlers.UNIT_SPELLCAST_FAILED = craftStopped
+
 local events = CreateFrame("Frame")
 -- An unknown event name throws on register, so each one is tried on its own.
 for _, event in ipairs({
@@ -183,8 +195,10 @@ for _, event in ipairs({
 end
 -- Only the player's own casts matter. Fall back to every unit's if the
 -- filtered form is missing; the handler checks the unit either way.
-if not pcall(events.RegisterUnitEvent, events, "UNIT_SPELLCAST_SUCCEEDED", "player") then
-  pcall(events.RegisterEvent, events, "UNIT_SPELLCAST_SUCCEEDED")
+for _, event in ipairs({ "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED" }) do
+  if not pcall(events.RegisterUnitEvent, events, event, "player") then
+    pcall(events.RegisterEvent, events, event)
+  end
 end
 
 events:SetScript("OnEvent", function(_, event, ...)
@@ -197,6 +211,13 @@ events:SetScript("OnEvent", function(_, event, ...)
     handler(...)
   end
 end)
+
+-- Key Bindings > AddOns > Marginator. Bindings.xml calls Marginator_CraftNext.
+BINDING_HEADER_MARGINATOR = "Marginator"
+BINDING_NAME_MARGINATOR_CRAFT_NEXT = "Craft next (build queue)"
+function Marginator_CraftNext()
+  ns.QueueWindow.CraftNext()
+end
 
 SLASH_MARGINATOR1 = "/marginator"
 SlashCmdList["MARGINATOR"] = function(input)

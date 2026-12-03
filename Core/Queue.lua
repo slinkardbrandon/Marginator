@@ -142,8 +142,9 @@ end
 
 -- Adds `count` of one plan reagent. A part is covered from owned stock
 -- first; what is left becomes crafts of the part, and those crafts pull in
--- the part's own reagents.
-local function expand(reagent, count, requirements, parts, stock, getOwned)
+-- the part's own reagents. With a `nodes` list, each part path still to
+-- craft is also appended there as a PartNode at `depth`, before its own parts.
+local function expand(reagent, count, requirements, parts, stock, getOwned, nodes, depth)
   local itemID = reagent.itemID
   if reagent.source ~= "craft" then
     add(requirements, itemID, count, reagent.source)
@@ -172,18 +173,28 @@ local function expand(reagent, count, requirements, parts, stock, getOwned)
     parts[itemID] = part
   end
   part.crafts = part.crafts + crafts
+  if nodes then
+    nodes[#nodes + 1] = {
+      itemID = itemID,
+      recipeID = reagent.recipe.id,
+      yield = reagent.recipe.yield,
+      crafts = crafts,
+      depth = depth,
+      reagents = reagent.recipe.reagents,
+    }
+  end
   for _, sub in ipairs(reagent.recipe.reagents) do
-    expand(sub, sub.quantity * crafts, requirements, parts, stock, getOwned)
+    expand(sub, sub.quantity * crafts, requirements, parts, stock, getOwned, nodes, nodes and depth + 1)
   end
 end
 
-local function expandItem(item, requirements, parts, stock, getOwned)
+local function expandItem(item, requirements, parts, stock, getOwned, nodes)
   local remaining = Queue.Remaining(item)
   if remaining <= 0 then
     return
   end
   for _, reagent in ipairs(item.reagents) do
-    expand(reagent, reagent.quantity * remaining, requirements, parts, stock, getOwned)
+    expand(reagent, reagent.quantity * remaining, requirements, parts, stock, getOwned, nodes, 1)
   end
 end
 
@@ -209,15 +220,80 @@ function Queue.ItemRequirements(item, getOwned)
   return requirements, parts
 end
 
--- How many of an item's remaining crafts the bags cover right now. Looks at
--- direct reagents only: a part has to be crafted first.
-function Queue.CraftableNow(item, getInBags)
-  local possible = Queue.Remaining(item)
-  for _, reagent in ipairs(item.reagents) do
+-- The parts still to craft for each queue item, from the frozen plan:
+--   { [recipeID] = PartNode[] }, pre-order, so a node comes before its parts.
+-- PartNode = { itemID, recipeID, yield, crafts, depth (1 = direct reagent),
+--              reagents = ReagentPlan[] (the part recipe's) }
+-- Owned parts are shared out in queue order, as in Requirements. Each path
+-- to a part is its own node. Items with no parts to craft, and ready items,
+-- get no key. Derived on demand, never saved.
+function Queue.PartsByItem(queue, getOwned)
+  local byItem, stock = {}, {}
+  for _, item in ipairs(queue.items) do
+    local nodes = {}
+    expandItem(item, {}, {}, stock, getOwned, nodes)
+    if #nodes > 0 then
+      byItem[item.recipeID] = nodes
+    end
+  end
+  return byItem
+end
+
+-- How many crafts, up to `limit`, the bags cover from `reagents`.
+local function coverFrom(reagents, limit, getInBags)
+  local possible = limit
+  for _, reagent in ipairs(reagents) do
     local covered = math.floor((getInBags(reagent.itemID) or 0) / reagent.quantity)
     possible = math.min(possible, covered)
   end
   return possible
+end
+
+-- How many of an item's remaining crafts the bags cover right now. Looks at
+-- direct reagents only: a part has to be crafted first.
+function Queue.CraftableNow(item, getInBags)
+  return coverFrom(item.reagents, Queue.Remaining(item), getInBags)
+end
+
+-- The same for one part node, capped at its crafts.
+function Queue.PartCraftableNow(node, getInBags)
+  return coverFrom(node.reagents, node.crafts, getInBags)
+end
+
+-- What to craft next: within the first active item that has anything with
+-- kind "craft", its deepest such part (first in list on a tie), else the item
+-- itself. `kindOf(item, node)` gives a state kind; node is nil for the item.
+-- Returns item, node (nil for the item), or nil when nothing can be crafted.
+function Queue.NextCraft(queue, byItem, kindOf)
+  for _, item in ipairs(queue.items) do
+    if not Queue.IsReady(item) then
+      local best
+      for _, node in ipairs(byItem[item.recipeID] or {}) do
+        if (not best or node.depth > best.depth) and kindOf(item, node) == "craft" then
+          best = node
+        end
+      end
+      if best then
+        return item, best
+      end
+      if kindOf(item, nil) == "craft" then
+        return item, nil
+      end
+    end
+  end
+  return nil
+end
+
+-- A string that changes whenever the part nodes do: recipeID:itemID:crafts
+-- for every node, in queue and list order. Depth is fixed by the plan.
+function Queue.PartsSignature(queue, byItem)
+  local parts = {}
+  for _, item in ipairs(queue.items) do
+    for _, node in ipairs(byItem[item.recipeID] or {}) do
+      parts[#parts + 1] = node.recipeID .. ":" .. node.itemID .. ":" .. node.crafts
+    end
+  end
+  return table.concat(parts, ",")
 end
 
 -- Planned spend and profit for every target, frozen at batch start, with

@@ -8,15 +8,18 @@ ns.QueueWindow = QueueWindow
 
 local Style = ns.Style
 local COLORS = Style.COLORS
+local CraftTime = ns.CraftTime
 
 -- Sizes are tuned for a 10px font and scale with the font size.
-local BASE_WIDTH = 460
-local BASE_HEIGHT = 330
+local BASE_WIDTH = 500
+local BASE_HEIGHT = 346
 local BASE_BUTTON_WIDTH = 80
 local BASE_REMOVE_WIDTH = 18
 local BASE_STATE_WIDTH = 80
 local BASE_STEP_WIDTH = 16
 local BASE_COUNT_WIDTH = 50
+local BASE_TIME_WIDTH = 40
+local BASE_PART_INDENT = 12
 local INSET = 8
 local SHIFT_STEP = 5
 local REFRESH_SECONDS = 5
@@ -33,6 +36,21 @@ local STATE_COLORS = {
 
 local frame
 local fontSize
+
+-- Part nodes per queue item, recomputed by Rebuild and Refresh, and the
+-- signature of the list the rows were built from.
+local currentByItem = {}
+local partSignature = ""
+
+-- The stack started by the last Craft click or key press, and its ticker.
+local countdown
+local countdownName
+local countdownTicker
+local idleTicks = 0
+
+local function nowMs()
+  return GetTime() * 1000
+end
 
 ---------------------------------------------------------------------------
 -- Item state
@@ -84,24 +102,152 @@ local function stateOf(item)
   return "craft", "Craft " .. craftable, craftable
 end
 
--- Starts crafting an item, as many as the bags cover. Returns true if it
--- did. Must run from a click: the game only crafts on a hardware event.
-local function craft(item)
-  local kind, _, craftCount = stateOf(item)
+-- Where one part of an item stands. Same shape as stateOf. Parts always
+-- come from the parent's profession.
+local function partStateOf(item, node)
+  local craftable = ns.Queue.PartCraftableNow(node, ns.Cart.InBags)
+  if craftable < 1 then
+    return "waiting", "need reagents"
+  end
+  if not ns.Recipes.IsProfessionOpen(item.professionID) then
+    return "closed", "open " .. (item.professionName or "profession")
+  end
+  if ns.Recipes.IsOnCooldown(node.recipeID) then
+    return "cooldown", "cooldown"
+  end
+  local missing = ns.Recipes.UnmetRequirement(node.recipeID)
+  if missing then
+    return "blocked", "not here", nil, missing
+  end
+  return "craft", "Craft " .. craftable, craftable
+end
+
+-- The state of a part when `node` is set, else of the item.
+local function kindOf(item, node)
+  if node then
+    return partStateOf(item, node)
+  end
+  return stateOf(item)
+end
+
+local function partName(node)
+  return Style.ItemName(node.itemID)
+end
+
+---------------------------------------------------------------------------
+-- Countdown
+---------------------------------------------------------------------------
+
+local function updateCountdown()
+  if not frame then
+    return
+  end
+  if countdown then
+    frame.Countdown:SetText(
+      "Crafting " .. countdownName .. ": " .. CraftTime.Format(CraftTime.Left(countdown, nowMs())) .. " left"
+    )
+  else
+    frame.Countdown:SetText("")
+  end
+end
+
+local function clearCountdown()
+  countdown = nil
+  if countdownTicker then
+    countdownTicker:Cancel()
+    countdownTicker = nil
+  end
+  updateCountdown()
+end
+
+-- Drops the countdown if a craft event was missed, or once the player has
+-- not been casting for two ticks: a stack has no gap that long.
+local function tickCountdown()
+  if not countdown then
+    clearCountdown()
+    return
+  end
+  if CraftTime.IsStale(countdown, nowMs()) then
+    clearCountdown()
+    return
+  end
+  if ns.Recipes.IsCasting() then
+    idleTicks = 0
+  else
+    idleTicks = idleTicks + 1
+    if idleTicks >= 2 then
+      clearCountdown()
+      return
+    end
+  end
+  updateCountdown()
+end
+
+-- Starts a stack of `n` crafts. Returns true if it did. Never starts one
+-- while a stack is running, so spamming the key cannot restart it. Must run
+-- from a click or key press: the game only crafts on a hardware event.
+local function startCraft(recipeID, n, name)
+  if countdown or ns.Recipes.IsCasting() then
+    return false
+  end
+  C_TradeSkillUI.CraftRecipe(recipeID, n)
+  countdown = CraftTime.Start(recipeID, n, ns.Recipes.CastTime(recipeID), nowMs())
+  countdownName = name
+  idleTicks = 0
+  if countdownTicker then
+    countdownTicker:Cancel()
+    countdownTicker = nil
+  end
+  if countdown then
+    countdownTicker = C_Timer.NewTicker(1, tickCountdown)
+  end
+  updateCountdown()
+  return true
+end
+
+-- Crafts a part when `node` is set, else the item, as many as the bags
+-- cover. Returns true and the name when it started.
+local function craft(item, node)
+  local kind, _, craftCount = kindOf(item, node)
   if kind ~= "craft" then
     return false
   end
-  C_TradeSkillUI.CraftRecipe(item.recipeID, craftCount)
-  return true
+  if node then
+    local name = partName(node)
+    return startCraft(node.recipeID, craftCount, name), name
+  end
+  return startCraft(item.recipeID, craftCount, item.name), item.name
 end
 
 ---------------------------------------------------------------------------
 -- Rows
 ---------------------------------------------------------------------------
 
+local function showPartTooltip(row)
+  local item, node = row.item, row.part
+  GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+  GameTooltip:SetText(partName(node))
+  Style.NoteLine("For " .. item.name, COLORS.WHITE)
+  Style.NoteLine(node.crafts .. " crafts needed", COLORS.WHITE)
+  for _, reagent in ipairs(node.reagents) do
+    local needed = reagent.quantity * node.crafts
+    local inBags = ns.Cart.InBags(reagent.itemID) or 0
+    Style.StatLine(
+      needed .. " " .. Style.ItemName(reagent.itemID),
+      inBags .. " in bags",
+      inBags < needed and COLORS.WHITE or COLORS.GREY
+    )
+  end
+  GameTooltip:Show()
+end
+
 local function showTooltip(row)
   local item = row.item
   if not item then
+    return
+  end
+  if row.part then
+    showPartTooltip(row)
     return
   end
   GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
@@ -128,12 +274,37 @@ local function showTooltip(row)
   GameTooltip:Show()
 end
 
--- Refreshes one row from its item, in place.
+local function setState(row, kind, text)
+  row.State.Text:SetText(text)
+  Style.SetColor(row.State.Text, STATE_COLORS[kind] or COLORS.GREY)
+  row.State.kind = kind
+end
+
+-- Refreshes one part row from its node, in place.
+local function updatePartRow(row)
+  local item, node = row.item, row.part
+  row.Name:SetPoint("LEFT", row, "LEFT", 2 + node.depth * Style.Scaled(BASE_PART_INDENT, fontSize), 0)
+  row.Name:SetText(partName(node))
+  Style.SetColor(row.Name, COLORS.WHITE)
+  row.Count:SetText(node.crafts)
+  row.Time:SetText(CraftTime.Format(CraftTime.NodeTime(node, ns.Recipes.CastTime)))
+  row.Plus:Hide()
+  row.Minus:Hide()
+  local kind, text = partStateOf(item, node)
+  setState(row, kind, text)
+end
+
+-- Refreshes one row from its item or part, in place.
 local function updateRow(row)
   local item = row.item
   if not item then
     return
   end
+  if row.part then
+    updatePartRow(row)
+    return
+  end
+  row.Name:SetPoint("LEFT", row, "LEFT", 2, 0)
   local isReady = ns.Queue.IsReady(item)
   local label = item.name
   if item.icon then
@@ -142,15 +313,18 @@ local function updateRow(row)
   row.Name:SetText(label)
   Style.SetColor(row.Name, isReady and COLORS.GREY or COLORS.WHITE)
   row.Count:SetText(item.made .. "/" .. item.quantity)
+  if isReady then
+    row.Time:SetText("")
+  else
+    row.Time:SetText(CraftTime.Format(CraftTime.ItemTime(item, currentByItem[item.recipeID], ns.Recipes.CastTime)))
+  end
 
   local canStep = not isReady and not item.hasCooldown
   row.Plus:SetShown(canStep)
   row.Minus:SetShown(canStep)
 
   local kind, text = stateOf(item)
-  row.State.Text:SetText(text)
-  Style.SetColor(row.State.Text, STATE_COLORS[kind] or COLORS.GREY)
-  row.State.kind = kind
+  setState(row, kind, text)
 end
 
 local function changeQuantity(row, direction)
@@ -181,7 +355,7 @@ end
 local function buildRow(row)
   Style.StyleRow(row)
 
-  -- Right to left: Remove, State, Plus, Count, Minus. Name fills the rest.
+  -- Right to left: Remove, State, Time, Plus, Count, Minus. Name fills the rest.
   local offset = 0
   row.Remove = textButton(row, "x", Style.Scaled(BASE_REMOVE_WIDTH, fontSize), function()
     local item = row.item
@@ -204,12 +378,17 @@ local function buildRow(row)
   row.State.Text:SetAllPoints(row.State)
   row.State:SetScript("OnClick", function(self)
     if row.item and self.kind == "craft" then
-      craft(row.item)
+      craft(row.item, row.part)
     end
   end)
   row.State:SetScript("OnEnter", function() showTooltip(row) end)
   row.State:SetScript("OnLeave", function() GameTooltip:Hide() end)
   offset = offset + row.State:GetWidth()
+
+  row.Time = Style.CreateText(row, "GameFontHighlight", "RIGHT", fontSize)
+  row.Time:SetWidth(Style.Scaled(BASE_TIME_WIDTH, fontSize))
+  row.Time:SetPoint("RIGHT", row, "RIGHT", -offset, 0)
+  offset = offset + row.Time:GetWidth()
 
   row.Plus = textButton(row, "+", Style.Scaled(BASE_STEP_WIDTH, fontSize), function()
     changeQuantity(row, 1)
@@ -244,19 +423,23 @@ local function buildRow(row)
     if not item then
       return
     end
+    local recipeID = self.part and self.part.recipeID or item.recipeID
     if ns.Recipes.IsProfessionOpen(item.professionID) and C_TradeSkillUI.OpenRecipe then
-      pcall(C_TradeSkillUI.OpenRecipe, item.recipeID)
+      pcall(C_TradeSkillUI.OpenRecipe, recipeID)
     end
   end)
 end
 
 local function initDividerRow(row, divider)
   row.item = nil
+  row.part = nil
   row:EnableMouse(false)
   row.Divider:Show()
+  row.Name:SetPoint("LEFT", row, "LEFT", 2, 0)
   row.Name:SetText(divider.label)
   Style.SetColor(row.Name, COLORS.GOLD)
   row.Count:SetText("")
+  row.Time:SetText("")
   row.State.Text:SetText("")
   row.State.kind = nil
   row.Remove:Hide()
@@ -273,10 +456,17 @@ local function initRow(row, element)
     initDividerRow(row, element)
     return
   end
-  row.item = element
+  -- A part row keeps its parent as row.item.
+  if element.part then
+    row.item = element.item
+    row.part = element.part
+  else
+    row.item = element
+    row.part = nil
+  end
   row:EnableMouse(true)
   row.Divider:Hide()
-  row.Remove:Show()
+  row.Remove:SetShown(row.part == nil)
   row.State:Show()
   updateRow(row)
 end
@@ -310,11 +500,14 @@ end
 
 local function showQueue(queue)
   local totals = ns.Queue.Totals(queue)
-  frame.Summary:SetText(
-    totals.readyItems .. " of " .. totals.totalItems .. " ready, "
-      .. totals.made .. " of " .. totals.target .. " crafts. Spend " .. GetMoneyString(totals.spend)
-      .. ", profit " .. GetMoneyString(totals.profit)
-  )
+  local summary = totals.readyItems .. " of " .. totals.totalItems .. " ready, "
+    .. totals.made .. " of " .. totals.target .. " crafts. Spend " .. GetMoneyString(totals.spend)
+    .. ", profit " .. GetMoneyString(totals.profit)
+  if totals.readyItems < totals.totalItems then
+    local total = CraftTime.TotalTime(queue, currentByItem, ns.Recipes.CastTime)
+    summary = summary .. ", ~" .. CraftTime.Format(total) .. " of crafting"
+  end
+  frame.Summary:SetText(summary)
   frame.EmptyLabel:Hide()
 
   local toBuy, vendor, bank = 0, {}, {}
@@ -381,58 +574,120 @@ local function withdraw()
   end
 end
 
--- Crafts the first active item the bags cover. One click, one recipe: the
--- game will not queue several crafts by itself. With nothing to craft, says
--- what the nearest candidate is waiting for.
-local function craftNext()
-  local queue = ns.GetQueue()
-  if not queue then
-    return
-  end
+-- What a Craft next press with nothing to craft reports, by state kind:
+-- the first part or item in queue order for each kind, parts before their
+-- item. Parts in kind "waiting" have no message.
+local function waitingReasons(queue, byItem)
   local waiting = {}
+  local function note(kind, name, item, detail)
+    if not waiting[kind] then
+      waiting[kind] = { name = name, professionName = item.professionName, detail = detail }
+    end
+  end
   for _, item in ipairs((ns.Queue.Sections(queue))) do
+    for _, node in ipairs(byItem[item.recipeID] or {}) do
+      local kind, _, _, detail = partStateOf(item, node)
+      note(kind, partName(node), item, detail)
+    end
     local kind, _, _, detail = stateOf(item)
-    if kind == "craft" then
-      if craft(item) then
-        Style.Chat("crafting " .. item.name .. ".")
-        return
-      end
-    elseif not waiting[kind] then
-      waiting[kind] = { item = item, detail = detail }
-    end
+    note(kind, item.name, item, detail)
   end
-
-  if waiting.blocked then
-    Style.Chat(waiting.blocked.item.name .. " can be crafted but needs " .. waiting.blocked.detail .. " nearby.")
-  elseif waiting.cooldown then
-    Style.Chat(waiting.cooldown.item.name .. " is on cooldown.")
-  elseif waiting.closed then
-    local item = waiting.closed.item
-    if item.professionName then
-      Style.Chat(item.name .. " can be crafted. Open " .. item.professionName .. " first.")
-    else
-      Style.Chat(item.name .. " can be crafted. Open its profession first.")
-    end
-  else
-    Style.Chat("nothing can be crafted yet.")
-  end
+  return waiting
 end
 
 ---------------------------------------------------------------------------
 -- Public
 ---------------------------------------------------------------------------
 
--- Refills the list. Runs when the set or order of rows changes.
+-- Part nodes for the queue, and their signature. Empty with no queue.
+local function computeParts(queue)
+  if not queue then
+    return {}, ""
+  end
+  local byItem = ns.Queue.PartsByItem(queue, ns.Cart.Owned)
+  return byItem, ns.Queue.PartsSignature(queue, byItem)
+end
+
+-- Crafts the deepest craftable part of the first item with anything to
+-- craft, else that item. One press, one stack: the game needs a click or key
+-- press per craft call, so "craft all" is this on a key binding. Does
+-- nothing while a stack is running. With nothing to craft, says what the
+-- nearest candidate is waiting for.
+function QueueWindow.CraftNext()
+  local queue = ns.GetQueue()
+  if not queue then
+    return
+  end
+  if countdown or ns.Recipes.IsCasting() then
+    return
+  end
+  -- Recomputed on every press: Refresh skips work while the window is
+  -- hidden, so currentByItem can be stale.
+  local byItem = ns.Queue.PartsByItem(queue, ns.Cart.Owned)
+  local item, node = ns.Queue.NextCraft(queue, byItem, kindOf)
+  if item then
+    local started, name = craft(item, node)
+    if started then
+      Style.Chat("crafting " .. name .. ".")
+    end
+    return
+  end
+
+  local waiting = waitingReasons(queue, byItem)
+  if waiting.blocked then
+    Style.Chat(waiting.blocked.name .. " can be crafted but needs " .. waiting.blocked.detail .. " nearby.")
+  elseif waiting.cooldown then
+    Style.Chat(waiting.cooldown.name .. " is on cooldown.")
+  elseif waiting.closed then
+    local entry = waiting.closed
+    if entry.professionName then
+      Style.Chat(entry.name .. " can be crafted. Open " .. entry.professionName .. " first.")
+    else
+      Style.Chat(entry.name .. " can be crafted. Open its profession first.")
+    end
+  else
+    Style.Chat("nothing can be crafted yet.")
+  end
+end
+
+-- One step of the countdown: a craft landed.
+function QueueWindow.OnCraftSucceeded(recipeID)
+  if not countdown then
+    return
+  end
+  countdown = CraftTime.Step(countdown, recipeID, nowMs())
+  if countdown then
+    updateCountdown()
+  else
+    clearCountdown()
+  end
+end
+
+-- The stack was interrupted or failed. A different spell failing, or the
+-- same one failing while a cast still runs, leaves the countdown alone.
+function QueueWindow.OnCraftStopped(recipeID)
+  if countdown and recipeID == countdown.recipeID and not ns.Recipes.IsCasting() then
+    clearCountdown()
+  end
+end
+
+-- Refills the list. Runs when the set or order of rows changes, including
+-- when the part rows change.
 function QueueWindow.Rebuild()
   if not frame then
     return
   end
   local elements = {}
   local queue = ns.GetQueue()
+  -- Stored before Refresh runs below, so its signature check matches.
+  currentByItem, partSignature = computeParts(queue)
   if queue then
     local active, ready = ns.Queue.Sections(queue)
     for _, item in ipairs(active) do
       elements[#elements + 1] = item
+      for _, node in ipairs(currentByItem[item.recipeID] or {}) do
+        elements[#elements + 1] = { part = node, item = item }
+      end
     end
     if #ready > 0 then
       elements[#elements + 1] = READY_DIVIDER
@@ -454,6 +709,13 @@ function QueueWindow.Refresh()
     return
   end
   local queue = ns.GetQueue()
+  local byItem, signature = computeParts(queue)
+  if signature ~= partSignature then
+    -- Parts were crafted or bought: the part rows change.
+    QueueWindow.Rebuild()
+    return
+  end
+  currentByItem = byItem
   if not queue then
     showNoQueue()
     return
@@ -576,9 +838,18 @@ local function buildContents()
   frame.Summary:SetPoint("TOPLEFT", frame, "TOPLEFT", INSET + 2, -INSET - titleHeight)
   frame.Summary:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -INSET, -INSET - titleHeight)
 
+  -- Always reserved, so the list does not jump when a stack starts.
+  frame.Countdown = Style.CreateText(frame, "GameFontHighlight", "LEFT", fontSize)
+  frame.Countdown:SetHeight(fontSize + 6)
+  frame.Countdown:SetPoint("TOPLEFT", frame.Summary, "BOTTOMLEFT", 0, 0)
+  frame.Countdown:SetPoint("TOPRIGHT", frame.Summary, "BOTTOMRIGHT", 0, 0)
+  Style.SetColor(frame.Countdown, COLORS.GOOD)
+
   -- Bottom up: buttons, bank, vendor, auction.
   local buttonRow = createLine(fontSize + 12)
-  frame.CraftButton = createButton(buttonRow, "Craft next", "LEFT", craftNext)
+  frame.CraftButton = createButton(buttonRow, "Craft next", "LEFT", function()
+    QueueWindow.CraftNext()
+  end)
   frame.ClearButton = createButton(buttonRow, "Clear", "RIGHT", function()
     StaticPopup_Show("MARGINATOR_CLEAR_QUEUE")
   end)
@@ -601,7 +872,7 @@ local function buildContents()
   rule:SetPoint("TOPRIGHT", auctionLine, "TOPRIGHT", 0, 2)
 
   frame.ScrollBox = CreateFrame("Frame", nil, frame, "WowScrollBoxList")
-  frame.ScrollBox:SetPoint("TOPLEFT", frame.Summary, "BOTTOMLEFT", -2, -2)
+  frame.ScrollBox:SetPoint("TOPLEFT", frame.Countdown, "BOTTOMLEFT", -2, -2)
   frame.ScrollBox:SetPoint("BOTTOMRIGHT", auctionLine, "TOPRIGHT", -18, 6)
 
   frame.ScrollBar = CreateFrame("EventFrame", nil, frame, "MinimalScrollBar")

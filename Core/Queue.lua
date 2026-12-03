@@ -311,3 +311,33 @@ function Queue.Totals(queue)
   end
   return totals
 end
+
+-- How a ready item looks at today's sale price, against the spend frozen at
+-- batch start. `sale` is a Price.Sell result or nil. Reasons are nudges to
+-- double-check before listing: "loss", "thin", "bait", in that order.
+function Queue.ListingCheck(item, sale, afterCut, thinMargin)
+  local check = { spent = item.costPerCraft * item.made, reasons = {}, bait = false }
+  if item.costPerCraft ~= 0 then
+    check.plannedMargin = item.profitPerCraft / item.costPerCraft
+  end
+  if not sale then
+    return check
+  end
+
+  check.returns = ns.Profit.Revenue(sale.price, item.yield, afterCut) * item.made
+  check.profit = check.returns - check.spent
+  if check.spent > 0 then
+    check.margin = check.profit / check.spent
+  end
+  check.bait = sale.bait == true
+
+  if check.profit < 0 then
+    check.reasons[#check.reasons + 1] = "loss"
+  elseif check.margin ~= nil and check.margin < thinMargin then
+    check.reasons[#check.reasons + 1] = "thin"
+  end
+  if check.bait then
+    check.reasons[#check.reasons + 1] = "bait"
+  end
+  return check
+end

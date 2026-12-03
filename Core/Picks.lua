@@ -4,8 +4,7 @@ local _, ns = ...
 -- Pure: market data comes in through ctx.getMarket.
 --
 -- ctx adds to the Profit context:
---   getMarket(itemID) -> { marketValue = copper|nil,   realm market value
---                          soldPerDay  = number|nil,   items sold per day
+--   getMarket(itemID) -> { soldPerDay  = number|nil,   items sold per day
 --                          available   = number|nil }  items listed now
 --   marketShare = share of daily sales one seller can expect (default 0.25)
 --   floodDays   = days of supply after which quantity is cut (default 3)
@@ -47,30 +46,23 @@ end
 -- Returns a pick, or nil when the recipe is not worth suggesting.
 function Picks.Evaluate(result, ctx)
   local recipe = result.recipe
-  if result.cost == nil or result.slow or recipe.onCooldown then
+  if result.cost == nil or result.sale == nil or result.profit == nil then
     return nil
   end
-  local listed = ctx.getAuctionPrice(recipe.outputItemID)
-  if not listed then
+  if result.slow or recipe.onCooldown then
     return nil
   end
-
-  -- Price at the lower of today's cheapest listing and the realm's market
-  -- value, so one optimistic listing cannot inflate the profit.
-  local market = (ctx.getMarket and ctx.getMarket(recipe.outputItemID)) or {}
-  local sellPrice, cappedByMarket = listed, false
-  if market.marketValue and market.marketValue < listed then
-    sellPrice, cappedByMarket = market.marketValue, true
-  end
-
-  local profit = ns.Profit.Revenue(sellPrice, recipe.yield, ctx.afterCut) - result.cost
+  -- Profit already uses the shared sell price (Core/Price.lua), so both tabs
+  -- agree on what a recipe makes.
+  local profit = result.profit
   if profit <= 0 then
     return nil
   end
-  if result.cost > 0 and profit / result.cost < ctx.thinMargin then
+  if result.margin ~= nil and result.margin < ctx.thinMargin then
     return nil
   end
 
+  local market = (ctx.getMarket and ctx.getMarket(recipe.outputItemID)) or {}
   local quantity, flooded = suggestQuantity(recipe, market, ctx)
   if quantity ~= nil and quantity < 1 then
     return nil
@@ -78,8 +70,10 @@ function Picks.Evaluate(result, ctx)
 
   return {
     result = result,
-    sellPrice = sellPrice,
-    cappedByMarket = cappedByMarket,
+    sellPrice = result.sale.price,
+    capped = result.sale.capped,
+    bait = result.sale.bait,
+    usualSource = result.sale.usualSource,
     profit = profit,
     quantity = quantity,
     -- What the reagents for that many crafts cost, and what they return.

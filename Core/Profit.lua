@@ -9,6 +9,8 @@ local _, ns = ...
 --   recipesByOutput = { [itemID] = Recipe },
 --   afterCut = number, thinMargin = number, maxDepth = number,
 --   slowSaleRate = number|nil (sale rate below this marks a slow seller),
+--   getUsualPrice   = function(itemID) -> copper|nil, "market"|"history"|nil
+--                     (optional; the price a listing is judged against),
 -- }
 local Profit = {}
 ns.Profit = Profit
@@ -114,9 +116,13 @@ function Profit.Evaluate(recipe, ctx)
     result.cost = math.ceil(total - EPSILON) + 0
   end
 
-  local outputPrice = ctx.getAuctionPrice(recipe.outputItemID)
-  if outputPrice then
-    result.revenue = Profit.Revenue(outputPrice, recipe.yield, ctx.afterCut)
+  local usual, usualSource
+  if ctx.getUsualPrice then
+    usual, usualSource = ctx.getUsualPrice(recipe.outputItemID)
+  end
+  result.sale = ns.Price.Sell(ctx.getAuctionPrice(recipe.outputItemID), usual, usualSource)
+  if result.sale then
+    result.revenue = Profit.Revenue(result.sale.price, recipe.yield, ctx.afterCut)
   end
 
   if result.cost and result.revenue then

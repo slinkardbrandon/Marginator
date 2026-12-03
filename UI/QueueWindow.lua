@@ -67,12 +67,45 @@ local function queueEntries(queue)
   return ns.Shopping.ToBuy(ns.Queue.Requirements(queue, ns.Cart.Owned), ns.Cart.Owned, ns.Cart.InBags)
 end
 
--- Where an item stands. Returns kind, text, craftCount, detail.
+-- A ready item at today's sell price, against its frozen spend.
+-- Returns the Queue.ListingCheck result and the Price.Sell sale.
+local function listingCheck(item)
+  local sale = ns.Price.Sell(ns.Prices.GetAuctionPrice(item.outputItemID), ns.Market.Usual(item.outputItemID))
+  return ns.Queue.ListingCheck(item, sale, ns.Prices.AfterCut(), MarginatorDB.thinMargin), sale
+end
+
+-- "+12% (18%)": the margin now, with the planned margin in brackets.
+local function marginText(check)
+  if check.margin == nil then
+    return "?"
+  end
+  local text = Style.SignedPercent(check.margin)
+  if check.plannedMargin ~= nil then
+    text = text .. " (" .. Style.SignedPercent(check.plannedMargin) .. ")"
+  end
+  return text
+end
+
+-- The state cell of a ready item: its margin, green, or orange with a
+-- warning icon when it needs a double-check. Returns text, color.
+local function readyState(item)
+  local check = listingCheck(item)
+  if #check.reasons > 0 then
+    return Style.InlineIcon(Style.WARNING_ICON, fontSize) .. marginText(check), COLORS.WARNING
+  end
+  if check.margin == nil then
+    return Style.InlineIcon(Style.DONE_ICON, fontSize) .. "?", COLORS.GREY
+  end
+  return Style.InlineIcon(Style.DONE_ICON, fontSize) .. marginText(check), COLORS.GOOD
+end
+
+-- Where an item stands. Returns kind, text, craftCount, detail, color.
 -- `craftCount` is only set for kind "craft"; `detail` is what a "blocked"
--- item needs nearby.
+-- item needs nearby; `color` is only set for kind "ready".
 local function stateOf(item)
   if ns.Queue.IsReady(item) then
-    return "ready", Style.InlineIcon(Style.DONE_ICON, fontSize) .. "ready"
+    local text, color = readyState(item)
+    return "ready", text, nil, nil, color
   end
 
   local craftable = ns.Queue.CraftableNow(item, ns.Cart.InBags)
@@ -241,6 +274,40 @@ local function showPartTooltip(row)
   GameTooltip:Show()
 end
 
+local NUDGE_TEXT = {
+  loss = "At today's price this sells at a loss. Double-check before listing.",
+  thin = "The margin is under your thin threshold. Double-check before listing.",
+}
+
+-- Tooltip lines for a ready item: what it cost, what it returns today, and
+-- any reason to double-check before listing.
+local function addListingLines(item)
+  local check, sale = listingCheck(item)
+  GameTooltip:AddLine(" ")
+  Style.NoteLine("Listing", COLORS.GOLD)
+  Style.StatLine("Spent", GetMoneyString(check.spent))
+  Style.StatLine("Returns at today's price", check.returns and GetMoneyString(check.returns) or "?")
+  local profitColor = COLORS.GREY
+  if check.profit ~= nil then
+    profitColor = check.profit >= 0 and COLORS.GOOD or COLORS.BAD
+  end
+  Style.StatLine("Profit", Style.SignedMoney(check.profit), profitColor)
+  Style.StatLine("Margin now", check.margin and Style.SignedPercent(check.margin) or "?")
+  if check.plannedMargin then
+    Style.StatLine("Planned margin", Style.SignedPercent(check.plannedMargin))
+  end
+  if sale then
+    Style.StatLine("Priced at", GetMoneyString(sale.price))
+    Style.SaleNotes(sale)
+  end
+  for _, reason in ipairs(check.reasons) do
+    if NUDGE_TEXT[reason] then
+      Style.NoteLine(NUDGE_TEXT[reason], COLORS.WARNING)
+    end
+  end
+  Style.NoteLine("Spent is the estimate from when the batch started.", COLORS.GREY)
+end
+
 local function showTooltip(row)
   local item = row.item
   if not item then
@@ -253,6 +320,9 @@ local function showTooltip(row)
   GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
   GameTooltip:SetText(item.name)
   Style.NoteLine("Made " .. item.made .. " of " .. item.quantity, COLORS.WHITE)
+  if ns.Queue.IsReady(item) then
+    addListingLines(item)
+  end
 
   local entries, parts = entriesFor(item)
   local partIDs = {}
@@ -274,9 +344,10 @@ local function showTooltip(row)
   GameTooltip:Show()
 end
 
-local function setState(row, kind, text)
+-- An optional `color` overrides the colour for `kind`.
+local function setState(row, kind, text, color)
   row.State.Text:SetText(text)
-  Style.SetColor(row.State.Text, STATE_COLORS[kind] or COLORS.GREY)
+  Style.SetColor(row.State.Text, color or STATE_COLORS[kind] or COLORS.GREY)
   row.State.kind = kind
 end
 
@@ -323,8 +394,8 @@ local function updateRow(row)
   row.Plus:SetShown(canStep)
   row.Minus:SetShown(canStep)
 
-  local kind, text = stateOf(item)
-  setState(row, kind, text)
+  local kind, text, _, _, color = stateOf(item)
+  setState(row, kind, text, color)
 end
 
 local function changeQuantity(row, direction)

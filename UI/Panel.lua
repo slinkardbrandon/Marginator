@@ -50,20 +50,6 @@ local NAME_TIP = "Recipes with a cooldown come first. Within a section, slow sel
 -- Formatting helpers
 ---------------------------------------------------------------------------
 
-local function signedMoney(value)
-  if value == nil then
-    return "?"
-  end
-  if value >= 0 then
-    return GetMoneyString(math.floor(value))
-  end
-  return "-" .. GetMoneyString(math.floor(-value))
-end
-
-local function percent(rate)
-  return string.format("%d%%", math.floor(rate * 100 + 0.5))
-end
-
 local function hasCraftedReagent(result)
   for _, reagent in ipairs(result.reagents) do
     if reagent.source == "craft" then
@@ -113,8 +99,9 @@ local ALL_COLUMNS = {
   },
   {
     key = "profit", label = "Profit", width = 80,
-    tip = "Gold made per craft: the sale price after the auction house cut, minus reagent cost.",
-    format = function(result) return signedMoney(result.profit) end,
+    tip = "Gold made per craft: the sale price after the auction house cut, minus reagent cost. "
+      .. "The sale price is the cheapest listing, capped at its usual price.",
+    format = function(result) return Style.SignedMoney(result.profit) end,
   },
   {
     key = "margin", label = "Margin", width = 45,
@@ -123,7 +110,7 @@ local ALL_COLUMNS = {
       if result.margin == nil then
         return "?"
       end
-      return percent(result.margin)
+      return Style.Percent(result.margin)
     end,
   },
   {
@@ -133,7 +120,7 @@ local ALL_COLUMNS = {
       if result.saleRate == nil then
         return "?"
       end
-      return percent(result.saleRate)
+      return Style.Percent(result.saleRate)
     end,
   },
 }
@@ -153,10 +140,6 @@ local function addMarketLines(result)
     end
     if market.marketValue then
       Style.StatLine("Market value, your realm", GetMoneyString(market.marketValue))
-      if result.cost then
-        local atMarket = ns.Profit.Revenue(market.marketValue, recipe.yield, ns.Prices.AfterCut()) - result.cost
-        Style.StatLine("Profit at market value", signedMoney(atMarket), atMarket < 0 and COLORS.BAD or COLORS.GOOD)
-      end
       if listed and listed >= market.marketValue * OVERPRICED_RATIO then
         Style.NoteLine("Listed well above its market value", COLORS.WARNING)
       end
@@ -171,13 +154,13 @@ local function addMarketLines(result)
       Style.StatLine("Listed at last scan", tostring(market.available))
     end
     if result.saleRate then
-      Style.StatLine("Auctions that sell", percent(result.saleRate))
+      Style.StatLine("Auctions that sell", Style.Percent(result.saleRate))
     end
     if market.myAvgSell then
       Style.StatLine("Your average sale", GetMoneyString(market.myAvgSell))
     end
     if market.mySaleRate then
-      Style.StatLine("Your auctions that sell", percent(market.mySaleRate))
+      Style.StatLine("Your auctions that sell", Style.Percent(market.mySaleRate))
     end
   end
 
@@ -204,6 +187,10 @@ local function showRecipeTooltip(row)
   if result.revenue then
     Style.StatLine("Revenue after cut", GetMoneyString(result.revenue))
   end
+  if result.sale then
+    Style.StatLine("Priced at", GetMoneyString(result.sale.price))
+    Style.SaleNotes(result.sale)
+  end
   for _, reagent in ipairs(result.reagents) do
     if reagent.source == "craft" then
       Style.NoteLine(
@@ -218,7 +205,7 @@ local function showRecipeTooltip(row)
     Style.NoteLine("No price for the crafted item", COLORS.GREY)
   end
   if result.slow then
-    Style.NoteLine("Slow seller: only " .. percent(result.saleRate) .. " of auctions sell", COLORS.WARNING)
+    Style.NoteLine("Slow seller: only " .. Style.Percent(result.saleRate) .. " of auctions sell", COLORS.WARNING)
   end
   if result.recipe.onCooldown then
     Style.NoteLine("On cooldown", STATUS_COLORS.thin)
@@ -435,9 +422,7 @@ local function showPickTooltip(row)
   if pick.soldPerDay then
     Style.StatLine("Sold per day", string.format("%.1f", pick.soldPerDay))
   end
-  if pick.cappedByMarket then
-    Style.NoteLine("The cheapest listing is higher. This uses your realm's market value.", COLORS.GREY)
-  end
+  Style.SaleNotes(pick.result.sale)
   if pick.flooded then
     Style.NoteLine("Crowded: " .. pick.available .. " already listed, so the quantity is cut back.", COLORS.WARNING)
   end

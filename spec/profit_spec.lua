@@ -385,4 +385,43 @@ describe("Profit", function()
       assert.are.equal(180, results[2].profit)
     end)
   end)
+
+  describe("sell price", function()
+    -- Item 100 from one of item 2; the reagent costs 100.
+    local function evaluate(listed, usual)
+      local recipe = helper.recipe(100, { { 2, 1 } })
+      return Profit.Evaluate(recipe, helper.ctx({
+        auction = { [100] = listed, [2] = 100 },
+        usual = { [100] = usual },
+      }))
+    end
+
+    it("prices revenue at usual when the listing is higher", function()
+      local result = evaluate(300, 200)
+      assert.are.equal(190, result.revenue)
+      assert.are.equal(90, result.profit)
+      assert.is_true(result.sale.capped)
+    end)
+
+    it("prices revenue at usual and flags bait when the listing is bait", function()
+      local result = evaluate(100, 400)
+      assert.are.equal(380, result.revenue)
+      assert.are.equal(280, result.profit)
+      assert.is_true(result.sale.bait)
+    end)
+
+    it("leaves revenue nil when nothing is listed, even with a usual price", function()
+      local result = evaluate(nil, 200)
+      assert.is_nil(result.revenue)
+      assert.is_nil(result.sale)
+      assert.are.equal("unknown", result.status)
+    end)
+
+    it("prices at the listing when the ctx has no getUsualPrice", function()
+      local recipe = helper.recipe(100, { { 2, 1 } })
+      local ctx = helper.ctx({ auction = { [100] = 300, [2] = 100 } })
+      ctx.getUsualPrice = nil
+      assert.are.equal(285, Profit.Evaluate(recipe, ctx).revenue)
+    end)
+  end)
 end)

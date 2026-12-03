@@ -3,8 +3,8 @@
 local helper = {}
 
 local CORE_FILES = {
-  "Core/Profit.lua", "Core/Rank.lua", "Core/Picks.lua", "Core/Freshness.lua", "Core/Shopping.lua", "Core/Queue.lua",
-  "Core/CraftTime.lua",
+  "Core/Price.lua", "Core/Profit.lua", "Core/Rank.lua", "Core/Picks.lua", "Core/Freshness.lua", "Core/Shopping.lua",
+  "Core/Queue.lua", "Core/CraftTime.lua",
 }
 
 function helper.load()
@@ -16,6 +16,7 @@ function helper.load()
 end
 
 -- overrides: { auction = {[itemID]=copper}, vendor = {...}, saleRate = {...},
+--              usual = {[itemID]=copper}, usualSource,
 --              recipes = { Recipe, ... }, afterCut, thinMargin, maxDepth }
 function helper.ctx(overrides)
   overrides = overrides or {}
@@ -38,6 +39,10 @@ function helper.ctx(overrides)
     maxDepth = overrides.maxDepth or 5,
     slowSaleRate = overrides.slowSaleRate or 0.4,
     getMarket = function(itemID) return (overrides.market or {})[itemID] end,
+    getUsualPrice = function(itemID)
+      local u = (overrides.usual or {})[itemID]
+      return u, u and (overrides.usualSource or "market")
+    end,
     marketShare = overrides.marketShare,
     floodDays = overrides.floodDays,
     maxQuantity = overrides.maxQuantity,

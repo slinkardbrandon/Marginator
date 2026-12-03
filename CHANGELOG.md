@@ -28,3 +28,11 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 - Column header tooltips.
 - Row tooltip market detail: realm market value, profit at that price, sold per day, your own sales and recent scan history.
 - `/marginator` commands for visibility, thin threshold, font size and panel offset.
+- "Ready to list" rows show the margin at today's price next to the planned margin, with a double-check nudge on a loss, a thin margin or a possible bait listing.
+- A listing under half of its usual price is flagged as possible bait and priced at the usual price instead.
+
+### Changed
+
+- "All recipes", "Craft today" and the build queue share one sell price: the cheapest listing capped at its usual price, so one recipe no longer shows two profits.
+- The usual price falls back to the median of recent Auctionator scans when TSM is not installed.
+- The row tooltip drops "Profit at market value"; "Priced at" now shows the price profit uses.

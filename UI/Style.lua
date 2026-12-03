@@ -18,6 +18,8 @@ Style.COLORS = {
 }
 
 Style.DONE_ICON = "Interface\\RaidFrame\\ReadyCheck-Ready"
+-- Not yet confirmed on Forever.
+Style.WARNING_ICON = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew"
 
 local BACKDROP = {
   bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -96,4 +98,53 @@ function Style.EntryDetail(entry)
     return "in bags", true
   end
   return table.concat(parts, ", "), false
+end
+
+-- Copper with a minus sign for a loss, or "?" when unknown.
+function Style.SignedMoney(value)
+  if value == nil then
+    return "?"
+  end
+  if value >= 0 then
+    return GetMoneyString(math.floor(value))
+  end
+  return "-" .. GetMoneyString(math.floor(-value))
+end
+
+function Style.Percent(rate)
+  return string.format("%d%%", math.floor(rate * 100 + 0.5))
+end
+
+-- "+12%", "-5%" or "0%". Rounds first, so it never shows "+0%" or "-0%".
+function Style.SignedPercent(rate)
+  local rounded = math.floor(rate * 100 + 0.5)
+  if rounded > 0 then
+    return "+" .. rounded .. "%"
+  elseif rounded < 0 then
+    return "-" .. -rounded .. "%"
+  end
+  return "0%"
+end
+
+local USUAL_SOURCE_TEXT = {
+  market = "Usual price: TSM market value",
+  history = "Usual price: recent Auctionator scans",
+}
+
+-- Tooltip notes for a Price.Sell result: why the price differs from the
+-- cheapest listing, and where the usual price came from.
+function Style.SaleNotes(sale)
+  if not sale then
+    return
+  end
+  if sale.bait then
+    Style.NoteLine("Cheapest listing is far below its usual price. It may be bait; check before matching it.",
+      Style.COLORS.WARNING)
+  end
+  if sale.capped then
+    Style.NoteLine("The cheapest listing is above the usual price, so this uses the usual price.", Style.COLORS.GREY)
+  end
+  if (sale.bait or sale.capped) and USUAL_SOURCE_TEXT[sale.usualSource] then
+    Style.NoteLine(USUAL_SOURCE_TEXT[sale.usualSource], Style.COLORS.GREY)
+  end
 end

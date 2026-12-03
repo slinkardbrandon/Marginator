@@ -8,6 +8,7 @@
 ## SavedVariables: MarginatorDB
 ## X-License: MIT
 
+Core\Price.lua
 Core\Profit.lua
 Core\Rank.lua
 Core\Picks.lua

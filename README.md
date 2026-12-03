@@ -35,7 +35,6 @@ A short list of what to make and how many. For each recipe it shows the suggeste
 - The footer totals the spend and profit for the whole list.
 - "Start batch" freezes the list into a build queue and opens the queue window. That is where the shopping, banking and crafting happen.
 - Drag the panel by its background to move it. `/marginator dock` snaps it back beside the profession window.
-- An item is priced at the lower of its cheapest listing and your realm's TSM market value, so one optimistic listing cannot inflate it.
 - Losses, thin margins, slow sellers and recipes on cooldown are left out.
 - The quantity is a quarter of what sells per day, cut back when the auction house is already crowded, and capped at 20.
 - The list is ranked by total profit and holds at most 8 recipes.
@@ -61,7 +60,7 @@ A window of its own that holds one batch per character and tracks each recipe un
 | `cooldown` | The recipe is on cooldown. |
 | `not here` | It needs something nearby, such as a Fermenter or an Anvil. |
 | `Craft 20` | Your bags cover that many. Click it to craft them. |
-| `ready` | The target is met. The row moves under "Ready to list". |
+| `+12% (18%)` | The target is met and the row sits under "Ready to list". It shows the margin at today's price, with the margin planned at batch start in brackets. |
 
 - Hover a row for its reagents: how many are needed, how many are in the bank and how many to buy.
 - Three errand lines cover what is left of the whole batch: what to buy at the auction house, what to buy from a vendor, and what to fetch from your bank.
@@ -74,6 +73,7 @@ A window of its own that holds one batch per character and tracks each recipe un
 - Each row shows how long its crafts take, the summary shows the whole queue's crafting time, and a countdown under the summary tracks the stack you just started. `?` means the cast time is unknown.
 - Where a reagent comes from is decided when the batch starts and does not change with later prices.
 - "Ready to list" is your posting checklist. Remove rows as you post them, or press "Clear" to end the batch.
+- A ready row turns orange with a warning icon when today's price means a loss, a margin under your thin threshold, or a possible bait listing. That is a nudge to double-check, not a verdict. Hover it for what you spent, what it returns today and the margins.
 - `/marginator queue` shows or hides the window. Escape closes it, and it can be dragged anywhere.
 
 ### All recipes
@@ -83,7 +83,7 @@ Every learned recipe with the full numbers.
 - Click a column header to sort by it. Click again to flip the direction.
 - Click a row to select that recipe in the profession window.
 - Hover a column header to see what it means.
-- Hover a row for market detail: market value on your realm, profit at that price, how many sell per day, your own sales, and what recent Auctionator scans saw.
+- Hover a row for market detail: the price it is figured at, market value on your realm, how many sell per day, your own sales, and what recent Auctionator scans saw.
 - Recipes with a cooldown, such as transmutes, sit above the "Repeatable" divider. Everything below it can be crafted back to back.
 - Slow sellers (under 40% sale rate) are dimmed and drop below the recipes that sell.
 - Losses and unpriced recipes sit under their own divider, with slow-selling losses last among the priced ones.
@@ -109,7 +109,10 @@ The list sorts by Profit by default.
 
 ## How profit is calculated
 
-- Revenue is the Auctionator price of the output, times the yield, minus the auction house cut.
+- Revenue is the sell price of the output, times the yield, minus the auction house cut.
+- The sell price is the cheapest Auctionator listing, capped at the item's usual price, so one optimistic listing cannot inflate it. Both tabs and the build queue use this same price.
+- The usual price is your realm's TSM market value. Without TSM, it is the median daily low over Auctionator's last 5 scan days. With neither, the listing is used as is.
+- A listing under half of the usual price is treated as likely bait. Profit uses the usual price instead, and the tooltip flags it.
 - Cost is the sum of each reagent at its cheapest known source: vendor, auction or crafting it yourself.
 - A recipe with a missing price is listed as unknown, never as zero.
 

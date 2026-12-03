@@ -666,6 +666,107 @@ describe("Queue", function()
     end)
   end)
 
+  describe("ListingCheck", function()
+    local function item(overrides)
+      local base = { costPerCraft = 100, profitPerCraft = 80, yield = 1, made = 4 }
+      for key, value in pairs(overrides or {}) do
+        base[key] = value
+      end
+      return base
+    end
+
+    local function sale(price, bait)
+      return { price = price, bait = bait or false }
+    end
+
+    local function check(itemOverrides, theSale)
+      return Queue.ListingCheck(item(itemOverrides), theSale, 0.95, 0.05)
+    end
+
+    it("gives spent, returns, current and planned margin", function()
+      local c = check(nil, sale(200))
+      assert.are.equal(400, c.spent)
+      assert.are.equal(760, c.returns)
+      assert.are.equal(360, c.profit)
+      assert.is_near(0.9, c.margin, 1e-9)
+      assert.is_near(0.8, c.plannedMargin, 1e-9)
+      assert.are.same({}, c.reasons)
+      assert.is_false(c.bait)
+    end)
+
+    it("uses the yield in returns", function()
+      local c = check({ yield = 2 }, sale(200))
+      assert.are.equal(400, c.spent)
+      assert.are.equal(1520, c.returns)
+      assert.are.equal(1120, c.profit)
+      assert.is_near(2.8, c.margin, 1e-9)
+      assert.is_near(0.8, c.plannedMargin, 1e-9)
+      assert.are.same({}, c.reasons)
+    end)
+
+    it("does not nudge when the margin is below plan but healthy", function()
+      local c = check(nil, sale(150))
+      assert.are.equal(400, c.spent)
+      assert.are.equal(568, c.returns)
+      assert.are.equal(168, c.profit)
+      assert.is_near(0.42, c.margin, 1e-9)
+      assert.is_near(0.8, c.plannedMargin, 1e-9)
+      assert.are.same({}, c.reasons)
+    end)
+
+    it("nudges with loss when profit is negative", function()
+      local c = check(nil, sale(100))
+      assert.are.equal(400, c.spent)
+      assert.are.equal(380, c.returns)
+      assert.are.equal(-20, c.profit)
+      assert.is_near(-0.05, c.margin, 1e-9)
+      assert.is_near(0.8, c.plannedMargin, 1e-9)
+      assert.are.same({ "loss" }, c.reasons)
+    end)
+
+    it("nudges with thin when the margin is under thinMargin", function()
+      local c = check(nil, sale(108))
+      assert.are.equal(400, c.spent)
+      assert.are.equal(408, c.returns)
+      assert.are.equal(8, c.profit)
+      assert.is_near(0.02, c.margin, 1e-9)
+      assert.is_near(0.8, c.plannedMargin, 1e-9)
+      assert.are.same({ "thin" }, c.reasons)
+    end)
+
+    it("nudges with bait when the sale is bait, even with a healthy margin", function()
+      local c = check(nil, sale(200, true))
+      assert.are.equal(400, c.spent)
+      assert.are.equal(760, c.returns)
+      assert.are.equal(360, c.profit)
+      assert.is_near(0.9, c.margin, 1e-9)
+      assert.is_near(0.8, c.plannedMargin, 1e-9)
+      assert.are.same({ "bait" }, c.reasons)
+      assert.is_true(c.bait)
+    end)
+
+    it("leaves returns, profit and margin nil with no sale", function()
+      local c = check(nil, nil)
+      assert.are.equal(400, c.spent)
+      assert.is_nil(c.returns)
+      assert.is_nil(c.profit)
+      assert.is_nil(c.margin)
+      assert.is_near(0.8, c.plannedMargin, 1e-9)
+      assert.are.same({}, c.reasons)
+      assert.is_false(c.bait)
+    end)
+
+    it("leaves the planned margin nil when costPerCraft is 0", function()
+      local c = check({ costPerCraft = 0 }, sale(200))
+      assert.are.equal(0, c.spent)
+      assert.are.equal(760, c.returns)
+      assert.are.equal(760, c.profit)
+      assert.is_nil(c.margin)
+      assert.is_nil(c.plannedMargin)
+      assert.are.same({}, c.reasons)
+    end)
+  end)
+
   describe("saving", function()
     it("survives a save and load: a deep copy through plain tables is equal", function()
       local queue = partQueue(6, 2, 2, 3)

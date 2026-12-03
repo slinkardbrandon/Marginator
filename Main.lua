@@ -64,6 +64,7 @@ function ns.Refresh()
     slowSaleRate = MarginatorDB.slowSaleRate,
     maxDepth = MAX_DEPTH,
     getMarket = ns.Market.GetForPicks,
+    getUsualPrice = ns.Market.Usual,
   }
   local results = ns.Profit.EvaluateAll(recipes, ctx)
   ns.Panel.SetResults(results, ns.Picks.Select(results, ctx), ctx)

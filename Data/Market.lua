@@ -39,11 +39,37 @@ local function scanHistory(itemID, maxDays)
     local entry = entries[index]
     history[index] = {
       date = entry.date,
+      rawDay = tonumber(entry.rawDay),
       minSeen = entry.minSeen,
       available = entry.available,
     }
   end
   return history
+end
+
+-- The price a listing is judged against (Core/Price.lua): TSM's realm market
+-- value, else the median daily low of Auctionator's recent scan days.
+-- Returns usual, usualSource, or nil.
+function Market.Usual(itemID)
+  if type(itemID) ~= "number" then
+    return nil
+  end
+  local market = tsmValue("DBMarket", itemID)
+  if market then
+    return market, "market"
+  end
+
+  local constants = Auctionator.Constants
+  if not constants or not constants.SCAN_DAY_0 then
+    return nil
+  end
+  -- The same scan day formula Auctionator's database uses.
+  local today = math.floor((time() - constants.SCAN_DAY_0) / 86400)
+  local usual = ns.Price.HistoryUsual(scanHistory(itemID, ns.Price.HISTORY_DAYS + 1), today)
+  if usual then
+    return usual, "history"
+  end
+  return nil
 end
 
 -- The three numbers pick scoring needs. Called for every recipe on refresh.

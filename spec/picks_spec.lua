@@ -18,6 +18,7 @@ describe("Picks", function()
       auction = { [100] = options.listed or 300, [2] = 100 },
       saleRate = { [100] = options.saleRate },
       market = { [100] = options.market },
+      usual = { [100] = options.usual },
       marketShare = options.marketShare,
       maxQuantity = options.maxQuantity,
       maxPicks = options.maxPicks,
@@ -26,32 +27,50 @@ describe("Picks", function()
   end
 
   describe("pricing", function()
-    it("prices at the cheapest listing when there is no market value", function()
+    it("prices at the cheapest listing when there is no usual price", function()
       local pick = Picks.Evaluate(setup({ listed = 300 }))
       assert.are.equal(300, pick.sellPrice)
-      assert.is_false(pick.cappedByMarket)
+      assert.is_false(pick.capped)
+      assert.is_false(pick.bait)
       -- 300 * 0.95 = 285, minus 100
       assert.are.equal(185, pick.profit)
     end)
 
-    it("prices at the market value when the listing is higher", function()
-      local pick = Picks.Evaluate(setup({ listed = 300, market = { marketValue = 200 } }))
+    it("caps at the usual price when the listing is higher", function()
+      local pick = Picks.Evaluate(setup({ listed = 300, usual = 200 }))
       assert.are.equal(200, pick.sellPrice)
-      assert.is_true(pick.cappedByMarket)
+      assert.is_true(pick.capped)
+      assert.is_false(pick.bait)
       -- 200 * 0.95 = 190, minus 100
       assert.are.equal(90, pick.profit)
     end)
 
-    it("keeps the listing when the market value is higher", function()
-      local pick = Picks.Evaluate(setup({ listed = 300, market = { marketValue = 900 } }))
+    it("keeps the listing when the usual price is higher", function()
+      local pick = Picks.Evaluate(setup({ listed = 300, usual = 500 }))
       assert.are.equal(300, pick.sellPrice)
-      assert.is_false(pick.cappedByMarket)
+      assert.is_false(pick.capped)
+      assert.is_false(pick.bait)
+      assert.are.equal(185, pick.profit)
+    end)
+
+    it("prices at the usual price and flags bait when the listing is under half of it", function()
+      local pick = Picks.Evaluate(setup({ listed = 100, usual = 400 }))
+      assert.are.equal(400, pick.sellPrice)
+      assert.is_false(pick.capped)
+      assert.is_true(pick.bait)
+      -- 400 * 0.95 = 380, minus 100
+      assert.are.equal(280, pick.profit)
+    end)
+
+    it("agrees with Profit.Evaluate on profit per craft", function()
+      assert.are.equal(90, (setup({ listed = 300, usual = 200 })).profit)
+      assert.are.equal(280, (setup({ listed = 100, usual = 400 })).profit)
     end)
   end)
 
   describe("filters", function()
     it("drops a recipe that only profits at an inflated listing", function()
-      assert.is_nil(Picks.Evaluate(setup({ listed = 300, market = { marketValue = 100 } })))
+      assert.is_nil(Picks.Evaluate(setup({ listed = 300, usual = 100 })))
     end)
 
     it("drops a recipe with a thin margin", function()

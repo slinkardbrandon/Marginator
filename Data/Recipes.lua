@@ -148,6 +148,20 @@ function Recipes.IsOnCooldown(recipeID)
   return true
 end
 
+-- A recipe's cast time in ms, or nil when unknown. An instant cast is 0.
+-- Same call TSM uses on Forever (LibTSMWoW/Source/API/Spell.lua).
+function Recipes.CastTime(recipeID)
+  if not (C_Spell and C_Spell.GetSpellInfo) then
+    return nil
+  end
+  local info = C_Spell.GetSpellInfo(recipeID)
+  return info and info.castTime or nil
+end
+
+function Recipes.IsCasting()
+  return UnitCastingInfo ~= nil and UnitCastingInfo("player") ~= nil
+end
+
 function Recipes.Read()
   local professionID, professionName = baseProfession()
   local recipes = {}

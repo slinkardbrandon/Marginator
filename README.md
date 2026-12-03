@@ -67,7 +67,11 @@ A window of its own that holds one batch per character and tracks each recipe un
 - Three errand lines cover what is left of the whole batch: what to buy at the auction house, what to buy from a vendor, and what to fetch from your bank.
 - "Shop" puts the missing auction reagents on an Auctionator shopping list named "Marginator", with quantities. At the auction house it starts searching straight away.
 - With the bank window open, "Withdraw" moves the listed reagents to your bags. It takes whole stacks.
-- "Craft next" crafts the first row your bags cover. The game crafts one recipe per click, so click it again when each one finishes.
+- Parts the batch has to craft first show as indented rows under their item, with their own Craft button. A part of a part sits one step further in. Part rows shrink and disappear as you craft or buy the parts.
+- Part rows show `need reagents` while your bags cannot cover even one craft of them.
+- "Craft next" crafts the deepest part your bags cover first, then its item. The game crafts one recipe per click, so press it again when each stack finishes.
+- To craft the whole queue from one key, bind "Craft next (build queue)" under Key Bindings > AddOns > Marginator and keep pressing it. Pressing it while a stack is still crafting does nothing, so it is safe to spam. It works with the queue window closed.
+- Each row shows how long its crafts take, the summary shows the whole queue's crafting time, and a countdown under the summary tracks the stack you just started. `?` means the cast time is unknown.
 - Where a reagent comes from is decided when the batch starts and does not change with later prices.
 - "Ready to list" is your posting checklist. Remove rows as you post them, or press "Clear" to end the batch.
 - `/marginator queue` shows or hides the window. Escape closes it, and it can be dragged anywhere.

@@ -1,0 +1,5 @@
+<Bindings>
+  <Binding name="MARGINATOR_CRAFT_NEXT" header="MARGINATOR" category="ADDONS">
+    Marginator_CraftNext()
+  </Binding>
+</Bindings>

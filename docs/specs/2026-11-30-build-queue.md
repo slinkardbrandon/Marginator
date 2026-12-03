@@ -114,7 +114,7 @@ A per-character build queue in its own movable window, fed by a Start batch butt
 ### Non-goals
 
 - Adding recipes that are not Craft today picks.
-- Queuing or auto-crafting parts. A "make parts" state names them; the player crafts them in the profession window.
+- ~~Queuing or auto-crafting parts. A "make parts" state names them; the player crafts them in the profession window.~~ Reversed with the owner's approval: see `docs/specs/2026-12-03-queue-parts-and-timers.md`.
 - Detecting that items were posted. Ready rows clear by hand.
 - More than one queue per character, or sharing a queue across characters.
 - Crafting several recipes from one click. The game needs a hardware event per craft call.

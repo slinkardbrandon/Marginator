@@ -14,6 +14,7 @@ Core\Picks.lua
 Core\Freshness.lua
 Core\Shopping.lua
 Core\Queue.lua
+Core\CraftTime.lua
 Data\DataAge.lua
 Data\Cart.lua
 Data\Bank.lua

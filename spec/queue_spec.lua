@@ -424,6 +424,231 @@ describe("Queue", function()
     end)
   end)
 
+  -- Item 100 needs one of item 2, a part crafted from one of item 4, itself
+  -- a part crafted from two of item 3, bought.
+  local function deepQueue(quantity)
+    local top = helper.recipe(100, { { 2, 1 } })
+    local mid = helper.recipe(2, { { 4, 1 } })
+    local low = helper.recipe(4, { { 3, 2 } })
+    local ctx = helper.ctx({ auction = { [2] = 1000, [4] = 1000, [3] = 10 }, recipes = { top, mid, low } })
+    return Queue.FromPicks({ pickFor(top, quantity) }, ctx, 0)
+  end
+
+  -- Item 100 needs one each of items 4 and 5, both parts crafted from one of
+  -- item 2, itself a part crafted from one of item 3.
+  local function forkQueue(quantity)
+    local top = helper.recipe(100, { { 4, 1 }, { 5, 1 } })
+    local left = helper.recipe(4, { { 2, 1 } })
+    local right = helper.recipe(5, { { 2, 1 } })
+    local base = helper.recipe(2, { { 3, 1 } })
+    local ctx = helper.ctx({
+      auction = { [2] = 1000, [4] = 1000, [5] = 1000, [3] = 10 },
+      recipes = { top, left, right, base },
+    })
+    return Queue.FromPicks({ pickFor(top, quantity) }, ctx, 0)
+  end
+
+  -- A kindOf stub: the kind for a node or an item, looked up by recipe ID.
+  local function kinds(byRecipe)
+    return function(item, node)
+      return byRecipe[node and node.recipeID or item.recipeID]
+    end
+  end
+
+  describe("PartsByItem", function()
+    it("lists a direct part at depth 1 and its own part at depth 2, parent before child", function()
+      local queue = deepQueue(3)
+      local nodes = Queue.PartsByItem(queue)[100]
+      assert.are.equal(2, #nodes)
+      assert.are.equal(2, nodes[1].itemID)
+      assert.are.equal(2, nodes[1].recipeID)
+      assert.are.equal(1, nodes[1].depth)
+      assert.are.equal(3, nodes[1].crafts)
+      assert.are.equal(4, nodes[2].itemID)
+      assert.are.equal(2, nodes[2].depth)
+      assert.are.equal(3, nodes[2].crafts)
+    end)
+
+    it("sets each node's reagents to the part recipe's frozen reagents", function()
+      local queue = deepQueue(3)
+      local nodes = Queue.PartsByItem(queue)[100]
+      local midPlan = queue.items[1].reagents[1]
+      assert.are.equal(midPlan.recipe.reagents, nodes[1].reagents)
+      assert.are.equal(midPlan.recipe.reagents[1].recipe.reagents, nodes[2].reagents)
+      assert.are.same({ itemID = 3, quantity = 2, source = "auction" }, nodes[2].reagents[1])
+    end)
+
+    it("sums crafts per item ID over all items to equal Requirements parts crafts", function()
+      -- Item 100 reaches part 2 directly and through part 4; item 101 shares
+      -- part 2. Three of part 2 are owned.
+      local first = helper.recipe(100, { { 2, 1 }, { 4, 1 } })
+      local second = helper.recipe(101, { { 2, 2 } })
+      local four = helper.recipe(4, { { 2, 1 }, { 3, 1 } })
+      local two = helper.recipe(2, { { 3, 2 } }, 2)
+      local ctx = helper.ctx({ auction = { [2] = 1000, [4] = 1000, [3] = 10 }, recipes = { first, second, four, two } })
+      local queue = Queue.FromPicks({ pickFor(first, 4), pickFor(second, 3) }, ctx, 0)
+      local getOwned = counts({ [2] = 3 })
+
+      local sums = {}
+      for _, nodes in pairs(Queue.PartsByItem(queue, getOwned)) do
+        for _, node in ipairs(nodes) do
+          sums[node.itemID] = (sums[node.itemID] or 0) + node.crafts
+        end
+      end
+      local _, parts = Queue.Requirements(queue, getOwned)
+      local expected = {}
+      for itemID, part in pairs(parts) do
+        expected[itemID] = part.crafts
+      end
+      assert.are.same(expected, sums)
+      assert.is_not_nil(sums[2])
+      assert.is_not_nil(sums[4])
+    end)
+
+    it("gives owned parts to the earlier item first", function()
+      local first = helper.recipe(100, { { 2, 1 } })
+      local second = helper.recipe(101, { { 2, 1 } })
+      local sub = helper.recipe(2, { { 3, 1 } })
+      local ctx = helper.ctx({ auction = { [2] = 1000, [3] = 10 }, recipes = { first, second, sub } })
+      local queue = Queue.FromPicks({ pickFor(first, 5), pickFor(second, 5) }, ctx, 0)
+
+      local byItem = Queue.PartsByItem(queue, counts({ [2] = 7 }))
+      assert.is_nil(byItem[100])
+      assert.are.equal(3, byItem[101][1].crafts)
+    end)
+
+    it("leaves out an item whose parts are all owned", function()
+      local queue = partQueue(4)
+      assert.are.same({}, Queue.PartsByItem(queue, counts({ [2] = 4 })))
+    end)
+
+    it("leaves out a ready item whose plan has a part with none owned", function()
+      local queue = partQueue(2)
+      Queue.RecordCraft(queue, 100)
+      Queue.RecordCraft(queue, 100)
+      assert.are.same({}, Queue.PartsByItem(queue, counts({})))
+    end)
+
+    it("rounds part crafts up by yield", function()
+      -- 10 of item 2 at 4 per craft is 3 crafts.
+      local queue = partQueue(10, 1, 2, 4)
+      local node = Queue.PartsByItem(queue)[100][1]
+      assert.are.equal(3, node.crafts)
+      assert.are.equal(4, node.yield)
+    end)
+
+    it("gives two nodes when two reagents of one item both need the same part", function()
+      local nodes = Queue.PartsByItem(forkQueue(2))[100]
+      local ids, depths = {}, {}
+      for index, node in ipairs(nodes) do
+        ids[index] = node.itemID
+        depths[index] = node.depth
+      end
+      assert.are.same({ 4, 2, 5, 2 }, ids)
+      assert.are.same({ 1, 2, 1, 2 }, depths)
+      assert.are_not.equal(nodes[2], nodes[4])
+    end)
+  end)
+
+  describe("PartCraftableNow", function()
+    it("is the minimum over the part's reagents of bags / quantity, capped at the node's crafts", function()
+      local node = { crafts = 5, reagents = { { itemID = 3, quantity = 2 }, { itemID = 6, quantity = 1 } } }
+      assert.are.equal(3, Queue.PartCraftableNow(node, counts({ [3] = 7, [6] = 10 })))
+      assert.are.equal(0, Queue.PartCraftableNow(node, counts({ [3] = 7 })))
+      assert.are.equal(5, Queue.PartCraftableNow(node, counts({ [3] = 999, [6] = 999 })))
+    end)
+
+    it("returns the node's crafts for a part with no reagents", function()
+      assert.are.equal(4, Queue.PartCraftableNow({ crafts = 4, reagents = {} }, counts({})))
+    end)
+
+    it("on a real PartsByItem node is capped by a bag shortfall of the part's reagent", function()
+      -- 10 crafts of item 2, two of item 3 each, five of item 3 in bags.
+      local node = Queue.PartsByItem(partQueue(10))[100][1]
+      assert.are.equal(10, node.crafts)
+      assert.are.equal(2, Queue.PartCraftableNow(node, counts({ [3] = 5 })))
+    end)
+  end)
+
+  describe("NextCraft", function()
+    it("returns the deepest part whose kind is craft, ahead of its parent item", function()
+      local queue = deepQueue(3)
+      local byItem = Queue.PartsByItem(queue)
+      local item, node = Queue.NextCraft(queue, byItem, kinds({ [100] = "craft", [2] = "craft", [4] = "craft" }))
+      assert.are.equal(queue.items[1], item)
+      assert.are.equal(byItem[100][2], node)
+      assert.are.equal(2, node.depth)
+    end)
+
+    it("breaks a depth tie by list order", function()
+      local queue = forkQueue(2)
+      local byItem = Queue.PartsByItem(queue)
+      local _, node = Queue.NextCraft(queue, byItem, kinds({ [4] = "craft", [5] = "craft" }))
+      assert.are.equal(byItem[100][1], node)
+      local _, deep = Queue.NextCraft(queue, byItem, kinds({ [2] = "craft" }))
+      assert.are.equal(byItem[100][2], deep)
+    end)
+
+    it("skips parts and items whose kind is not craft", function()
+      local queue = deepQueue(3)
+      local byItem = Queue.PartsByItem(queue)
+      for _, kind in ipairs({ "cooldown", "blocked", "closed", "waiting" }) do
+        local item, node = Queue.NextCraft(queue, byItem, kinds({ [100] = kind, [2] = "craft", [4] = kind }))
+        assert.are.equal(byItem[100][1], node)
+        assert.are.equal(queue.items[1], item)
+      end
+    end)
+
+    it("returns the item with a nil node when none of its parts is craft", function()
+      local queue = deepQueue(3)
+      local item, node = Queue.NextCraft(queue, Queue.PartsByItem(queue), kinds({ [100] = "craft", [2] = "waiting" }))
+      assert.are.equal(queue.items[1], item)
+      assert.is_nil(node)
+    end)
+
+    it("moves to the next item when the first has nothing craft", function()
+      local first = helper.recipe(100, { { 2, 1 } })
+      local second = helper.recipe(101, { { 3, 1 } })
+      local sub = helper.recipe(2, { { 3, 1 } })
+      local ctx = helper.ctx({ auction = { [2] = 1000, [3] = 10 }, recipes = { first, second, sub } })
+      local queue = Queue.FromPicks({ pickFor(first, 2), pickFor(second, 2) }, ctx, 0)
+      local byItem = Queue.PartsByItem(queue)
+      local item, node = Queue.NextCraft(queue, byItem, kinds({ [100] = "waiting", [2] = "cooldown", [101] = "craft" }))
+      assert.are.equal(queue.items[2], item)
+      assert.is_nil(node)
+    end)
+
+    it("returns nil when nothing is craft", function()
+      local queue = deepQueue(3)
+      assert.is_nil(Queue.NextCraft(queue, Queue.PartsByItem(queue), kinds({})))
+    end)
+
+    it("never returns a ready item, even when the stub kindOf says craft for it", function()
+      local queue = simpleQueue(1)
+      Queue.RecordCraft(queue, 100)
+      assert.is_nil(Queue.NextCraft(queue, Queue.PartsByItem(queue), kinds({ [100] = "craft" })))
+    end)
+  end)
+
+  describe("PartsSignature", function()
+    it("is equal for equal inputs and changes when a node's crafts change or a node appears or disappears", function()
+      local queue = deepQueue(3)
+      local base = Queue.PartsSignature(queue, Queue.PartsByItem(queue, counts({ [2] = 1 })))
+      assert.are.equal(base, Queue.PartsSignature(queue, Queue.PartsByItem(queue, counts({ [2] = 1 }))))
+
+      local fewer = Queue.PartsSignature(queue, Queue.PartsByItem(queue, counts({ [2] = 2 })))
+      assert.are_not.equal(base, fewer)
+
+      local gone = Queue.PartsSignature(queue, Queue.PartsByItem(queue, counts({ [2] = 3 })))
+      assert.are.equal("", gone)
+      assert.are_not.equal(fewer, gone)
+
+      local more = Queue.PartsSignature(queue, Queue.PartsByItem(queue))
+      assert.are_not.equal(base, more)
+      assert.are.equal("2:2:3,4:4:3", more)
+    end)
+  end)
+
   describe("Totals", function()
     it("totals planned spend and profit, made and target crafts, and ready and total items", function()
       local first = helper.recipe(100, { { 2, 1 } })

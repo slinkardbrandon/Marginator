@@ -146,7 +146,8 @@ Setup, by platform:
 | --- | --- | --- |
 | Ubuntu, Debian, WSL | verified | `sudo apt install lua5.1 liblua5.1-0-dev luarocks build-essential`, then `sudo luarocks --lua-version 5.1 install busted` and the same for `luacheck` |
 | macOS | not verified | needs Lua 5.1 or LuaJIT, LuaRocks and the Xcode command line tools; then the two `luarocks install` commands |
-| Windows without WSL | does not work with Smart App Control on | see below; use WSL or CI |
+| Windows, Smart App Control off | verified | see "Native Windows" below |
+| Windows, Smart App Control on | does not work | see below; use WSL or CI |
 
 - When you get an unverified platform working, replace its row with the exact commands that worked.
 
@@ -158,7 +159,14 @@ Native Windows, tried on 2026-11-30 on Windows 11 with Smart App Control on:
 - The dead end: Windows refuses to run the freshly built `lua.exe`, with "An Application Control policy has blocked this file". Smart App Control blocks unsigned executables, and the native modules busted compiles would be unsigned too.
 - Do not turn Smart App Control off or try to get round it. It is the owner's security setting, and it cannot be turned back on without reinstalling Windows.
 - On such a machine, install WSL (`wsl --install`, then the Ubuntu row above) or rely on CI. Check the state with `(Get-MpComputerStatus).SmartAppControlState`.
-- With Smart App Control off or in evaluation mode, the steps above should carry on to `luarocks install busted` and `luacheck`. That part is untested.
+Native Windows, verified on 2026-11-30 on Windows 11 with Smart App Control off. Tools live in `%USERPROFILE%\.lua51`, outside the repo:
+
+1. `winget install --id BrechtSanders.WinLibs.POSIX.UCRT -e` and `winget install --id Python.Python.3.13 -e`.
+2. `python` may resolve to the Microsoft Store alias, which prints "Python was not found". Call the real one: `$py = "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe"`.
+3. `& $py -m pip install --user hererocks`, then `& $py -m hererocks "$env:USERPROFILE\.lua51" --lua 5.1 --luarocks latest --target mingw`. Lua builds; the LuaRocks step fails on `install.bat` as above. Ignore it.
+4. Download `luarocks-3.13.0-windows-64.zip` from luarocks.github.io/luarocks/releases and copy `luarocks.exe` and `luarocks-admin.exe` into `%USERPROFILE%\.lua51\bin`.
+5. With that `bin` and GCC on `PATH`: `luarocks --lua-dir="$env:USERPROFILE\.lua51" --tree="$env:USERPROFILE\.lua51" install luacheck`, then the same for `busted`. This writes `luacheck.bat` and `busted.bat` into `bin`.
+6. Add `%USERPROFILE%\.lua51\bin` to the user `PATH`. In a new terminal, `luacheck` and `busted` run from the repo root.
 
 ## What it is for, and decisions already made
 

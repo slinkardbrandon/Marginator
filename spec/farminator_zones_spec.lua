@@ -204,6 +204,40 @@ describe("Farminator Zones", function()
     end)
   end)
 
+  describe("Build per hour", function()
+    local function twoWaters(cycleSeconds)
+      local ctx = helper.farmCtx({
+        fish = { [1444] = {
+          { name = "A", rows = { { itemID = 1, pct = 40 }, { name = "Junk" } } },
+          { name = "B", rows = { { itemID = 2, pct = 50 }, { itemID = 3 } } },
+        } },
+        fishBase = { [1444] = 205 },
+        prices = { [1] = 100, [2] = 200 },
+      })
+      ctx.cycleSeconds = cycleSeconds
+      return byID(Zones.Build(ctx))[1444]
+    end
+
+    it("converts each water and the zone to copper per hour at the cycle time", function()
+      local zone = twoWaters(12)
+      assert.near(26 * 300, zone.fishing.waters[1].perHour, EPSILON)
+      assert.near(65 * 300, zone.fishing.waters[2].perHour, EPSILON)
+      assert.near(65 * 300, zone.fishPerHour, EPSILON)
+      assert.are.equal(12, zone.fishing.cycleSeconds)
+    end)
+
+    it("falls back to a 13.5 second cycle without one in ctx", function()
+      local zone = twoWaters(nil)
+      assert.near(65 * 3600 / 13.5, zone.fishPerHour, EPSILON)
+      assert.are.equal(13.5, zone.fishing.cycleSeconds)
+    end)
+
+    it("is 0 per hour for a zone without fishing", function()
+      local ctx = helper.farmCtx({ nodes = { [1448] = { herb = { [418] = 1 } } } })
+      assert.are.equal(0, byID(Zones.Build(ctx))[1448].fishPerHour)
+    end)
+  end)
+
   describe("Sort", function()
     local function zone(name, gatherValue, fishValue)
       return { name = name, gatherValue = gatherValue, fishValue = fishValue }

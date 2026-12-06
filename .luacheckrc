@@ -17,6 +17,6 @@ read_globals = {
   "UnitName", "GetRealmName", "StaticPopup_Show", "UISpecialFrames", "tinsert",
   "IsShiftKeyDown", "YES", "NO", "C_Spell", "UnitCastingInfo", "GetTime",
   "GetProfessions", "GetProfessionInfo", "GetWeaponEnchantInfo", "GatherMate2", "UnitLevel", "UnitFactionGroup",
-  "C_Map", "GetInventoryItemID",
+  "C_Map", "GetInventoryItemID", "FishMateDB",
 }
 files["spec"] = { std = "+busted" }

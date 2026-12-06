@@ -11,17 +11,21 @@ local rebuildPending = false
 
 local function buildZones()
   local player = ns.Player.Read()
+  local cycleSeconds, cycleMeasured = ns.Fish.CycleSeconds(ns.Bites.Samples())
   local ctx = {
     player = player,
     nodeCounts = ns.Nodes.Count,
     price = ns.Price.Get,
     herbs = ns.HERBS, ores = ns.ORES, lures = ns.LURES,
     fish = ns.FISH, fishBase = ns.FISH_BASE, zones = ns.ZONES,
+    cycleSeconds = cycleSeconds,
   }
   return ns.Zones.Build(ctx), {
     hasProfessions = ns.Player.HasGathering(player),
     hasGatherMate = ns.Nodes.Available(),
     scanTime = ns.Price.ScanTime(),
+    cycleSeconds = cycleSeconds,
+    cycleMeasured = cycleMeasured,
   }
 end
 

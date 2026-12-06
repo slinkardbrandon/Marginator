@@ -132,7 +132,7 @@ Farminator is a second addon in the same download. It lists zones for your level
 
 - Open it with `/farminator` (or `/farm`). It needs Marginator and Auctionator; GatherMate2 with GatherMate2_Data is optional and supplies herb and ore node counts.
 - "Gathering" ranks zones by gather value: node count times price, summed over herbs and ore you can gather. It is a relative ordering, not income.
-- "Fishing" ranks zones by the best water's expected copper per cast, at your catch chance with the best lure in your bags.
+- "Fishing" ranks zones by the best water's expected copper per cast, at your catch chance with the best lure in your bags. It shows that as gold per hour, using your average bite time from FishMate when it has 5 catches and 13.5 seconds per cast otherwise.
 - Click a zone to see each herb or ore with its node count and price, and each water with its catch chance and catches.
 - Prices use Marginator's sell price, so both addons agree on an item. A missing price shows as unknown and adds nothing.
 - Level ranges are colored by difficulty, and contested or enemy zones get a PvP tag. Nothing is hidden.

@@ -4,7 +4,7 @@
 ## Author: Brandon Slinkard
 ## Version: @project-version@
 ## Dependencies: Marginator, Auctionator
-## OptionalDeps: GatherMate2, GatherMate2_Data
+## OptionalDeps: GatherMate2, GatherMate2_Data, FishMate
 ## SavedVariables: FarminatorDB
 ## X-License: MIT
 
@@ -19,5 +19,6 @@ Core\Zones.lua
 Data\Nodes.lua
 Data\Player.lua
 Data\Price.lua
+Data\Bites.lua
 UI\Window.lua
 Main.lua

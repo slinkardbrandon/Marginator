@@ -5,6 +5,12 @@ local _, ns = ...
 local Fish = {}
 ns.Fish = Fish
 
+-- Cast cycle, as FishMate figures it (Advice.lua CastCycleSeconds, Meter.lua):
+-- the average wait for a bite plus a fixed time to hook and loot.
+Fish.MIN_SAMPLES = 5
+Fish.DEFAULT_BITE_SECONDS = 10
+Fish.HANDLING_SECONDS = 3.5
+
 -- Chance per cast of a real catch, 0..1. 5 percent at the zone base,
 -- plus 1 percent per point over it.
 function Fish.CatchChance(effective, base)
@@ -44,4 +50,28 @@ function Fish.WaterValue(resolvedRows, price, chance)
     end
   end
   return chance * perCatch, pricedShare
+end
+
+-- Seconds per cast, and whether it came from measured bite waits.
+-- samples: list of seconds from cast to catch (FishMateDB.catchTimes), or nil.
+-- Below MIN_SAMPLES usable samples it assumes DEFAULT_BITE_SECONDS.
+function Fish.CycleSeconds(samples)
+  local sum, count = 0, 0
+  if type(samples) == "table" then
+    for _, seconds in ipairs(samples) do
+      if type(seconds) == "number" and seconds > 0 then
+        sum, count = sum + seconds, count + 1
+      end
+    end
+  end
+  if count < Fish.MIN_SAMPLES then
+    return Fish.DEFAULT_BITE_SECONDS + Fish.HANDLING_SECONDS, false
+  end
+  return sum / count + Fish.HANDLING_SECONDS, true
+end
+
+-- Copper per hour from copper per cast. Every zone shares one cycle time,
+-- so this never changes the order fish value gives.
+function Fish.PerHour(perCast, cycleSeconds)
+  return perCast * 3600 / cycleSeconds
 end

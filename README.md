@@ -1,12 +1,12 @@
 # Marginator
 
-Profit-ranked recipes beside the WoW Forever profession window, priced by Auctionator.
+Profit-ranked recipes and a build queue inside the WoW Forever profession window, priced by Auctionator.
 
-> Status: early alpha. The panel and row tint work in-game but have had little testing.
+> Status: early alpha. The overlay, tracker and row tint have had little testing in-game.
 
 ## What it does
 
-- Docks a panel beside the default profession window that lists your recipes from most to least profitable.
+- Adds a coin tab beside the profession window that lays an overlay over the crafting page, listing your recipes from most to least profitable. It adds no width.
 - Turns the day's best recipes into a build queue that tracks buying, banking and crafting until each one is ready to list.
 - Tints unprofitable and thin-margin recipes in Blizzard's own recipe list.
 - Costs a reagent at the cheaper of buying it or crafting it, when the same profession can craft it.
@@ -16,7 +16,7 @@ Profit-ranked recipes beside the WoW Forever profession window, priced by Auctio
 
 - World of Warcraft Forever (interface 16001).
 - [Auctionator](https://www.curseforge.com/wow/addons/auctionator), with a recent scan.
-- TradeSkillMaster is optional. With it and its desktop app data, the panel adds a Sells column and demotes slow sellers.
+- TradeSkillMaster is optional. With it and its desktop app data, All recipes adds a Sells column and demotes slow sellers.
 
 ## Install
 
@@ -24,7 +24,11 @@ Install from CurseForge, or download the zip from GitHub Releases and extract it
 
 ## Usage
 
-Open a profession window. The panel appears to its right, with two tabs.
+Open a profession window and click the coin tab under the profession icons on its right edge. The Marginator overlay covers the crafting page, with three tabs: Craft today, All recipes and Queue. Click the coin again to get Blizzard's view back.
+
+- The coin shares its strip with other addons' tabs, such as ForeverLedger. Opening one closes the other.
+- The window remembers whether you left the overlay open, and which tab, the next time you open it.
+- Clicking a recipe row closes the overlay and selects that recipe in Blizzard's list.
 
 ### Craft today
 
@@ -36,17 +40,16 @@ A short list of what to make and how many. For each recipe it shows the suggeste
 - Click the Make number to type your own quantity, from 1 to 999. Spend, profit, the footer and "Start batch" all use it. Right-click the number to go back to the suggestion. Cooldown recipes stay at one craft.
 - Hidden recipes and typed quantities last until `/reload` or logout. A rescan keeps them.
 - The footer totals the spend and profit for the whole list.
-- "Start batch" freezes the list into a build queue and opens the queue window. That is where the shopping, banking and crafting happen.
-- Drag the panel by its background to move it. `/marginator dock` snaps it back beside the profession window.
+- "Start batch" freezes the list into a build queue and switches to the Queue tab. That is where the shopping, banking and crafting happen.
 - Losses, thin margins, slow sellers and recipes on cooldown are left out.
 - The quantity is a quarter of what sells per day, cut back when the auction house is already crowded, and capped at 20.
 - The list is ranked by total profit and holds at most 8 recipes.
 - Without TradeSkillMaster there is no sales data, so the quantity shows `?` and the list ranks by profit per craft.
 - A footer shows how old the Auctionator scan and the TSM prices are. Past three hours it turns orange and tells you to rescan or `/reload`.
 
-### Build queue
+### Queue
 
-A window of its own that holds one batch per character and tracks each recipe until it is ready to list. It stays usable with the profession window closed, so it can follow you to the auction house, a vendor and the bank.
+The build queue holds one batch per character and tracks each recipe until it is ready to list. It lives on the overlay's Queue tab. While a batch is running and the overlay is closed, a small tracker shows the same rows and errands, so it can follow you to the auction house, a vendor and the bank.
 
 - "Start batch" on Craft today fills it with the current list. A rescan or `/reload` never changes a batch in progress.
 - Starting a new batch while the old one has work left asks first.
@@ -72,12 +75,14 @@ A window of its own that holds one batch per character and tracks each recipe un
 - Parts the batch has to craft first show as indented rows under their item, with their own Craft button. A part of a part sits one step further in. Part rows shrink and disappear as you craft or buy the parts.
 - Part rows show `need reagents` while your bags cannot cover even one craft of them.
 - "Craft next" crafts the deepest part your bags cover first, then its item. The game crafts one recipe per click, so press it again when each stack finishes.
-- To craft the whole queue from one key, bind "Craft next (build queue)" under Key Bindings > AddOns > Marginator and keep pressing it. Pressing it while a stack is still crafting does nothing, so it is safe to spam. It works with the queue window closed.
+- To craft the whole queue from one key, bind "Craft next (build queue)" under Key Bindings > AddOns > Marginator and keep pressing it. Pressing it while a stack is still crafting does nothing, so it is safe to spam. It works with the overlay and the tracker closed.
 - Each row shows how long its crafts take, the summary shows the whole queue's crafting time, and a countdown under the summary tracks the stack you just started. `?` means the cast time is unknown.
 - Where a reagent comes from is decided when the batch starts and does not change with later prices.
 - "Ready to list" is your posting checklist. Remove rows as you post them, or press "Clear" to end the batch.
 - A ready row turns orange with a warning icon when today's price means a loss, a margin under your thin threshold, or a possible bait listing. That is a nudge to double-check, not a verdict. Hover it for what you spent, what it returns today and the margins.
-- `/marginator queue` shows or hides the window. Escape closes it, and it can be dragged anywhere.
+- The tracker shows the summary, the countdown, each row's progress and state, and the errand lines with Shop and Withdraw. Editing stays on the Queue tab.
+- Click a tracker row to open the overlay on the Queue tab, when that profession's recipes are on screen.
+- The tracker hides when the batch finishes or the overlay opens. Its `x` turns it off until the next "Start batch" or `/marginator queue`. It can be dragged anywhere.
 
 ### All recipes
 
@@ -102,13 +107,11 @@ The list sorts by Profit by default.
 
 | Command | Effect |
 | --- | --- |
-| `/marginator` | Show or hide the panel. |
-| `/marginator queue` | Show or hide the build queue window. |
-| `/marginator dock` | Snap a moved panel back beside the profession window. |
+| `/marginator` | Show or hide the overlay, like clicking the coin tab. |
+| `/marginator queue` | Turn the build queue tracker on or off. |
 | `/marginator thin <0-100>` | Set the margin, in percent, below which a recipe counts as thin. Default 5. |
 | `/marginator slow <0-100>` | Set the sale rate, in percent, below which a recipe counts as a slow seller. Default 40. Needs TSM. |
-| `/marginator font <8-24>` | Set the panel's font size. Default 14. Takes effect after `/reload`. |
-| `/marginator offset <pixels>` | Move the panel left or right of the profession window's edge. Default 56, which clears the profession tabs. |
+| `/marginator font <8-24>` | Set the font size. Default 14. Takes effect after `/reload`. |
 
 ## How profit is calculated
 

@@ -194,7 +194,10 @@ Not confirmed in-game as of 2026-12-01. Guard these and ask the owner before bui
 - `C_TradeSkillUI.CraftRecipe(recipeID, n)` crafts n and not one. TSM clamps it to 1.
 - Profession detection for the `open <profession>` state.
 - `C_TradeSkillUI.GetRecipeRequirements` behaves on Forever as described above.
-- The build queue window as a whole. Its spec lists the manual checks.
+- The build queue, now the overlay's Queue tab plus the tracker. Its spec lists the manual checks.
+- The strip tab shared through `ProfessionsFrameTabSideBar` (`UI/SideTab.lua`), including closing ForeverLedger's panel.
+- `ProfessionsFrame.CraftingPage.RecipeList:SelectRecipe` selecting a recipe without taint on Create.
+- The overlay covering `CraftingPage` with nothing drawn over it. `docs/specs/2026-12-06-view-inside-profession-window.md` lists the manual checks.
 
 ## Adding a feature
 
@@ -208,7 +211,7 @@ Not confirmed in-game as of 2026-12-01. Guard these and ask the owner before bui
 
 - `Core/` plus its spec file is self-contained and fully testable. It is the safe thing to hand to a subagent or a smaller model, and several can run at once if each owns its own files.
 - `Data/` and `UI/` call APIs nobody here can run. Give them to the strongest model available, and tell it to check each call against the installed addon source first.
-- These files are touched by almost every feature, so they get one writer at a time: `Main.lua`, `UI/Panel.lua`, `UI/QueueWindow.lua`, `Marginator.toc`, `spec/helper.lua`, `.luacheckrc`, `README.md`, `CHANGELOG.md`. When fanning out, let the workers write new files and have one agent do the wiring afterwards.
+- These files are touched by almost every feature, so they get one writer at a time: `Main.lua`, `UI/Panel.lua`, `UI/Batch.lua`, `UI/QueueView.lua`, `Marginator.toc`, `spec/helper.lua`, `.luacheckrc`, `README.md`, `CHANGELOG.md`. When fanning out, let the workers write new files and have one agent do the wiring afterwards.
 - A brief for a worker names its files, the contract it must meet, the lint and test commands, and that it must not commit. It also says the game cannot be run.
 - A worker reports what it ran and what it could not verify. Read its diff before repeating its claims.
 

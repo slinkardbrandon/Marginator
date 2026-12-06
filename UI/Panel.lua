@@ -1,8 +1,10 @@
 local _, ns = ...
 
--- The docked panel beside the profession window. Two tabs:
+-- The overlay: laid over the profession window's crafting page, opened from
+-- a tab on the shared strip beside the window. Three tabs:
 --   "Craft today": a short list of what to make and how many.
 --   "All recipes": every learned recipe with the full numbers.
+--   "Queue": the build queue, with shopping, banking and crafting.
 local Panel = {}
 ns.Panel = Panel
 
@@ -10,19 +12,19 @@ local Style = ns.Style
 local COLORS = Style.COLORS
 
 -- Widths below are tuned for a 10px font and scale with the font size.
-local BASE_WIDTH_WITH_SALE_RATE = 440
-local BASE_WIDTH_PLAIN = 400
 local BASE_QUANTITY_WIDTH = 40
 local BASE_SPEND_WIDTH = 85
 local BASE_TOTAL_WIDTH = 85
 local BASE_REMOVE_WIDTH = 18
 local BASE_START_BUTTON_WIDTH = 80
 local DEFAULT_SORT_KEY = "profit"
-local DEFAULT_TAB = "picks"
+-- Above every child of the crafting page, Auctionator's text included.
+local FRAME_LEVEL_ABOVE_PAGE = 100
 
-local TABS = {
-  { key = "picks", label = "Craft today" },
-  { key = "all", label = "All recipes" },
+local TAB_LABELS = {
+  picks = "Craft today",
+  all = "All recipes",
+  queue = "Queue",
 }
 
 local STATUS_COLORS = {
@@ -76,10 +78,27 @@ local function recipeLabel(result)
   return prefix .. recipe.name
 end
 
-local function openRecipe(result)
-  if result and C_TradeSkillUI.OpenRecipe then
-    C_TradeSkillUI.OpenRecipe(result.recipe.id)
+-- Selects a recipe in Blizzard's own list, which shows its schematic.
+-- C_TradeSkillUI.OpenRecipe is protected, so the list does it instead.
+local function selectRecipe(recipeID, name)
+  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+  local list = page and page.RecipeList
+  local ok, info = false, nil
+  if list and type(list.SelectRecipe) == "function" then
+    ok, info = pcall(C_TradeSkillUI.GetRecipeInfo, recipeID)
   end
+  if not ok or type(info) ~= "table" or not pcall(list.SelectRecipe, list, info, true) then
+    Style.Chat("pick " .. (name or "it") .. " in the list.")
+  end
+end
+
+-- A recipe row click: back to Blizzard's view, with that recipe selected.
+local function openRecipe(result)
+  if not result then
+    return
+  end
+  Panel.Close(true)
+  selectRecipe(result.recipe.id, result.recipe.name)
 end
 
 ---------------------------------------------------------------------------
@@ -623,16 +642,20 @@ local function buildPickHeader(header)
   name:SetText("Recipe")
 end
 
--- Freezes the picks into this character's build queue and opens the queue
--- window. Replaces any queue already there: the caller asks first.
+-- Freezes the picks into this character's build queue and switches to the
+-- Queue tab. Replaces any queue already there: the caller asks first.
 function Panel.StartBatch()
   local picks = Panel.picks or {}
   if #picks == 0 or not Panel.ctx then
     return
   end
   ns.SetQueue(ns.Queue.FromPicks(picks, Panel.ctx, time()))
-  ns.QueueWindow.Show()
-  ns.QueueWindow.Rebuild()
+  for key, value in pairs(ns.Overlay.OnStartBatch()) do
+    MarginatorDB[key] = value
+  end
+  -- Views hidden now catch up when they show.
+  ns.Batch.Changed()
+  Panel.Open(false)
 end
 
 -- A batch with work left is only replaced after a prompt.
@@ -731,7 +754,7 @@ local function buildFooter(panel)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText("Start batch")
     GameTooltip:AddLine(
-      "Freezes this list as your build queue and opens the queue window, "
+      "Freezes this list as your build queue and switches to the Queue tab, "
         .. "which tracks the shopping, banking and crafting.",
       1, 1, 1, true
     )
@@ -812,11 +835,7 @@ local function createView(panel, tabs, initializer, emptyText, bottomAnchor)
 end
 
 local function activeTab()
-  local tab = MarginatorDB.tab
-  if tab == "picks" or tab == "all" then
-    return tab
-  end
-  return DEFAULT_TAB
+  return ns.Overlay.Tab(MarginatorDB.tab)
 end
 
 local function buildTabs(panel)
@@ -833,19 +852,19 @@ local function buildTabs(panel)
 
   Panel.tabButtons = {}
   local offset = 0
-  for _, tab in ipairs(TABS) do
+  for _, key in ipairs(ns.Overlay.TABS) do
     local button = CreateFrame("Button", nil, tabs)
     local text = Style.CreateText(button, "GameFontNormal", "LEFT", Panel.fontSize)
     text:SetPoint("LEFT", button, "LEFT", 2, 0)
-    text:SetText(tab.label)
+    text:SetText(TAB_LABELS[key])
     button.Text = text
     button:SetSize(text:GetStringWidth() + 20, Panel.headerHeight)
     button:SetPoint("LEFT", tabs, "LEFT", offset, 0)
     button:SetScript("OnClick", function()
-      MarginatorDB.tab = tab.key
+      MarginatorDB.tab = key
       Panel.Render()
     end)
-    Panel.tabButtons[tab.key] = button
+    Panel.tabButtons[key] = button
     offset = offset + button:GetWidth()
   end
   return tabs
@@ -868,6 +887,8 @@ function Panel.Render()
   Panel.recipeView:SetShown(tab == "all")
   Panel.pickView:SetShown(tab == "picks")
   Panel.footer:SetShown(tab == "picks")
+  -- Showing the Queue tab fires its OnShow, which rebuilds it.
+  Panel.queueView.frame:SetShown(tab == "queue")
   updateFooter()
 end
 
@@ -888,65 +909,71 @@ function Panel.Reselect()
   Panel.Render()
 end
 
-function Panel.UpdateVisibility()
-  if not Panel.frame then
-    return
-  end
-  local page = ProfessionsFrame.CraftingPage
-  local pageShown = page ~= nil and page:IsShown()
-  Panel.frame:SetShown(pageShown and MarginatorDB.shown ~= false)
+
+---------------------------------------------------------------------------
+-- Open and close: every caller goes through these. Nothing else shows or
+-- hides the overlay frame.
+---------------------------------------------------------------------------
+
+local function craftingPage()
+  return ProfessionsFrame and ProfessionsFrame.CraftingPage
 end
 
--- Re-anchors the panel. The offset clears the profession tabs that sit on the
--- right edge of the profession window.
-function Panel.UpdateAnchor()
-  if not Panel.frame then
-    return
+-- Shows the overlay over the crafting page. Returns false when the page is
+-- not on screen. `remember` saves it as the player's choice.
+function Panel.Open(remember)
+  local page = craftingPage()
+  if not Panel.frame or not page or not page:IsShown() then
+    return false
   end
-  Panel.frame:ClearAllPoints()
-
-  -- Dragged somewhere: stay there, at the height it had.
-  local position = MarginatorDB.position
-  if position then
-    Panel.frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", position.x, position.y)
-    Panel.frame:SetHeight(position.height or ProfessionsFrame:GetHeight())
-    return
+  ns.SideTab.Claim()
+  Panel.frame:Show()
+  Panel.Render()
+  if remember then
+    MarginatorDB.overlayShown = true
   end
-
-  -- Docked: follow the profession window's right edge and height.
-  local offset = MarginatorDB.offsetX or 0
-  Panel.frame:SetPoint("TOPLEFT", ProfessionsFrame, "TOPRIGHT", offset, 0)
-  Panel.frame:SetPoint("BOTTOMLEFT", ProfessionsFrame, "BOTTOMRIGHT", offset, 0)
+  ns.Tracker.Refresh()
+  return true
 end
 
--- Drag anywhere on the panel's background to move it. "/marginator dock"
--- snaps it back beside the profession window.
-local function makeMovable(panel)
-  panel:SetMovable(true)
-  panel:SetClampedToScreen(true)
-  panel:RegisterForDrag("LeftButton")
-  panel:SetScript("OnDragStart", function(self)
-    -- Swap the two docking anchors for one, or the frame cannot move.
-    local left, top, height = self:GetLeft(), self:GetTop(), self:GetHeight()
-    self:ClearAllPoints()
-    self:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-    self:SetHeight(height)
-    self:StartMoving()
-  end)
-  panel:SetScript("OnDragStop", function(self)
-    self:StopMovingOrSizing()
-    MarginatorDB.position = { x = self:GetLeft(), y = self:GetTop(), height = self:GetHeight() }
-    Panel.UpdateAnchor()
-  end)
+function Panel.Close(remember)
+  if Panel.frame then
+    Panel.frame:Hide()
+  end
+  ns.SideTab.Release()
+  if remember then
+    MarginatorDB.overlayShown = false
+  end
+  ns.Tracker.Refresh()
 end
 
-function Panel.Dock()
-  MarginatorDB.position = nil
-  Panel.UpdateAnchor()
+-- IsVisible, not IsShown: a hidden crafting page hides the overlay while
+-- leaving it shown.
+function Panel.Toggle(remember)
+  if Panel.frame and Panel.frame:IsVisible() then
+    Panel.Close(remember)
+    return true
+  end
+  return Panel.Open(remember)
+end
+
+-- A Queue tab row: back to Blizzard's view with that recipe selected, when
+-- its profession is the one open.
+local function onQueueRowClick(item, part)
+  if not ns.Recipes.IsProfessionOpen(item.professionID) then
+    return
+  end
+  Panel.Close(true)
+  if part then
+    selectRecipe(part.recipeID, Style.ItemName(part.itemID))
+  else
+    selectRecipe(item.recipeID, item.name)
+  end
 end
 
 function Panel.Init()
-  if Panel.frame then
+  local page = craftingPage()
+  if Panel.frame or not page then
     return
   end
 
@@ -973,13 +1000,17 @@ function Panel.Init()
     end
   end
 
-  local panel = CreateFrame("Frame", "MarginatorPanel", ProfessionsFrame, "BackdropTemplate")
+  -- Our own frame on the page. Blizzard's frames are only ever hooked.
+  local panel = CreateFrame("Frame", "MarginatorPanel", page, "BackdropTemplate")
   Panel.frame = panel
-  panel:SetWidth(Style.Scaled(withSaleRate and BASE_WIDTH_WITH_SALE_RATE or BASE_WIDTH_PLAIN, Panel.fontSize))
+  panel:SetAllPoints(page)
+  panel:SetFrameLevel(page:GetFrameLevel() + FRAME_LEVEL_ABOVE_PAGE)
+  -- Clicks stop here instead of reaching the page underneath.
   panel:EnableMouse(true)
   Style.ApplyBackdrop(panel)
-  makeMovable(panel)
-  Panel.UpdateAnchor()
+  -- Opaque, so the page's text does not show through.
+  panel:SetBackdropColor(0, 0, 0, 1)
+  panel:Hide()
 
   local tabs = buildTabs(panel)
 
@@ -990,15 +1021,26 @@ function Panel.Init()
   Panel.pickView = createView(panel, tabs, initPickRow, "Nothing worth crafting right now", Panel.footer)
   buildPickHeader(Panel.pickView.header)
 
-  local page = ProfessionsFrame.CraftingPage
-  if page then
-    page:HookScript("OnShow", function()
-      Panel.UpdateVisibility()
-      updateFooter()
-      ns.RequestRefresh()
-    end)
-    page:HookScript("OnHide", Panel.UpdateVisibility)
-  end
+  Panel.queueView = ns.QueueView.Create(panel, { compact = false, onRowClick = onQueueRowClick })
+  Panel.queueView.frame:SetPoint("TOPLEFT", tabs, "BOTTOMLEFT", 0, -4)
+  Panel.queueView.frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
+  Panel.queueView.frame:Hide()
+  ns.Batch.Register(Panel.queueView)
+
+  page:HookScript("OnShow", function()
+    -- Synchronous, so the strip slot is ours before other addons look.
+    if MarginatorDB.overlayShown then
+      Panel.Open(false)
+    end
+    updateFooter()
+    ns.RequestRefresh()
+  end)
+  page:HookScript("OnHide", function()
+    ns.SideTab.Release()
+    ns.Tracker.Refresh()
+  end)
   Panel.Render()
-  Panel.UpdateVisibility()
+  if page:IsShown() and MarginatorDB.overlayShown then
+    Panel.Open(false)
+  end
 end

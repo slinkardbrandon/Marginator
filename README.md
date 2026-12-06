@@ -32,6 +32,9 @@ A short list of what to make and how many. For each recipe it shows the suggeste
 
 - Hover a row to see why it is on the list: spend, profit, the price it assumes and how many sell per day.
 - Click a row to select that recipe in the profession window.
+- `x` hides a recipe and the next-best one takes its slot.
+- Click the Make number to type your own quantity, from 1 to 999. Spend, profit, the footer and "Start batch" all use it. Right-click the number to go back to the suggestion. Cooldown recipes stay at one craft.
+- Hidden recipes and typed quantities last until `/reload` or logout. A rescan keeps them.
 - The footer totals the spend and profit for the whole list.
 - "Start batch" freezes the list into a build queue and opens the queue window. That is where the shopping, banking and crafting happen.
 - Drag the panel by its background to move it. `/marginator dock` snaps it back beside the profession window.

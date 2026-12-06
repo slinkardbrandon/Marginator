@@ -22,6 +22,8 @@ describe("Picks", function()
       marketShare = options.marketShare,
       maxQuantity = options.maxQuantity,
       maxPicks = options.maxPicks,
+      dismissed = options.dismissed,
+      overrides = options.overrides,
     })
     return Profit.Evaluate(recipe, ctx), ctx
   end
@@ -154,8 +156,66 @@ describe("Picks", function()
     end)
   end)
 
+  describe("ClampOverride", function()
+    it("ClampOverride rejects 0, negatives, blank, non-numbers, NaN and inf", function()
+      assert.is_nil(Picks.ClampOverride(0))
+      assert.is_nil(Picks.ClampOverride("0"))
+      assert.is_nil(Picks.ClampOverride(-5))
+      assert.is_nil(Picks.ClampOverride(""))
+      assert.is_nil(Picks.ClampOverride(nil))
+      assert.is_nil(Picks.ClampOverride("abc"))
+      assert.is_nil(Picks.ClampOverride(0 / 0))
+      assert.is_nil(Picks.ClampOverride(math.huge))
+      assert.is_nil(Picks.ClampOverride(-math.huge))
+    end)
+
+    it("ClampOverride floors 12.7 to 12 and caps 1000 at 999", function()
+      assert.are.equal(12, Picks.ClampOverride(12.7))
+      assert.are.equal(12, Picks.ClampOverride("12"))
+      assert.are.equal(999, Picks.ClampOverride(1000))
+      assert.are.equal(999, Picks.MAX_OVERRIDE)
+    end)
+  end)
+
+  describe("overrides", function()
+    it("applies an override above maxQuantity", function()
+      local pick = Picks.Evaluate(setup({
+        market = { soldPerDay = 80 }, maxQuantity = 20, overrides = { [100] = 40 },
+      }))
+      assert.are.equal(40, pick.quantity)
+      assert.are.equal(20, pick.suggested)
+      assert.is_true(pick.overridden)
+      assert.are.equal(100 * 40, pick.spend)
+      assert.are.equal(185 * 40, pick.total)
+      assert.are.equal(185 * 20, pick.rankTotal)
+    end)
+
+    it("ignores an override on a cooldown recipe", function()
+      local pick = Picks.Evaluate(setup({
+        hasCooldown = true, market = { soldPerDay = 400 }, overrides = { [100] = 40 },
+      }))
+      assert.are.equal(1, pick.quantity)
+      assert.is_falsy(pick.overridden)
+    end)
+
+    it("gives a pick with no market data the overridden quantity and totals", function()
+      local pick = Picks.Evaluate(setup({ overrides = { [100] = 40 } }))
+      assert.is_nil(pick.suggested)
+      assert.are.equal(40, pick.quantity)
+      assert.are.equal(185 * 40, pick.total)
+    end)
+
+    it("rankTotal equals total and overridden is falsy when ctx has no overrides table", function()
+      local pick = Picks.Evaluate(setup({ market = { soldPerDay = 40 } }))
+      assert.are.equal(pick.total, pick.rankTotal)
+      assert.is_falsy(pick.overridden)
+    end)
+  end)
+
   describe("Select", function()
-    local function build(maxPicks)
+    -- options: { maxPicks, dismissed, overrides }
+    local function build(options)
+      options = options or {}
       local big = helper.recipe(100, { { 2, 1 } }, 1, "Big")
       local small = helper.recipe(101, { { 2, 1 } }, 1, "Small")
       local popular = helper.recipe(102, { { 2, 1 } }, 1, "Popular")
@@ -168,7 +228,9 @@ describe("Picks", function()
           [102] = { soldPerDay = 80 },
           [103] = { soldPerDay = 80 },
         },
-        maxPicks = maxPicks,
+        maxPicks = options.maxPicks,
+        dismissed = options.dismissed,
+        overrides = options.overrides,
       })
       return Picks.Select(Profit.EvaluateAll({ small, loser, popular, big }, ctx), ctx)
     end
@@ -187,7 +249,21 @@ describe("Picks", function()
     end)
 
     it("keeps only the best maxPicks", function()
-      assert.are.same({ "Popular", "Big" }, names(build(2)))
+      assert.are.same({ "Popular", "Big" }, names(build({ maxPicks = 2 })))
+    end)
+
+    it("skips a dismissed recipe and backfills from the next-best pick", function()
+      -- Undismissed order is Popular, Big, Small.
+      assert.are.same({ "Big", "Small" }, names(build({ maxPicks = 2, dismissed = { [102] = true } })))
+    end)
+
+    it("ranks by the suggested total, not the overridden total", function()
+      -- Popular: 90 x 20 = 1800. Big overridden to 3: 850 x 3 = 2550.
+      local picks = build({ overrides = { [100] = 3 } })
+      local popular, big = picks[1], picks[2]
+      assert.are.equal("Big", big.result.recipe.name)
+      assert.is_true(big.total > popular.total)
+      assert.are.equal("Popular", popular.result.recipe.name)
     end)
 
     it("returns an empty list when nothing qualifies", function()

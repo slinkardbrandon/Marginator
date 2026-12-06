@@ -30,6 +30,7 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 - `/marginator` commands for visibility, thin threshold, font size and panel offset.
 - "Ready to list" rows show the margin at today's price next to the planned margin, with a double-check nudge on a loss, a thin margin or a possible bait listing.
 - A listing under half of its usual price is flagged as possible bait and priced at the usual price instead.
+- "Craft today" rows can be hidden with `x`, and the Make number can be clicked to type a quantity. Both last until `/reload`.
 
 ### Changed
 

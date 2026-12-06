@@ -409,18 +409,8 @@ local function changeQuantity(row, direction)
   QueueWindow.Rebuild()
 end
 
--- A small text button inside a row: gold, white under the mouse.
 local function textButton(row, label, width, onClick)
-  local button = CreateFrame("Button", nil, row)
-  button:SetSize(width, fontSize + 8)
-  button.Text = Style.CreateText(button, "GameFontHighlight", "CENTER", fontSize)
-  button.Text:SetAllPoints(button)
-  button.Text:SetText(label)
-  Style.SetColor(button.Text, COLORS.GOLD)
-  button:SetScript("OnEnter", function(self) Style.SetColor(self.Text, COLORS.WHITE) end)
-  button:SetScript("OnLeave", function(self) Style.SetColor(self.Text, COLORS.GOLD) end)
-  button:SetScript("OnClick", onClick)
-  return button
+  return Style.TextButton(row, label, width, fontSize, onClick)
 end
 
 local function buildRow(row)

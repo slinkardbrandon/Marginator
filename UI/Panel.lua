@@ -15,6 +15,7 @@ local BASE_WIDTH_PLAIN = 400
 local BASE_QUANTITY_WIDTH = 40
 local BASE_SPEND_WIDTH = 85
 local BASE_TOTAL_WIDTH = 85
+local BASE_REMOVE_WIDTH = 18
 local BASE_START_BUTTON_WIDTH = 80
 local DEFAULT_SORT_KEY = "profit"
 local DEFAULT_TAB = "picks"
@@ -422,6 +423,9 @@ local function showPickTooltip(row)
   if pick.soldPerDay then
     Style.StatLine("Sold per day", string.format("%.1f", pick.soldPerDay))
   end
+  if pick.overridden then
+    Style.StatLine("Suggested", pick.suggested and ("x" .. pick.suggested) or "?")
+  end
   Style.SaleNotes(pick.result.sale)
   if pick.flooded then
     Style.NoteLine("Crowded: " .. pick.available .. " already listed, so the quantity is cut back.", COLORS.WARNING)
@@ -431,15 +435,121 @@ local function showPickTooltip(row)
   elseif pick.quantity == nil then
     Style.NoteLine("No sales data for a quantity. TradeSkillMaster supplies it.", COLORS.GREY)
   end
+  if pick.overridden then
+    Style.NoteLine("Your quantity. Right-click Make to reset.", COLORS.GREY)
+  end
   GameTooltip:AddLine(" ")
   Style.NoteLine("Click: open the recipe.", COLORS.GREY)
+  if not pick.result.recipe.hasCooldown then
+    Style.NoteLine("Click Make: change the quantity.", COLORS.GREY)
+  end
+  Style.NoteLine("x: hide for this session.", COLORS.GREY)
   GameTooltip:Show()
+end
+
+-- A child button swallows the row's hover, so it lights the row and shows
+-- the pick tooltip itself.
+local function forwardHover(button, row)
+  button:SetScript("OnEnter", function(self)
+    if self.Text then
+      Style.SetColor(self.Text, COLORS.WHITE)
+    end
+    row:LockHighlight()
+    showPickTooltip(row)
+  end)
+  button:SetScript("OnLeave", function(self)
+    if self.Text then
+      Style.SetColor(self.Text, COLORS.GOLD)
+    end
+    row:UnlockHighlight()
+    GameTooltip:Hide()
+  end)
+end
+
+local function closeQuantityBox(row)
+  local box = row.QuantityBox
+  if box then
+    box:ClearFocus()
+    box:Hide()
+  end
+end
+
+-- An inline box over the Make cell. Enter stores the typed quantity as an
+-- override; Escape or clicking away closes it with no change.
+local function openQuantityBox(row)
+  local box = row.QuantityBox
+  if not box then
+    box = CreateFrame("EditBox", nil, row)
+    box:SetAllPoints(row.Make)
+    box:SetFrameLevel(row.Make:GetFrameLevel() + 2)
+    box:SetAutoFocus(false)
+    box:SetNumeric(true)
+    box:SetMaxLetters(3)
+    box:SetFontObject("GameFontHighlight")
+    local path, _, flags = box:GetFont()
+    box:SetFont(path, Panel.fontSize, flags)
+    box:SetJustifyH("RIGHT")
+    box:SetTextInsets(2, 2, 0, 0)
+    local background = box:CreateTexture(nil, "BACKGROUND")
+    background:SetAllPoints(box)
+    background:SetColorTexture(0, 0, 0, 0.85)
+    box:SetScript("OnEnterPressed", function(self)
+      -- Rows are recycled: key by the pick the row shows now.
+      local pick = row.pick
+      local value = ns.Picks.ClampOverride(self:GetText())
+      if pick and value then
+        ns.pickEdits.overrides[pick.result.recipe.id] = value
+      end
+      closeQuantityBox(row)
+      Panel.Reselect()
+    end)
+    box:SetScript("OnEscapePressed", function() closeQuantityBox(row) end)
+    box:SetScript("OnEditFocusLost", function(self) self:Hide() end)
+    row.QuantityBox = box
+  end
+  box:SetText(row.pick.quantity and tostring(row.pick.quantity) or "")
+  box:Show()
+  box:SetFocus()
+  box:HighlightText()
+end
+
+local function onMakeClick(row, mouseButton)
+  local pick = row.pick
+  if not pick then
+    return
+  end
+  local recipe = pick.result.recipe
+  if recipe.hasCooldown then
+    -- One craft, no edits: a left click opens the recipe like the row.
+    if mouseButton == "LeftButton" then
+      openRecipe(pick.result)
+    end
+    return
+  end
+  if mouseButton == "RightButton" then
+    ns.pickEdits.overrides[recipe.id] = nil
+    Panel.Reselect()
+  else
+    openQuantityBox(row)
+  end
 end
 
 local function buildPickRow(row)
   Style.StyleRow(row)
 
+  -- Right to left: x, Total, Spend, Make. Name fills the rest.
   local offset = 0
+  row.Remove = Style.TextButton(row, "x", Panel.removeWidth, Panel.fontSize, function()
+    local pick = row.pick
+    if pick then
+      ns.pickEdits.dismissed[pick.result.recipe.id] = true
+      Panel.Reselect()
+    end
+  end)
+  row.Remove:SetPoint("RIGHT", row, "RIGHT", -offset, 0)
+  forwardHover(row.Remove, row)
+  offset = offset + Panel.removeWidth
+
   row.Total = Style.CreateText(row, "GameFontHighlight", "RIGHT", Panel.fontSize)
   row.Total:SetWidth(Panel.totalWidth)
   row.Total:SetPoint("RIGHT", row, "RIGHT", -offset, 0)
@@ -450,9 +560,14 @@ local function buildPickRow(row)
   row.Spend:SetPoint("RIGHT", row, "RIGHT", -offset, 0)
   offset = offset + Panel.spendWidth
 
-  row.Quantity = Style.CreateText(row, "GameFontHighlight", "RIGHT", Panel.fontSize)
-  row.Quantity:SetWidth(Panel.quantityWidth)
-  row.Quantity:SetPoint("RIGHT", row, "RIGHT", -offset, 0)
+  row.Make = CreateFrame("Button", nil, row)
+  row.Make:SetSize(Panel.quantityWidth, Panel.rowHeight)
+  row.Make:SetPoint("RIGHT", row, "RIGHT", -offset, 0)
+  row.Make:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  row.Make:SetScript("OnClick", function(_, mouseButton) onMakeClick(row, mouseButton) end)
+  forwardHover(row.Make, row)
+  row.Quantity = Style.CreateText(row.Make, "GameFontHighlight", "RIGHT", Panel.fontSize)
+  row.Quantity:SetAllPoints(row.Make)
   offset = offset + Panel.quantityWidth
 
   row.Name = Style.CreateText(row, "GameFontHighlight", "LEFT", Panel.fontSize)
@@ -471,18 +586,21 @@ local function initPickRow(row, pick)
   if not row.Total then
     buildPickRow(row)
   end
+  -- A re-render closes an open quantity box without saving.
+  closeQuantityBox(row)
   row.pick = pick
   row.Name:SetText(recipeLabel(pick.result))
   row.Quantity:SetText(quantityText(pick))
   row.Spend:SetText(GetMoneyString(pick.spend))
   row.Total:SetText(GetMoneyString(pick.total))
-  Style.SetColor(row.Quantity, COLORS.GOLD)
+  Style.SetColor(row.Quantity, pick.overridden and COLORS.WHITE or COLORS.GOLD)
   Style.SetColor(row.Spend, COLORS.GREY)
   Style.SetColor(row.Total, COLORS.GOOD)
 end
 
 local function buildPickHeader(header)
-  local offset = 0
+  -- An empty cell over the x column.
+  local offset = Panel.removeWidth
   local total = Style.CreateText(header, "GameFontNormal", "RIGHT", Panel.fontSize)
   total:SetWidth(Panel.totalWidth)
   total:SetPoint("RIGHT", header, "RIGHT", -offset, 0)
@@ -760,6 +878,16 @@ function Panel.SetResults(results, picks, ctx)
   Panel.Render()
 end
 
+-- Re-picks from the current results after a dismiss or an override, without
+-- re-reading recipes or prices.
+function Panel.Reselect()
+  if not Panel.results or not Panel.ctx then
+    return
+  end
+  Panel.picks = ns.Picks.Select(Panel.results, Panel.ctx)
+  Panel.Render()
+end
+
 function Panel.UpdateVisibility()
   if not Panel.frame then
     return
@@ -829,6 +957,7 @@ function Panel.Init()
   Panel.quantityWidth = Style.Scaled(BASE_QUANTITY_WIDTH, Panel.fontSize)
   Panel.spendWidth = Style.Scaled(BASE_SPEND_WIDTH, Panel.fontSize)
   Panel.totalWidth = Style.Scaled(BASE_TOTAL_WIDTH, Panel.fontSize)
+  Panel.removeWidth = Style.Scaled(BASE_REMOVE_WIDTH, Panel.fontSize)
 
   local withSaleRate = ns.SaleRate.IsAvailable()
   Panel.columns = {}

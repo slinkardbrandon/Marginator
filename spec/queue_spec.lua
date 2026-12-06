@@ -166,6 +166,23 @@ describe("Queue", function()
     end)
   end)
 
+  describe("FromPicks with overridden picks", function()
+    it("a batch from overridden picks targets the override", function()
+      local ns = helper.load()
+      local recipe = helper.recipe(100, { { 2, 1 } })
+      local ctx = helper.ctx({
+        auction = { [100] = 300, [2] = 100 },
+        market = { [100] = { soldPerDay = 80 } },
+        maxQuantity = 20,
+        overrides = { [100] = 40 },
+      })
+      local picks = ns.Picks.Select(ns.Profit.EvaluateAll({ recipe }, ctx), ctx)
+      assert.are.equal(20, picks[1].suggested)
+      local queue = ns.Queue.FromPicks(picks, ctx, 0)
+      assert.are.equal(40, queue.items[1].quantity)
+    end)
+  end)
+
   describe("Find", function()
     it("finds an item and its index, and returns nil for a recipe that is not queued", function()
       local first = helper.recipe(100, { { 2, 1 } })

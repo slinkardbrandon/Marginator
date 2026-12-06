@@ -17,7 +17,8 @@ end
 
 -- overrides: { auction = {[itemID]=copper}, vendor = {...}, saleRate = {...},
 --              usual = {[itemID]=copper}, usualSource,
---              recipes = { Recipe, ... }, afterCut, thinMargin, maxDepth }
+--              recipes = { Recipe, ... }, afterCut, thinMargin, maxDepth,
+--              dismissed = {[recipeID]=true}, overrides = {[recipeID]=quantity} }
 function helper.ctx(overrides)
   overrides = overrides or {}
   local auction = overrides.auction or {}
@@ -47,6 +48,8 @@ function helper.ctx(overrides)
     floodDays = overrides.floodDays,
     maxQuantity = overrides.maxQuantity,
     maxPicks = overrides.maxPicks,
+    dismissed = overrides.dismissed,
+    overrides = overrides.overrides,
   }
 end
 

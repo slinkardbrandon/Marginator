@@ -23,6 +23,13 @@ local refreshPending = false
 
 local chat = ns.Style.Chat
 
+-- "Craft today" edits for this session only. Never saved, so /reload or
+-- logout clears them. ns.Refresh hands these same tables to Picks.Select.
+ns.pickEdits = {
+  dismissed = {}, -- [recipeID] = true
+  overrides = {}, -- [recipeID] = integer 1..999
+}
+
 -- Queues are saved per character: bags, bank and mailbox are per character.
 -- Computed on each call, not cached at load.
 local function queueKey()
@@ -65,6 +72,8 @@ function ns.Refresh()
     maxDepth = MAX_DEPTH,
     getMarket = ns.Market.GetForPicks,
     getUsualPrice = ns.Market.Usual,
+    dismissed = ns.pickEdits.dismissed,
+    overrides = ns.pickEdits.overrides,
   }
   local results = ns.Profit.EvaluateAll(recipes, ctx)
   ns.Panel.SetResults(results, ns.Picks.Select(results, ctx), ctx)

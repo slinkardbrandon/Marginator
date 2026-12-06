@@ -10,8 +10,13 @@ local _, ns = ...
 --   floodDays   = days of supply after which quantity is cut (default 3)
 --   maxQuantity = most crafts ever suggested (default 20)
 --   maxPicks    = length of the list (default 8)
+--   dismissed   = {[recipeID] = true}, picks hidden for this session
+--   overrides   = {[recipeID] = quantity}, quantities the player typed
 local Picks = {}
 ns.Picks = Picks
+
+-- Largest quantity the player can type over a suggestion.
+Picks.MAX_OVERRIDE = 999
 
 local DEFAULT_MARKET_SHARE = 0.25
 local DEFAULT_FLOOD_DAYS = 3
@@ -43,6 +48,20 @@ local function suggestQuantity(recipe, market, ctx)
   return math.min(quantity, ctx.maxQuantity or DEFAULT_MAX_QUANTITY), flooded
 end
 
+-- Turns typed input into an override quantity: a whole number from 1 to
+-- MAX_OVERRIDE, or nil when it is not a usable number.
+function Picks.ClampOverride(value)
+  local n = tonumber(value)
+  if n == nil or n ~= n or n == math.huge or n == -math.huge then
+    return nil
+  end
+  n = math.floor(n)
+  if n < 1 then
+    return nil
+  end
+  return math.min(n, Picks.MAX_OVERRIDE)
+end
+
 -- Returns a pick, or nil when the recipe is not worth suggesting.
 function Picks.Evaluate(result, ctx)
   local recipe = result.recipe
@@ -63,9 +82,16 @@ function Picks.Evaluate(result, ctx)
   end
 
   local market = (ctx.getMarket and ctx.getMarket(recipe.outputItemID)) or {}
-  local quantity, flooded = suggestQuantity(recipe, market, ctx)
-  if quantity ~= nil and quantity < 1 then
+  local suggested, flooded = suggestQuantity(recipe, market, ctx)
+  if suggested ~= nil and suggested < 1 then
     return nil
+  end
+
+  -- A typed quantity replaces the suggestion, except on a cooldown recipe.
+  local quantity, overridden = suggested, false
+  local override = ctx.overrides and ctx.overrides[recipe.id]
+  if override ~= nil and not recipe.hasCooldown then
+    quantity, overridden = override, true
   end
 
   return {
@@ -75,29 +101,36 @@ function Picks.Evaluate(result, ctx)
     bait = result.sale.bait,
     usualSource = result.sale.usualSource,
     profit = profit,
+    suggested = suggested,
     quantity = quantity,
+    overridden = overridden,
     -- What the reagents for that many crafts cost, and what they return.
     spend = result.cost * (quantity or 1),
     total = profit * (quantity or 1),
+    -- Ranking ignores overrides, so rows hold still while the player edits.
+    rankTotal = profit * (suggested or 1),
     flooded = flooded,
     soldPerDay = market.soldPerDay,
     available = market.available,
   }
 end
 
--- The best picks, highest total profit first.
+-- The best picks, highest suggested total profit first. Dismissed recipes
+-- are skipped before the cut, so the next-best pick fills their slot.
 function Picks.Select(results, ctx)
   local picks = {}
   for _, result in ipairs(results) do
-    local pick = Picks.Evaluate(result, ctx)
-    if pick then
-      picks[#picks + 1] = pick
+    if not (ctx.dismissed and ctx.dismissed[result.recipe.id]) then
+      local pick = Picks.Evaluate(result, ctx)
+      if pick then
+        picks[#picks + 1] = pick
+      end
     end
   end
 
   table.sort(picks, function(a, b)
-    if a.total ~= b.total then
-      return a.total > b.total
+    if a.rankTotal ~= b.rankTotal then
+      return a.rankTotal > b.rankTotal
     end
     return a.result.recipe.name < b.result.recipe.name
   end)

@@ -62,6 +62,20 @@ function Style.Chat(message)
   print("|cffffd100Marginator:|r " .. message)
 end
 
+-- A small text button inside a row: gold, white under the mouse.
+function Style.TextButton(row, label, width, fontSize, onClick)
+  local button = CreateFrame("Button", nil, row)
+  button:SetSize(width, fontSize + 8)
+  button.Text = Style.CreateText(button, "GameFontHighlight", "CENTER", fontSize)
+  button.Text:SetAllPoints(button)
+  button.Text:SetText(label)
+  Style.SetColor(button.Text, Style.COLORS.GOLD)
+  button:SetScript("OnEnter", function(self) Style.SetColor(self.Text, Style.COLORS.WHITE) end)
+  button:SetScript("OnLeave", function(self) Style.SetColor(self.Text, Style.COLORS.GOLD) end)
+  button:SetScript("OnClick", onClick)
+  return button
+end
+
 function Style.ApplyBackdrop(frame)
   frame:SetBackdrop(BACKDROP)
   frame:SetBackdropColor(0, 0, 0, 0.85)

@@ -12,7 +12,7 @@
 
 - Farminator is a second addon shipped from this repo. For the player's level and gathering skills, it lists zones with what they can gather there and what each item sells for.
 - Herbs and ore come from GatherMate2's node data (counts per zone). Fish come from catch tables we ship.
-- It estimates, it does not measure. There are no sessions, no gold/hr, no route building in v1.
+- It estimates, it does not measure. There are no sessions and no route building in v1. Fishing shows gold per hour from FishMate's cast timing (amended Dec 6, see "Amendment: fishing per hour").
 
 ## Key Decisions
 
@@ -24,7 +24,8 @@
 | Prices use Marginator's rule (`Price.Sell` over the cheapest listing and `Market.Usual`) | Owner chose it over the raw last scan; one undercut or bait listing must not reorder zones. |
 | Two sort modes, toggled in the window: Gathering (gather value) and Fishing (fish value). Default Gathering. | Herb value sums every node in a zone while fish value is per cast; summing them would make fish irrelevant to the order. |
 | Gather value = sum of (node count x price) over herbs/ore the player can gather | Owner wants node-weighted ordering; node counts and prices stay visible in the row. |
-| Fish value = the best water's expected copper per cast | One cast is the honest unit for fishing. |
+| Fish value = the best water's expected copper per cast; it stays the sort key | One cast is the honest unit for fishing. |
+| Fishing also shows copper per hour, from FishMate's cast cycle (amended Dec 6) | Per hour is easier to judge at a glance. One cycle time is shared by every zone, so it never changes the order. |
 | Herbs and ore are valued per node, never per hour | GatherMate counts every spawn point ever seen, not what is up at once; a gold/hr would be invented. |
 | No session tracking or measured rates | Owner: "not trying to calculate a true exact for the run as it will change every time." |
 | Routes integration deferred to v2 | Routes has no public API; v1 must not depend on another addon's internals. |
@@ -42,7 +43,8 @@
 - **Gather value**: sum of node count x price over herbs/ore the player can gather in a zone. Copper; a relative ordering, not income.
   _Avoid_: "score", "gold per hour".
 - **Fish value**: the best water's expected copper per cast in a zone, at the player's catch chance.
-  _Avoid_: "fish per hour".
+  _Avoid_: "fish per hour" for the per-cast figure.
+- **Fish per hour**: fish value x 3600 / cycle seconds. Display only.
 
 ## Test Cases
 
@@ -190,7 +192,7 @@ FarmZone = {
 
 - One movable window, opened by `/farminator` (and `/farm` if free). Position saved in `FarminatorDB`.
 - A two-button toggle at the top: "Gathering" and "Fishing", which re-sorts with `Zones.Sort`.
-- One row per zone: name, level range colored by `LevelColor`, a "PvP" tag, gather value and fish value (per cast) via `GetMoneyString`.
+- One row per zone: name, level range colored by `LevelColor`, a "PvP" tag, gather value and fish per hour via `GetMoneyString`.
 - Clicking a row expands it: one line per herb/ore ("Purple Lotus: 30 nodes, 9s 12c each"), then each water with its catch chance and rows ("Sunscale Salmon 18%, 7s 75c").
 - Item names come from `C_Item.GetItemInfo(itemID)`, falling back to the static `name`, then `"item <id>"` (names can be nil until loaded).
 - Unknown prices show "unknown". `canFish = false` shows "can't fish yet (need <need> skill)".
@@ -233,3 +235,25 @@ FarmZone = {
 - The fishing formula and zone bases are Classic's (FishMate uses the same); Forever may differ.
 - uiMapIDs on Forever match Classic's (GatherMate2_Data and FishMate both rely on this).
 - `GetProfessionInfo` exists on Forever; guarded, and verified against TSM's source before use.
+
+## Amendment: fishing per hour (Dec 6)
+
+The owner asked for gold per hour on fishing, the way FishMate shows it. Fish value per cast stays the sort key; per hour is a display figure.
+
+- `Fish.CycleSeconds(samples) -> seconds, measured`: average of the positive number samples plus `HANDLING_SECONDS` (3.5). Fewer than `MIN_SAMPLES` (5) usable samples gives `DEFAULT_BITE_SECONDS` (10) + 3.5 = 13.5 and `measured = false`. Same rule as FishMate `Advice.lua` `CastCycleSeconds` and `Meter.lua` `CatchWindow`.
+- `Fish.PerHour(perCast, cycleSeconds) = perCast * 3600 / cycleSeconds`.
+- `ctx.cycleSeconds` is optional; `Zones.Build` falls back to `Fish.CycleSeconds(nil)`. It adds `fishPerHour` to each FarmZone (0 without fishing), `perHour` to each water, and `cycleSeconds` to `fishing`.
+- `Data/Bites.lua`: `Bites.Samples()` returns `FishMateDB.catchTimes` (FishMate keeps the last 30 bite waits there, account-wide), or nil. FishMate joins `OptionalDeps`; `FishMateDB` is a read global.
+- UI: the zone row's fish column shows per hour. Each water line shows per hour and per cast. The footer says which cycle was used: "your FishMate average" or the default.
+
+Test cases:
+
+23. `Fish.CycleSeconds({6, 7, 8, 9, 10})` is 11.5, measured.
+24. Four samples, or nil, give 13.5, not measured.
+25. Non-number and non-positive samples are ignored: `{8, 8, 8, 8, "x", -1}` gives 13.5.
+26. `Fish.PerHour(10, 12)` is 3000.
+27. `Zones.Build` with `cycleSeconds = 12` on the test 22 fixture gives water A `perHour` 7800, water B 19500, `fishPerHour` 19500.
+28. Without `cycleSeconds` it uses 13.5.
+29. A zone without fishing has `fishPerHour = 0`.
+
+Manual check: with FishMate loaded and 5+ catches, the footer says "your FishMate average" and per hour matches FishMate's own zone advice for the same zone, give or take price differences.

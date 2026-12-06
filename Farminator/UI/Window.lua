@@ -33,6 +33,9 @@ local BACKDROP = {
 }
 
 local FOOTER = "Estimates from GatherMate2 nodes and catch tables, priced like Marginator. Last Auctionator scan: %s."
+  .. " Fishing per hour assumes %ds per cast (%s)."
+local CYCLE_MEASURED = "your FishMate average"
+local CYCLE_DEFAULT = "default until FishMate has 5 catches"
 local NO_GATHERMATE = "GatherMate2 is not loaded: showing fishing only."
 local NO_PROFESSIONS = "No gathering professions."
 local NOTHING = "Nothing to gather or fish yet."
@@ -116,7 +119,7 @@ end
 
 -- Columns of a zone row, right to left from the row's right edge.
 local COLUMNS = {
-  { key = "Fish", width = 110 },
+  { key = "Fish", width = 130 },
   { key = "Gather", width = 120 },
   { key = "PvP", width = 34 },
   { key = "Levels", width = 50 },
@@ -179,7 +182,7 @@ local function initRow(row, element)
   row.Gather:SetText(#zone.gather > 0 and money(zone.gatherValue) or "")
   local fishText = ""
   if zone.fishing then
-    fishText = zone.fishing.canFish and (money(zone.fishValue) .. " /cast") or "-"
+    fishText = zone.fishing.canFish and (money(zone.fishPerHour) .. " /hr") or "-"
   end
   row.Fish:SetText(fishText)
   setColor(row.Gather, mode == "gather" and WHITE or GREY)
@@ -207,8 +210,8 @@ local function addDetails(elements, zone)
   for _, water in ipairs(fishing.waters) do
     local header = string.format("%s: %s catch chance", water.name, percent(fishing.chance * 100))
     if fishing.canFish then
-      header = header .. string.format(", %s /cast (%s of catches priced)", money(water.value),
-        percent(water.pricedShare))
+      header = header .. string.format(", %s /hr, %s /cast (%s of catches priced)", money(water.perHour),
+        money(water.value), percent(water.pricedShare))
     end
     add(header, GOLD)
     for _, row in ipairs(water.rows) do
@@ -265,7 +268,8 @@ function Window.Rebuild()
   end
   frame.Notice:SetText(table.concat(notices, " "))
   frame.EmptyLabel:SetShown(#zones == 0 and state.hasProfessions)
-  frame.Footer:SetText(string.format(FOOTER, ago(state.scanTime)))
+  frame.Footer:SetText(string.format(FOOTER, ago(state.scanTime), math.floor(state.cycleSeconds + 0.5),
+    state.cycleMeasured and CYCLE_MEASURED or CYCLE_DEFAULT))
   Window.Render()
 end
 
@@ -327,7 +331,7 @@ local function buildContents()
 
   frame.ScrollBox = CreateFrame("Frame", nil, frame, "WowScrollBoxList")
   frame.ScrollBox:SetPoint("TOPLEFT", frame.GatherButton, "BOTTOMLEFT", 0, -8)
-  frame.ScrollBox:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PADDING - 18, PADDING + 2 * FONT_SIZE + 8)
+  frame.ScrollBox:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PADDING - 18, PADDING + 3 * FONT_SIZE + 8)
 
   frame.ScrollBar = CreateFrame("EventFrame", nil, frame, "MinimalScrollBar")
   frame.ScrollBar:SetPoint("TOPLEFT", frame.ScrollBox, "TOPRIGHT", 6, 0)
@@ -344,7 +348,7 @@ local function buildContents()
   frame.EmptyLabel:Hide()
 end
 
--- build: function() -> zones, { hasProfessions, hasGatherMate, scanTime }
+-- build: function() -> zones, { hasProfessions, hasGatherMate, scanTime, cycleSeconds, cycleMeasured }
 function Window.Init(build)
   if frame then
     return

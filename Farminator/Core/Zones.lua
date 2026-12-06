@@ -45,7 +45,7 @@ local function addGather(rows, ctx, uiMapID, kind, table_, skill)
   return total
 end
 
-local function buildFishing(ctx, uiMapID)
+local function buildFishing(ctx, uiMapID, cycleSeconds)
   local waters, base = ctx.fish[uiMapID], ctx.fishBase[uiMapID]
   if not ctx.player.skills.fishing or not waters or not base then
     return nil, 0
@@ -54,7 +54,7 @@ local function buildFishing(ctx, uiMapID)
   local chance = ns.Fish.CatchChance(effective, base)
   local fishing = {
     chance = chance, canFish = chance > 0, effective = effective, base = base,
-    need = base - NEED_BELOW_BASE, waters = {},
+    need = base - NEED_BELOW_BASE, cycleSeconds = cycleSeconds, waters = {},
   }
   local best = 0
   for _, water in ipairs(waters) do
@@ -64,7 +64,10 @@ local function buildFishing(ctx, uiMapID)
       row.pct = nil
     end
     local value, pricedShare = ns.Fish.WaterValue(rows, ctx.price, chance)
-    fishing.waters[#fishing.waters + 1] = { name = water.name, value = value, pricedShare = pricedShare, rows = rows }
+    fishing.waters[#fishing.waters + 1] = {
+      name = water.name, value = value, perHour = ns.Fish.PerHour(value, cycleSeconds),
+      pricedShare = pricedShare, rows = rows,
+    }
     if value > best then
       best = value
     end
@@ -74,6 +77,8 @@ end
 
 function Zones.Build(ctx)
   local player = ctx.player
+  -- ctx.cycleSeconds: seconds per cast; FishMate's default when missing.
+  local cycleSeconds = ctx.cycleSeconds or ns.Fish.CycleSeconds(nil)
   local list = {}
   for uiMapID, zone in pairs(ctx.zones) do
     local gather = {}
@@ -85,13 +90,14 @@ function Zones.Build(ctx)
       end
       return a.name < b.name
     end)
-    local fishing, fishValue = buildFishing(ctx, uiMapID)
+    local fishing, fishValue = buildFishing(ctx, uiMapID, cycleSeconds)
     if #gather > 0 or fishing then
       list[#list + 1] = {
         uiMapID = uiMapID, name = zone.name, min = zone.min, max = zone.max,
         color = Zones.LevelColor(zone.min, zone.max, player.level),
         pvp = zone.faction == "contested" or zone.faction ~= player.faction,
-        gatherValue = gatherValue, fishValue = fishValue, gather = gather, fishing = fishing,
+        gatherValue = gatherValue, fishValue = fishValue, fishPerHour = ns.Fish.PerHour(fishValue, cycleSeconds),
+        gather = gather, fishing = fishing,
       }
     end
   end

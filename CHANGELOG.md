@@ -7,6 +7,7 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 ### Added
 
 - Farminator, a second addon in the same download: zones ranked by what you can gather or fish there, priced like Marginator. Opened with `/farminator`.
+- Farminator fishing shows gold per hour, timed from FishMate's recorded bite waits when available.
 - `MarginatorAPI`, a global other addons can use to price an item the way Marginator does.
 - Profit and ranking core with unit tests.
 - "Craft today" tab: a short list of what to make, with a suggested quantity and total profit.

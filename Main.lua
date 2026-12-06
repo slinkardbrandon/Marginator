@@ -5,18 +5,21 @@ local DEFAULTS = {
   -- A known sale rate under this marks a recipe as a slow seller.
   slowSaleRate = 0.4,
   sortDescending = true,
-  shown = true,
-  -- Clears the profession tabs on the right edge of the profession window.
-  offsetX = 56,
+  -- The player last left the overlay open. Only used to restore it.
+  overlayShown = false,
+  -- The player has not turned the tracker off.
+  queueShown = true,
   fontSize = 14,
 }
+-- Bumped when saved layout keys change meaning.
+local LAYOUT_VERSION = 2
 local MIN_FONT_SIZE, MAX_FONT_SIZE = 8, 24
 local MAX_DEPTH = 5
 local REFRESH_DELAY = 0.2
 -- The profession window may show or hide a moment after its event.
 local QUEUE_REFRESH_DELAY = 0.1
-local USAGE = "Marginator: usage: /marginator, /marginator queue, /marginator dock, /marginator thin <0-100>, "
-  .. "/marginator slow <0-100>, /marginator offset <pixels>, or /marginator font <8-24>"
+local USAGE = "Marginator: usage: /marginator, /marginator queue, /marginator thin <0-100>, "
+  .. "/marginator slow <0-100>, or /marginator font <8-24>"
 
 local uiReady = false
 local refreshPending = false
@@ -99,11 +102,12 @@ end
 
 -- The profession UI loads on demand, so this runs once it exists.
 local function initUI()
-  if uiReady or not ProfessionsFrame then
+  if uiReady or not ProfessionsFrame or not ProfessionsFrame.CraftingPage then
     return
   end
   uiReady = true
   ns.Panel.Init()
+  ns.SideTab.Init()
   if ns.RowTint then
     ns.RowTint.Init()
   end
@@ -122,13 +126,25 @@ local function initSavedVariables()
   MarginatorDB.queues = MarginatorDB.queues or {}
 end
 
+-- Layout 2: the overlay replaced the docked panel and the queue window.
+local function migrateLayout()
+  if MarginatorDB.layoutVersion == LAYOUT_VERSION then
+    return
+  end
+  MarginatorDB.shown = nil
+  MarginatorDB.position = nil
+  MarginatorDB.offsetX = nil
+  MarginatorDB.queueShown = true
+  MarginatorDB.layoutVersion = LAYOUT_VERSION
+end
+
 local function refreshQueue()
-  ns.QueueWindow.Refresh()
+  ns.Batch.Refresh()
 end
 
 local function refreshQueueTwice()
-  ns.QueueWindow.Refresh()
-  C_Timer.After(QUEUE_REFRESH_DELAY, ns.QueueWindow.Refresh)
+  ns.Batch.Refresh()
+  C_Timer.After(QUEUE_REFRESH_DELAY, ns.Batch.Refresh)
 end
 
 -- One handler per event, so no event falls through to another's work.
@@ -137,8 +153,10 @@ local handlers = {}
 function handlers.ADDON_LOADED(name)
   if name == ADDON then
     initSavedVariables()
+    migrateLayout()
     ns.Prices.OnUpdate(ns.RequestRefresh)
-    ns.QueueWindow.Init()
+    ns.Batch.Init()
+    ns.Tracker.Init()
   end
   if MarginatorDB then
     initUI()
@@ -170,7 +188,7 @@ function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
     return
   end
   -- Parts are not queue items, so the countdown steps before the lookup.
-  ns.QueueWindow.OnCraftSucceeded(spellID)
+  ns.Batch.OnCraftSucceeded(spellID)
   local queue = ns.GetQueue()
   if not queue then
     return
@@ -178,9 +196,9 @@ function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
   if ns.Queue.RecordCraft(queue, spellID) then
     if ns.Queue.IsReady(ns.Queue.Find(queue, spellID)) then
       -- The row moves to "Ready to list".
-      ns.QueueWindow.Rebuild()
+      ns.Batch.Changed()
     else
-      ns.QueueWindow.Refresh()
+      ns.Batch.Refresh()
     end
   end
 end
@@ -190,7 +208,7 @@ local function craftStopped(unit, _, spellID)
   if unit ~= "player" then
     return
   end
-  ns.QueueWindow.OnCraftStopped(spellID)
+  ns.Batch.OnCraftStopped(spellID)
 end
 handlers.UNIT_SPELLCAST_INTERRUPTED = craftStopped
 handlers.UNIT_SPELLCAST_FAILED = craftStopped
@@ -226,7 +244,7 @@ end)
 BINDING_HEADER_MARGINATOR = "Marginator"
 BINDING_NAME_MARGINATOR_CRAFT_NEXT = "Craft next (build queue)"
 function Marginator_CraftNext()
-  ns.QueueWindow.CraftNext()
+  ns.Batch.CraftNext()
 end
 
 SLASH_MARGINATOR1 = "/marginator"
@@ -234,24 +252,20 @@ SlashCmdList["MARGINATOR"] = function(input)
   local message = (input or ""):lower():match("^%s*(.-)%s*$")
 
   if message == "" then
-    MarginatorDB.shown = not MarginatorDB.shown
-    if uiReady then
-      ns.Panel.UpdateVisibility()
+    if not uiReady or not ns.Panel.Toggle(true) then
+      chat("open a profession's recipes first.")
     end
-    return
-  end
-
-  if message == "dock" then
-    MarginatorDB.position = nil
-    if uiReady then
-      ns.Panel.Dock()
-    end
-    chat("panel docked beside the profession window.")
     return
   end
 
   if message == "queue" then
-    ns.QueueWindow.Toggle()
+    MarginatorDB.queueShown = not MarginatorDB.queueShown
+    ns.Tracker.Refresh()
+    local text = MarginatorDB.queueShown and "tracker on." or "tracker off."
+    if not ns.Overlay.BatchRunning(ns.GetQueue()) then
+      text = text .. " it shows while a batch is running."
+    end
+    chat(text)
     return
   end
 
@@ -266,12 +280,6 @@ SlashCmdList["MARGINATOR"] = function(input)
     MarginatorDB.slowSaleRate = number / 100
     ns.RequestRefresh()
     chat("recipes that sell under " .. number .. "% of the time now count as slow")
-  elseif command == "offset" and number then
-    MarginatorDB.offsetX = number
-    if uiReady then
-      ns.Panel.UpdateAnchor()
-    end
-    chat("panel offset set to " .. number .. " pixels")
   elseif command == "font" and number and number >= MIN_FONT_SIZE and number <= MAX_FONT_SIZE then
     MarginatorDB.fontSize = number
     chat("font size set to " .. number .. ". Type /reload to apply it.")

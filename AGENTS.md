@@ -146,8 +146,8 @@ Setup, by platform:
 | --- | --- | --- |
 | Ubuntu, Debian, WSL | verified | `sudo apt install lua5.1 liblua5.1-0-dev luarocks build-essential`, then `sudo luarocks --lua-version 5.1 install busted` and the same for `luacheck` |
 | macOS | not verified | needs Lua 5.1 or LuaJIT, LuaRocks and the Xcode command line tools; then the two `luarocks install` commands |
-| Windows, Smart App Control off | verified | see "Native Windows" below |
-| Windows, Smart App Control on | does not work | see below; use WSL or CI |
+| Windows, Smart App Control off | verified | see "Native Windows, verified" below |
+| Windows, Smart App Control on | does not work | see "Native Windows, tried" below; use WSL or CI |
 
 - When you get an unverified platform working, replace its row with the exact commands that worked.
 
@@ -159,7 +159,8 @@ Native Windows, tried on 2026-11-30 on Windows 11 with Smart App Control on:
 - The dead end: Windows refuses to run the freshly built `lua.exe`, with "An Application Control policy has blocked this file". Smart App Control blocks unsigned executables, and the native modules busted compiles would be unsigned too.
 - Do not turn Smart App Control off or try to get round it. It is the owner's security setting, and it cannot be turned back on without reinstalling Windows.
 - On such a machine, install WSL (`wsl --install`, then the Ubuntu row above) or rely on CI. Check the state with `(Get-MpComputerStatus).SmartAppControlState`.
-Native Windows, verified on 2026-11-30 on Windows 11 with Smart App Control off. Tools live in `%USERPROFILE%\.lua51`, outside the repo:
+
+Native Windows, verified on 2026-12-03 on Windows 11 with Smart App Control off. Only use this on a machine where it is already off; the rule above still stands. Tools live in `%USERPROFILE%\.lua51`, outside the repo:
 
 1. `winget install --id BrechtSanders.WinLibs.POSIX.UCRT -e` and `winget install --id Python.Python.3.13 -e`.
 2. `python` may resolve to the Microsoft Store alias, which prints "Python was not found". Call the real one: `$py = "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe"`.

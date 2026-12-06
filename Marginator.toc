@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Marginator
-## Notes: Profit-ranked recipes beside the profession window, priced by Auctionator.
+## Notes: Profit-ranked recipes and a build queue inside the profession window, priced by Auctionator.
 ## Author: Brandon Slinkard
 ## Version: @project-version@
 ## Dependencies: Auctionator
@@ -15,6 +15,7 @@ Core\Picks.lua
 Core\Freshness.lua
 Core\Shopping.lua
 Core\Queue.lua
+Core\Overlay.lua
 Core\CraftTime.lua
 Data\DataAge.lua
 Data\Cart.lua
@@ -25,7 +26,10 @@ Data\Recipes.lua
 Data\Market.lua
 Data\API.lua
 UI\Style.lua
+UI\Batch.lua
+UI\QueueView.lua
+UI\Tracker.lua
 UI\Panel.lua
+UI\SideTab.lua
 UI\RowTint.lua
-UI\QueueWindow.lua
 Main.lua

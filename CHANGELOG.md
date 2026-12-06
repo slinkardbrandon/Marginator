@@ -39,6 +39,15 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Changed
 
+- Marginator now lays an overlay over the profession window's crafting page instead of docking a panel beside it. A coin tab on the strip shared with other addons opens and closes it, and the window remembers it.
+- The build queue window is gone. The queue is now the overlay's Queue tab, and a small tracker shows the running batch while the overlay is closed.
+- Clicking a recipe row closes the overlay and selects the recipe in Blizzard's list.
+- `/marginator queue` turns the tracker on or off.
+
+### Removed
+
+- `/marginator dock`, `/marginator offset` and the saved panel position: nothing docks anymore.
+
 - "All recipes", "Craft today" and the build queue share one sell price: the cheapest listing capped at its usual price, so one recipe no longer shows two profits.
 - The usual price falls back to the median of recent Auctionator scans when TSM is not installed.
 - The row tooltip drops "Profit at market value"; "Priced at" now shows the price profit uses.

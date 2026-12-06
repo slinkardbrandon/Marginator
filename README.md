@@ -40,6 +40,7 @@ A short list of what to make and how many. For each recipe it shows the suggeste
 - Drag the panel by its background to move it. `/marginator dock` snaps it back beside the profession window.
 - Losses, thin margins, slow sellers and recipes on cooldown are left out.
 - The quantity is a quarter of what sells per day, cut back when the auction house is already crowded, and capped at 20.
+- The whole list's reagent spend stays within 85% of your gold. The best pick gets its quantity first; a pick you can't afford one craft of drops off. Typed quantities aren't cut.
 - The list is ranked by total profit and holds at most 8 recipes.
 - Without TradeSkillMaster there is no sales data, so the quantity shows `?` and the list ranks by profit per craft.
 - A footer shows how old the Auctionator scan and the TSM prices are. Past three hours it turns orange and tells you to rescan or `/reload`.

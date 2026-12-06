@@ -12,6 +12,8 @@ local _, ns = ...
 --   maxPicks    = length of the list (default 8)
 --   dismissed   = {[recipeID] = true}, picks hidden for this session
 --   overrides   = {[recipeID] = quantity}, quantities the player typed
+--   money       = copper the player holds; nil means no budget. Select keeps
+--                 the batch's reagent spend within money minus RESERVE of it.
 local Picks = {}
 ns.Picks = Picks
 
@@ -22,6 +24,9 @@ local DEFAULT_MARKET_SHARE = 0.25
 local DEFAULT_FLOOD_DAYS = 3
 local DEFAULT_MAX_QUANTITY = 20
 local DEFAULT_MAX_PICKS = 8
+
+-- Share of the player's gold a suggested batch leaves untouched.
+Picks.RESERVE = 0.15
 
 -- How many crafts to suggest. Returns quantity, flooded.
 -- A nil quantity means there is no demand data to base one on.
@@ -115,6 +120,26 @@ function Picks.Evaluate(result, ctx)
   }
 end
 
+-- Trims a suggested quantity to what the budget buys. A typed quantity is
+-- kept as is. Returns false when not even one craft fits.
+local function fitBudget(pick, budget)
+  if pick.overridden then
+    return true
+  end
+  local cost = pick.result.cost
+  local affordable = cost > 0 and math.floor(budget / cost) or math.huge
+  if affordable < 1 then
+    return false
+  end
+  if affordable < (pick.quantity or 1) then
+    pick.quantity = affordable
+    pick.spend = cost * affordable
+    pick.total = pick.profit * affordable
+    pick.budgetCapped = true
+  end
+  return true
+end
+
 -- The best picks, highest suggested total profit first. Dismissed recipes
 -- are skipped before the cut, so the next-best pick fills their slot.
 function Picks.Select(results, ctx)
@@ -136,9 +161,16 @@ function Picks.Select(results, ctx)
   end)
 
   local limit = ctx.maxPicks or DEFAULT_MAX_PICKS
+  local budget = ctx.money and math.floor(ctx.money * (1 - Picks.RESERVE))
   local selected = {}
-  for index = 1, math.min(#picks, limit) do
-    selected[index] = picks[index]
+  for _, pick in ipairs(picks) do
+    if #selected >= limit then
+      break
+    end
+    if not budget or fitBudget(pick, budget) then
+      selected[#selected + 1] = pick
+      budget = budget and budget - pick.spend
+    end
   end
   return selected
 end

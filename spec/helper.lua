@@ -50,6 +50,7 @@ function helper.ctx(overrides)
     maxPicks = overrides.maxPicks,
     dismissed = overrides.dismissed,
     overrides = overrides.overrides,
+    money = overrides.money,
   }
 end
 

@@ -33,7 +33,9 @@ local BACKDROP = {
 }
 
 local FOOTER = "Estimates from GatherMate2 nodes and catch tables, priced like Marginator. Last Auctionator scan: %s."
-  .. " Fishing per hour assumes %ds per cast (%s)."
+  .. " Fishing per hour assumes %ds per cast (%s). %s"
+local CLOCK_KNOWN = "Fish shown for %02d:00-%02d:00 server time."
+local CLOCK_UNKNOWN = "Server time unknown: fish are averaged over the day."
 local CYCLE_MEASURED = "your FishMate average"
 local CYCLE_DEFAULT = "default until FishMate has 5 catches"
 local NO_GATHERMATE = "GatherMate2 is not loaded: showing fishing only."
@@ -253,6 +255,15 @@ function Window.Render()
   updateModeButtons()
 end
 
+-- The 6 hour period the fish values are for. They only change between periods.
+local function clockText(clock)
+  if not clock then
+    return CLOCK_UNKNOWN
+  end
+  local start = (ns.Fish.Period(clock.hour) - 1) * 6
+  return string.format(CLOCK_KNOWN, start, start + 6)
+end
+
 -- Rebuilds the zone list from fresh data. Only while shown.
 function Window.Rebuild()
   if not frame or not frame:IsShown() then
@@ -269,7 +280,8 @@ function Window.Rebuild()
   frame.Notice:SetText(table.concat(notices, " "))
   frame.EmptyLabel:SetShown(#zones == 0 and state.hasProfessions)
   frame.Footer:SetText(string.format(FOOTER, ago(state.scanTime), math.floor(state.cycleSeconds + 0.5),
-    state.cycleMeasured and CYCLE_MEASURED or CYCLE_DEFAULT))
+    state.cycleMeasured and CYCLE_MEASURED or CYCLE_DEFAULT,
+    clockText(state.clock)))
   Window.Render()
 end
 
@@ -348,7 +360,7 @@ local function buildContents()
   frame.EmptyLabel:Hide()
 end
 
--- build: function() -> zones, { hasProfessions, hasGatherMate, scanTime, cycleSeconds, cycleMeasured }
+-- build: function() -> zones, { hasProfessions, hasGatherMate, scanTime, cycleSeconds, cycleMeasured, clock }
 function Window.Init(build)
   if frame then
     return

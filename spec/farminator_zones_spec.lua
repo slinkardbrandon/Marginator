@@ -238,6 +238,40 @@ describe("Farminator Zones", function()
     end)
   end)
 
+  describe("Build by time of day", function()
+    local function twoWaters(clock)
+      local ctx = helper.farmCtx({
+        fish = { [1444] = {
+          { name = "A", rows = { { itemID = 1, pct = 40 }, { name = "Junk" } } },
+          { name = "B", rows = { { itemID = 2, pct = 50 }, { itemID = 3 } } },
+        } },
+        fishBase = { [1444] = 205 },
+        prices = { [1] = 100, [2] = 200 },
+        fishTimes = { [2] = "night" },
+        fishRules = { night = { periods = { 1, 2, 4 } } },
+        clock = clock,
+      })
+      return byID(Zones.Build(ctx))[1444]
+    end
+
+    it("drops a night fish during the day, so the best water changes", function()
+      local zone = twoWaters({ hour = 14, month = 7, day = 1 })
+      local waterB = zone.fishing.waters[2]
+      assert.are.equal(0, waterB.rows[1].share)
+      assert.near(100, waterB.rows[2].share, EPSILON)
+      assert.near(0, waterB.value, EPSILON)
+      assert.near(26, zone.fishValue, EPSILON)
+    end)
+
+    it("keeps the night fish at night", function()
+      assert.near(65, twoWaters({ hour = 2, month = 7, day = 1 }).fishValue, EPSILON)
+    end)
+
+    it("averages over the day without a clock", function()
+      assert.near(65, twoWaters(nil).fishValue, EPSILON)
+    end)
+  end)
+
   describe("Sort", function()
     local function zone(name, gatherValue, fishValue)
       return { name = name, gatherValue = gatherValue, fishValue = fishValue }

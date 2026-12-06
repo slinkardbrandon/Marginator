@@ -5,6 +5,8 @@
 -- Felwood (1448) is not in FishMate; its rows are Wowhead Classic observed rates.
 -- pct is the chance per catch in percent; a row with pct nil is "the rest"
 -- (100 minus everything else in that water). A water may list subzone spots in its name.
+-- Bloated fish stay unpriced on purpose: their worth is what they open into, and on
+-- Forever that is mostly vendor junk. Their own sell price would overstate them.
 
 local _, ns = ...
 
@@ -23,13 +25,33 @@ ns.FISH_BASE = {
   [1456] = -20, [1457] = -20, [1458] = -20,
 }
 
+-- When time-limited fish bite. Classic rules from FishMate (Advice.lua TimeAdvice),
+-- unverified on WoW Forever. Checked by Core/Fish.lua Bites.
+-- periods: server-day periods the fish bites in: 1 = 00-06, 2 = 06-12, 3 = 12-18, 4 = 18-24.
+-- season: "winter" (Sep 23 to Mar 19), "summer" (the rest of the year), or nil for all year.
+ns.FISH_BITE_RULES = {
+  night = { periods = { 1, 2, 4 } },
+  day = { periods = { 2, 3, 4 } },
+  winter = { periods = { 2, 3, 4 }, season = "winter" },
+  summer = { periods = { 2, 3, 4 }, season = "summer" },
+}
+
+-- Time-limited fish: itemID -> a FISH_BITE_RULES name. Applies in every water
+-- the fish is listed in. Fish not listed here bite at any time.
+ns.FISH_TIMES = {
+  [13759] = "night", -- Raw Nightfin Snapper
+  [13760] = "day", -- Raw Sunscale Salmon
+  [13755] = "winter", -- Winter Squid
+  [13756] = "summer", -- Raw Summer Bass
+}
+
 -- Shared tables (identical in several zones)
 
 local START_INLAND = { -- Dun Morogh, Elwynn Forest, Teldrassil
   { itemID = 6289, name = "Raw Longjaw Mud Snapper", pct = 40 },
   { itemID = 118, name = "Minor Healing Potion", pct = 0.4 },
   { itemID = 2455, name = "Minor Mana Potion", pct = 0.4 },
-  { name = "Bloated Brilliant Smallfish", pct = 0.2 },
+  { name = "Bloated Smallfish", pct = 0.2 },
   { name = "10 Pound Mud Snapper", pct = 0.1 },
   { name = "12 Pound Mud Snapper", pct = LT },
   { name = "15 Pound Mud Snapper", pct = LT },
@@ -64,7 +86,7 @@ local MID_INLAND = { -- Ashenvale, Hillsbrad Foothills
   { itemID = 6289, name = "Raw Longjaw Mud Snapper", pct = 35 },
   { itemID = 929, name = "Healing Potion", pct = 0.5 },
   { itemID = 3827, name = "Mana Potion", pct = 0.5 },
-  { name = "Bloated Bristle Whisker Catfish", pct = 0.3 },
+  { name = "Bloated Catfish", pct = 0.3 },
   { name = "19 Pound Catfish", pct = 0.2 },
   { name = "22 Pound Catfish", pct = LT },
   { itemID = 6366, name = "Darkwood Fishing Pole", pct = LT },
@@ -228,7 +250,7 @@ ns.FISH = {
       { itemID = 6308, name = "Raw Bristle Whisker Catfish", pct = 40 },
       { itemID = 1710, name = "Greater Healing Potion", pct = 0.5 },
       { itemID = 3827, name = "Mana Potion", pct = 0.5 },
-      { name = "Bloated Mithril Head Trout", pct = 0.2 },
+      { name = "Bloated Trout", pct = 0.2 },
       { name = "17 Pound Catfish", pct = 0.1 },
       { name = "19 Pound Catfish", pct = 0.1 },
       { name = "22 Pound Catfish", pct = 0.1 },
@@ -238,17 +260,17 @@ ns.FISH = {
     } },
     { name = "Feathermoon Stronghold, Isle of Dread, Ruins of Solarsal, Sardor Isle, The Forgotten Coast",
       partial = true, rows = {
-        { itemID = 13755, name = "Raw Winter Squid", pct = 10 },
+        { itemID = 13755, name = "Winter Squid", pct = 10 },
         { itemID = 13756, name = "Raw Summer Bass", pct = 10 },
       } },
     { name = "Jademir Lake", rows = {
       { itemID = 13759, name = "Raw Nightfin Snapper", pct = 17 },
       { itemID = 13760, name = "Raw Sunscale Salmon", pct = 17 },
-      { itemID = 13890, name = "Raw Plated Armorfish", pct = 17 },
+      { itemID = 13890, name = "Plated Armorfish", pct = 17 },
       { name = "Lightning Eel", pct = 12 },
       { itemID = 13758, name = "Raw Redgill", pct = 5 },
       { itemID = 13446, name = "Major Healing Potion", pct = 0.4 },
-      { name = "Bloated Whitescale Salmon", pct = 0.4 },
+      { name = "Bloated Salmon", pct = 0.4 },
       { itemID = 13443, name = "Superior Mana Potion", pct = 0.3 },
       { name = "15 Pound Salmon", pct = 0.2 },
       { name = "18 Pound Salmon", pct = 0.1 },
@@ -265,15 +287,15 @@ ns.FISH = {
     { itemID = 13754, name = "Raw Glossy Mightfish", pct = 15 },
     { itemID = 6359, name = "Firefin Snapper", pct = 10 },
     { itemID = 6362, name = "Raw Rockscale Cod", pct = 10 },
-    { itemID = 13755, name = "Raw Winter Squid", pct = 10 },
+    { itemID = 13755, name = "Winter Squid", pct = 10 },
     { itemID = 7973, name = "Big-mouth Clam", pct = 8 },
     { name = "Heavy Crate", pct = 0.5 },
     { name = "Ironbound Locked Chest", pct = 0.5 },
-    { name = "40 Pound Yellowtail", pct = 0.4 },
-    { name = "47 Pound Yellowtail", pct = 0.2 },
-    { name = "53 Pound Yellowtail", pct = LT },
-    { name = "59 Pound Yellowtail", pct = LT },
-    { name = "68 Pound Yellowtail", pct = LT },
+    { itemID = 13876, name = "40 Pound Grouper", pct = 0.4 },
+    { itemID = 13877, name = "47 Pound Grouper", pct = 0.2 },
+    { itemID = 13878, name = "53 Pound Grouper", pct = LT },
+    { itemID = 13879, name = "59 Pound Grouper", pct = LT },
+    { itemID = 13880, name = "68 Pound Grouper", pct = LT },
     { itemID = 4603, name = "Raw Spotted Yellowtail", pct = nil },
   } } },
   -- Un'Goro Crater

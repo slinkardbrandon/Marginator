@@ -38,6 +38,73 @@ describe("Farminator Fish", function()
       local resolved = Fish.Resolve({ { itemID = 1, pct = 70 }, { itemID = 2, pct = 50 }, { itemID = 3 } })
       assert.are.equal(0, resolved[3].share)
     end)
+
+    it("gives a row that is not biting 0 and its share to the rest", function()
+      local rows = { { itemID = 1, pct = 40 }, { itemID = 2, pct = 20 }, { itemID = 3 } }
+      local resolved = Fish.Resolve(rows, function(row) return row.itemID ~= 2 end)
+      assert.near(40, resolved[1].share, EPSILON)
+      assert.are.equal(0, resolved[2].share)
+      assert.near(60, resolved[3].share, EPSILON)
+    end)
+  end)
+
+  describe("Period", function()
+    it("splits the day into four 6 hour periods", function()
+      assert.are.equal(1, Fish.Period(0))
+      assert.are.equal(1, Fish.Period(5))
+      assert.are.equal(2, Fish.Period(6))
+      assert.are.equal(3, Fish.Period(12))
+      assert.are.equal(3, Fish.Period(17))
+      assert.are.equal(4, Fish.Period(23))
+    end)
+  end)
+
+  describe("IsWinter", function()
+    it("runs from Sep 23 to Mar 19", function()
+      assert.is_false(Fish.IsWinter(9, 22))
+      assert.is_true(Fish.IsWinter(9, 23))
+      assert.is_true(Fish.IsWinter(12, 6))
+      assert.is_true(Fish.IsWinter(3, 19))
+      assert.is_false(Fish.IsWinter(3, 20))
+      assert.is_false(Fish.IsWinter(7, 1))
+    end)
+  end)
+
+  describe("Bites", function()
+    local NIGHT = { periods = { 1, 2, 4 } }
+    local DAY = { periods = { 2, 3, 4 } }
+    local WINTER = { periods = { 2, 3, 4 }, season = "winter" }
+    local SUMMER = { periods = { 2, 3, 4 }, season = "summer" }
+    local function at(hour, month, day)
+      return { hour = hour, month = month or 7, day = day or 1 }
+    end
+
+    it("lets a fish with no rule, or any fish without a clock, bite", function()
+      assert.is_true(Fish.Bites(nil, at(14)))
+      assert.is_true(Fish.Bites(NIGHT, nil))
+      assert.is_true(Fish.Bites(WINTER, nil))
+    end)
+
+    it("bites only in the rule's periods", function()
+      assert.is_false(Fish.Bites(NIGHT, at(14)))
+      assert.is_true(Fish.Bites(NIGHT, at(2)))
+      assert.is_true(Fish.Bites(NIGHT, at(8)))
+      assert.is_false(Fish.Bites(DAY, at(2)))
+      assert.is_true(Fish.Bites(DAY, at(14)))
+      assert.is_true(Fish.Bites(DAY, at(20)))
+    end)
+
+    it("bites only in the rule's season", function()
+      assert.is_true(Fish.Bites(WINTER, at(14, 12, 6)))
+      assert.is_false(Fish.Bites(SUMMER, at(14, 12, 6)))
+      assert.is_true(Fish.Bites(SUMMER, at(14, 7, 1)))
+      assert.is_false(Fish.Bites(WINTER, at(14, 7, 1)))
+      assert.is_false(Fish.Bites(WINTER, at(2, 12, 6)))
+    end)
+
+    it("treats a season with no periods as all day", function()
+      assert.is_true(Fish.Bites({ season = "winter" }, at(2, 12, 6)))
+    end)
   end)
 
   describe("WaterValue", function()

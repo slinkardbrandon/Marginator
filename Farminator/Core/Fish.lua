@@ -19,10 +19,15 @@ end
 
 -- New rows with `share` (percent) set from `pct`. The row with no pct gets
 -- what the others leave, floored at 0. The input is not changed.
-function Fish.Resolve(rows)
+-- bites: optional function(row) -> boolean. A row that is not biting gets
+-- share 0, and the row with no pct takes what it would have had.
+function Fish.Resolve(rows, bites)
+  local function biting(row)
+    return not bites or bites(row)
+  end
   local named = 0
   for _, row in ipairs(rows) do
-    if row.pct then
+    if row.pct and biting(row) then
       named = named + row.pct
     end
   end
@@ -32,7 +37,11 @@ function Fish.Resolve(rows)
     for key, value in pairs(row) do
       copy[key] = value
     end
-    copy.share = row.pct or math.max(0, 100 - named)
+    if biting(row) then
+      copy.share = row.pct or math.max(0, 100 - named)
+    else
+      copy.share = 0
+    end
     resolved[index] = copy
   end
   return resolved
@@ -74,4 +83,46 @@ end
 -- so this never changes the order fish value gives.
 function Fish.PerHour(perCast, cycleSeconds)
   return perCast * 3600 / cycleSeconds
+end
+
+-- Time-limited fish. The rules are data (Static FISH_BITE_RULES).
+-- The server day has four periods: 1 = 00-06, 2 = 06-12, 3 = 12-18, 4 = 18-24.
+function Fish.Period(hour)
+  return math.floor(hour / 6) % 4 + 1
+end
+
+-- Winter Squid season: Sep 23 to Mar 19. Summer is the rest of the year.
+function Fish.IsWinter(month, day)
+  if month >= 10 or month <= 2 then
+    return true
+  end
+  if month == 9 then
+    return day >= 23
+  end
+  if month == 3 then
+    return day <= 19
+  end
+  return false
+end
+
+-- Whether a fish bites at clock { hour, month, day }.
+-- rule: { periods = {1..4}, season = "winter"|"summer"|nil }, or nil (always bites).
+-- No clock: everything bites, so values stay the all-day average.
+function Fish.Bites(rule, clock)
+  if not rule or not clock then
+    return true
+  end
+  if rule.season and (rule.season == "winter") ~= Fish.IsWinter(clock.month, clock.day) then
+    return false
+  end
+  if not rule.periods then
+    return true
+  end
+  local period = Fish.Period(clock.hour)
+  for _, allowed in ipairs(rule.periods) do
+    if allowed == period then
+      return true
+    end
+  end
+  return false
 end

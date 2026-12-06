@@ -257,3 +257,33 @@ Test cases:
 29. A zone without fishing has `fishPerHour = 0`.
 
 Manual check: with FishMate loaded and 5+ catches, the footer says "your FishMate average" and per hour matches FishMate's own zone advice for the same zone, give or take price differences.
+
+## Amendment: fish by time of day (Dec 6)
+
+Issue #13. Nightfin Snapper, Sunscale Salmon, Winter Squid and Summer Bass only bite at some times, but the tables list them as an all-day average. Fish value now uses only the fish that bite at the current server time.
+
+- Rules are data, so a new zone or a new time-limited fish needs no code:
+  - `ns.FISH_BITE_RULES` (Static/Fish.lua): rule name -> `{ periods = {1..4}, season = "winter"|"summer"|nil }`. Periods of the server day: 1 = 00-06, 2 = 06-12, 3 = 12-18, 4 = 18-24.
+  - `ns.FISH_TIMES`: itemID -> rule name. It applies in every water the fish is listed in, so new waters don't need tagging.
+- The rules are Classic's, from FishMate `Advice.lua` `TimeAdvice`: Nightfin bites in periods 1, 2 and 4; Sunscale in 2, 3 and 4. Winter Squid (Sep 23 to Mar 19) and Summer Bass (the rest of the year) bite in 2, 3 and 4 of their season. FishMate's "best time" boost is left out: it has no number.
+- `Fish.Period(hour)`, `Fish.IsWinter(month, day)`, `Fish.Bites(rule, clock)`. No rule or no clock means it bites.
+- `Fish.Resolve(rows, bites)`: a row where `bites(row)` is false gets share 0, and the row with no pct takes its share. A water with no rest row just loses that share.
+- `ctx.clock = { hour, month, day }`, `ctx.fishTimes`, `ctx.fishRules`. With no clock, `Zones.Build` keeps the all-day average.
+- `Data/Clock.lua`: `Clock.Read()` uses `GetGameTime()` and `C_DateAndTime.GetCurrentCalendarTime()`, guarded the way FishMate reads them, with `date("*t")` as the date fallback. It returns nil when the game time can't be read.
+- `Main.lua` checks the clock every 60s and rebuilds when the period or season changes.
+- UI: fish that aren't biting drop out of the expanded water lines (share 0 rows are already hidden). The footer names the 6 hour period, "Fish shown for 12:00-18:00 server time.", or says server time is unknown.
+- `spec/farminator_static_spec.lua` checks the shipped tables: every fishing zone has a base and a zone entry, each water has at most one rest row and named rows within 100 percent, every `FISH_TIMES` entry names a valid rule, and every herb and ore node has an item and a skill.
+
+Test cases:
+
+30. `Fish.Resolve` with a non-biting row of 20 next to 40 and a rest row gives 40, 0, 60.
+31. `Fish.Period` maps hours 0, 5, 6, 12, 17, 23 to 1, 1, 2, 3, 3, 4.
+32. `Fish.IsWinter`: Sep 22 false, Sep 23 true, Mar 19 true, Mar 20 false.
+33. `Fish.Bites`: night rule false at 14:00, true at 02:00 and 08:00; day rule false at 02:00; winter rule true Dec 6 14:00, false Jul 1 and at 02:00; no rule or no clock is true.
+34. `Zones.Build` on the test 22 fixture with item 2 tagged night: at 14:00 water B's value is 0 and `fishValue` is 26; at 02:00 and with no clock it is 65.
+
+Manual checks:
+
+- `/dump GetGameTime()` matches the realm's server time, not local time.
+- The footer shows the current period. Around 12:00 or 18:00 server time Nightfin drops out of or returns to Un'Goro and Felwood waters within a minute.
+- Feralas' coastal water shows only the in-season one of Winter Squid and Summer Bass.

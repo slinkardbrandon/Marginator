@@ -20,5 +20,6 @@ Data\Nodes.lua
 Data\Player.lua
 Data\Price.lua
 Data\Bites.lua
+Data\Clock.lua
 UI\Window.lua
 Main.lua

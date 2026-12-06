@@ -57,8 +57,16 @@ local function buildFishing(ctx, uiMapID, cycleSeconds)
     need = base - NEED_BELOW_BASE, cycleSeconds = cycleSeconds, waters = {},
   }
   local best = 0
+  local bites
+  if ctx.clock then
+    local times, rules = ctx.fishTimes or {}, ctx.fishRules or {}
+    bites = function(row)
+      local name = row.itemID and times[row.itemID]
+      return ns.Fish.Bites(name and rules[name], ctx.clock)
+    end
+  end
   for _, water in ipairs(waters) do
-    local rows = ns.Fish.Resolve(water.rows)
+    local rows = ns.Fish.Resolve(water.rows, bites)
     for _, row in ipairs(rows) do
       row.price = row.itemID and ctx.price(row.itemID)
       row.pct = nil
@@ -78,6 +86,8 @@ end
 function Zones.Build(ctx)
   local player = ctx.player
   -- ctx.cycleSeconds: seconds per cast; FishMate's default when missing.
+  -- ctx.clock: { hour, month, day } server time, or nil to average over the day.
+  -- ctx.fishTimes: itemID -> rule name, ctx.fishRules: name -> rule (Static FISH_TIMES, FISH_BITE_RULES).
   local cycleSeconds = ctx.cycleSeconds or ns.Fish.CycleSeconds(nil)
   local list = {}
   for uiMapID, zone in pairs(ctx.zones) do

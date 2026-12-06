@@ -70,4 +70,67 @@ function helper.recipe(outputItemID, reagents, yield, name)
   }
 end
 
+local FARMINATOR_CORE_FILES = {
+  "Farminator/Core/Fish.lua", "Farminator/Core/Lure.lua", "Farminator/Core/Zones.lua",
+}
+
+function helper.loadFarminator()
+  local ns = {}
+  for _, path in ipairs(FARMINATOR_CORE_FILES) do
+    assert(loadfile(path))("Farminator", ns)
+  end
+  return ns
+end
+
+local function pick(value, default)
+  if value == nil then
+    return default
+  end
+  return value
+end
+
+-- Farminator ctx. overrides: { level, faction, skills, skillModifier, lureActive,
+--   bagCounts, nodes = {[uiMapID]={herb={[nodeID]=count}, ore={...}}}, nodeCounts,
+--   prices = {[itemID]=copper}, herbs, ores, lures, fish, fishBase, zones }
+function helper.farmCtx(overrides)
+  overrides = overrides or {}
+  local prices = overrides.prices or {}
+  local nodes = overrides.nodes or {}
+  return {
+    player = {
+      level = overrides.level or 41,
+      faction = overrides.faction or "alliance",
+      skills = overrides.skills or { herbalism = 250, fishing = 265 },
+      lureActive = pick(overrides.lureActive, false),
+      skillModifier = overrides.skillModifier or 0,
+      bagCounts = overrides.bagCounts or {},
+    },
+    nodeCounts = overrides.nodeCounts or function(uiMapID, kind)
+      local zone = nodes[uiMapID]
+      return zone and zone[kind]
+    end,
+    price = function(itemID) return prices[itemID] end,
+    herbs = overrides.herbs or {
+      [418] = { itemID = 8831, skill = 210, name = "Purple Lotus" },
+      [419] = { itemID = 8838, skill = 230, name = "Sungrass" },
+      [431] = { itemID = 13468, skill = 300, name = "Black Lotus" },
+    },
+    ores = overrides.ores or {
+      [210] = { itemID = 7911, skill = 230, name = "Truesilver Deposit" },
+    },
+    lures = overrides.lures or {
+      [6533] = { bonus = 100, minSkill = 100 },
+      [6532] = { bonus = 75, minSkill = 100 },
+    },
+    fish = overrides.fish or {},
+    fishBase = overrides.fishBase or {},
+    zones = overrides.zones or {
+      [1448] = { name = "Felwood", min = 48, max = 55, faction = "contested" },
+      [1444] = { name = "Feralas", min = 40, max = 50, faction = "contested" },
+      [1429] = { name = "Elwynn Forest", min = 1, max = 10, faction = "alliance" },
+      [1411] = { name = "Durotar", min = 1, max = 10, faction = "horde" },
+    },
+  }
+end
+
 return helper

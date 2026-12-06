@@ -23,6 +23,7 @@ Data\Prices.lua
 Data\SaleRate.lua
 Data\Recipes.lua
 Data\Market.lua
+Data\API.lua
 UI\Style.lua
 UI\Panel.lua
 UI\RowTint.lua

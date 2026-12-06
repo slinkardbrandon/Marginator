@@ -1,4 +1,6 @@
 package-as: Marginator
+move-folders:
+  Marginator/Farminator: Farminator
 manual-changelog:
   filename: CHANGELOG.md
   markup-type: markdown

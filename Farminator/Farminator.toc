@@ -1,0 +1,23 @@
+## Interface: 16001
+## Title: Farminator
+## Notes: Where to gather and fish for your level and skills, priced like Marginator.
+## Author: Brandon Slinkard
+## Version: @project-version@
+## Dependencies: Marginator, Auctionator
+## OptionalDeps: GatherMate2, GatherMate2_Data
+## SavedVariables: FarminatorDB
+## X-License: MIT
+
+Static\Herbs.lua
+Static\Ores.lua
+Static\Lures.lua
+Static\Fish.lua
+Static\Zones.lua
+Core\Fish.lua
+Core\Lure.lua
+Core\Zones.lua
+Data\Nodes.lua
+Data\Player.lua
+Data\Price.lua
+UI\Window.lua
+Main.lua

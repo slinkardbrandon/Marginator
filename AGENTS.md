@@ -14,6 +14,7 @@ The owner works on this from several machines. On one that has not been set up, 
      `New-Item -ItemType Junction -Path "<WoW>\_forever_\Interface\AddOns\Marginator" -Target "<repo>"`
    - macOS:
      `ln -s "<repo>" "<WoW>/_forever_/Interface/AddOns/Marginator"`
+   - Farminator needs a second link, `AddOns\Farminator` to `<repo>\Farminator`, made the same way.
    - `<WoW>` is usually `C:\Program Files (x86)\World of Warcraft` on Windows and `/Applications/World of Warcraft` on macOS. Ask the owner if it is not there.
    - If `AddOns\Marginator` already exists as a real folder, stop and ask. Do not delete it.
 3. **Check the other addons** in the same `AddOns` folder:
@@ -117,7 +118,8 @@ TSM is a large auction and crafting addon. Marginator treats it as optional: wit
 | `Data/` | thin adapters over Auctionator, TSM and Blizzard | guard every external call; return nil when a source has nothing |
 | `UI/` | frames | no business rules; call into `Core/` |
 | `Main.lua` | saved variables, events, slash commands | |
-| `spec/` | busted tests for `Core/` | |
+| `spec/` | busted tests for `Core/` and `Farminator/Core/` | |
+| `Farminator/` | second addon: zones ranked by gather and fish value | same `Static/`, `Core/`, `Data/`, `UI/` split; prices only through `MarginatorAPI` |
 
 - Each file starts with `local _, ns = ...` and attaches one module to `ns`. `Main.lua` uses `local ADDON, ns = ...`.
 - New logic that can be pure goes in `Core/` with tests written first.
@@ -127,7 +129,7 @@ TSM is a large auction and crafting addon. Marginator treats it as optional: wit
 ## Lint and tests
 
 ```
-luacheck Core Data UI Main.lua spec
+luacheck Core Data UI Main.lua spec Farminator
 busted
 ```
 

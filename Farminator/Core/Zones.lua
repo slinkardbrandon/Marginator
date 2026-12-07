@@ -105,7 +105,7 @@ function Zones.Build(ctx)
       list[#list + 1] = {
         uiMapID = uiMapID, name = zone.name, min = zone.min, max = zone.max,
         color = Zones.LevelColor(zone.min, zone.max, player.level),
-        pvp = zone.faction == "contested" or zone.faction ~= player.faction,
+        pvp = zone.faction ~= "sanctuary" and (zone.faction == "contested" or zone.faction ~= player.faction),
         gatherValue = gatherValue, fishValue = fishValue, fishPerHour = ns.Fish.PerHour(fishValue, cycleSeconds),
         gather = gather, fishing = fishing,
       }

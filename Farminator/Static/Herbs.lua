@@ -2,10 +2,12 @@ local _, ns = ...
 
 -- Classic herb nodes: GatherMate2 node ID -> the herb it yields.
 -- Hand-entered and unverified on WoW Forever. The owner spot-checks with /dump C_Item.GetItemInfo(<id>).
--- Sources: node IDs from GatherMate2 Constants.lua ("Herb Gathering"); item IDs and required
--- Herbalism skill are the standard Classic values (wowhead.com/classic).
+-- Sources, checked Dec 6 2026:
+--   node IDs: GatherMate2 Constants.lua ("Herb Gathering"), installed Forever build
+--   item IDs: ForeverLedger ClassicItems.lua and https://www.wowhead.com/forever/item=<id>
+--   skills: "Requires Herbalism (N)" on https://www.wowhead.com/forever/object=<objectID>, same
+--   thresholds as https://warcraft.wiki.gg/wiki/Forever_herbalism_techniques. Forever kept Classic's.
 -- Byproduct herbs (Swiftthistle, Wildvine) are not nodes of their own and are left out.
--- Forever-only nodes 4401 Demonsage and 4402 Marefoil are left out until the owner dumps their item IDs.
 ns.HERBS = {
   [401] = { itemID = 2447, skill = 1, name = "Peacebloom" },
   [402] = { itemID = 765, skill = 1, name = "Silverleaf" },
@@ -35,4 +37,9 @@ ns.HERBS = {
   [428] = { itemID = 13466, skill = 285, name = "Plaguebloom" },
   [429] = { itemID = 13467, skill = 290, name = "Icecap" },
   [431] = { itemID = 13468, skill = 300, name = "Black Lotus" },
+  -- Forever-only, Mount Hyjal (patch 1.60.1). GatherMate2 Constants.lua node IDs.
+  -- https://www.wowhead.com/forever/item=248821 and https://warcraft.wiki.gg/wiki/Demonsage
+  [4401] = { itemID = 248821, skill = 300, name = "Demonsage" },
+  -- https://www.wowhead.com/forever/item=248823 and https://warcraft.wiki.gg/wiki/Marefoil
+  [4402] = { itemID = 248823, skill = 300, name = "Marefoil" },
 }

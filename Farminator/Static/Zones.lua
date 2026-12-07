@@ -2,11 +2,14 @@ local _, ns = ...
 
 -- Classic zones: uiMapID -> name, level range and faction.
 -- Hand-entered and unverified on WoW Forever. The owner spot-checks map IDs with /dump C_Map.GetMapInfo(<id>).
--- Sources: Classic level ranges and factions from each zone's warcraft.wiki.gg page. The uiMapID range
--- matches the zone keys in GatherMate2_Data's Forever node data (1411-1456).
+-- Sources, checked Dec 6 2026:
+--   uiMapIDs: zone keys in GatherMate2_Data's Forever node data, names cross-checked against
+--   LFG - How It Should Be ZoneConnections.lua
+--   levels: https://warcraft.wiki.gg/wiki/Zones_by_level_(Classic); no Forever retune found
+-- Forever-only zones: IDs from GatherMate2_Data's Forever node data, levels from their warcraft.wiki.gg pages.
 -- Continents (1414 Kalimdor, 1415 Eastern Kingdoms) and battlegrounds are left out.
 -- Capitals and Moonglade have no level range of their own, so they get 1-60.
--- faction: "alliance" | "horde" | "contested"
+-- faction: "alliance" | "horde" | "contested" | "sanctuary" (never PvP)
 ns.ZONES = {
   -- Kalimdor
   [1411] = { name = "Durotar", min = 1, max = 10, faction = "horde" },
@@ -59,4 +62,14 @@ ns.ZONES = {
   [1456] = { name = "Thunder Bluff", min = 1, max = 60, faction = "horde" },
   [1457] = { name = "Darnassus", min = 1, max = 60, faction = "alliance" },
   [1458] = { name = "Undercity", min = 1, max = 60, faction = "horde" },
+
+  -- Forever-only
+  -- https://warcraft.wiki.gg/wiki/Mount_Hyjal_(Forever)
+  [2482] = { name = "Mount Hyjal", min = 60, max = 60, faction = "contested" },
+  -- https://warcraft.wiki.gg/wiki/Zephras_Isle (sanctuary, phased by faction)
+  [2521] = { name = "Zephras Isle", min = 1, max = 12, faction = "sanctuary" },
+  -- https://warcraft.wiki.gg/wiki/Riverglades
+  [2548] = { name = "Riverglades", min = 35, max = 45, faction = "contested" },
+  -- https://warcraft.wiki.gg/wiki/Shen%27dralas
+  [2652] = { name = "Shen'dralas", min = 35, max = 45, faction = "contested" },
 }

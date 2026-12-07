@@ -169,6 +169,14 @@ describe("Farminator Zones", function()
       assert.is_false(zones[1429].pvp)
     end)
 
+    it("never marks a sanctuary as PvP", function()
+      local ctx = helper.farmCtx({
+        nodes = { [2521] = { herb = { [418] = 1 } } },
+        zones = { [2521] = { name = "Zephras Isle", min = 1, max = 12, faction = "sanctuary" } },
+      })
+      assert.is_false(byID(Zones.Build(ctx))[2521].pvp)
+    end)
+
     it("carries name, level range and color", function()
       local ctx = helper.farmCtx({ nodes = { [1448] = { herb = { [418] = 1 } } } })
       local felwood = byID(Zones.Build(ctx))[1448]

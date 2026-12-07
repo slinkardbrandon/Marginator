@@ -339,7 +339,7 @@ ns.FISH = {
     } },
   },
   -- Feralas: https://wowforever.ninja/zones/feralas/fishing/
-  -- Verdantis River has only a quest fish (Feralas Ahi), so it is left out. The coast is partial at the source too.
+  -- Verdantis River has only a quest fish (Feralas Ahi), so it is left out.
   [1444] = {
     { name = OPEN, rows = {
       { itemID = 6308, name = "Raw Bristle Whisker Catfish", pct = 40 },
@@ -653,7 +653,7 @@ ns.FISH = {
     } },
   },
   -- Zephras Isle: https://wowgoldscout.com/fishing/2521 (2797 catches as of Dec 6 2026). Matches START_INLAND
-  -- in shape, but the observed shares differ, so they are kept as logged.
+  -- in shape, but the observed shares differ, so they are kept (they add up to 100.1% and are scaled to 100).
   [2521] = {
     { name = OPEN, rows = {
       { itemID = 6291, name = "Raw Brilliant Smallfish", pct = 60.94 },

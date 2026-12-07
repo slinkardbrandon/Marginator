@@ -50,6 +50,7 @@ function helper.ctx(overrides)
     maxPicks = overrides.maxPicks,
     dismissed = overrides.dismissed,
     overrides = overrides.overrides,
+    money = overrides.money,
   }
 end
 
@@ -82,6 +83,20 @@ function helper.loadFarminator()
   return ns
 end
 
+local FARMINATOR_STATIC_FILES = {
+  "Farminator/Static/Herbs.lua", "Farminator/Static/Ores.lua", "Farminator/Static/Lures.lua",
+  "Farminator/Static/Fish.lua", "Farminator/Static/Zones.lua",
+}
+
+-- The shipped Farminator data tables (ns.HERBS, ns.FISH, ...), for data checks.
+function helper.loadFarminatorStatic()
+  local ns = {}
+  for _, path in ipairs(FARMINATOR_STATIC_FILES) do
+    assert(loadfile(path))("Farminator", ns)
+  end
+  return ns
+end
+
 local function pick(value, default)
   if value == nil then
     return default
@@ -91,7 +106,7 @@ end
 
 -- Farminator ctx. overrides: { level, faction, skills, skillModifier, lureActive,
 --   bagCounts, nodes = {[uiMapID]={herb={[nodeID]=count}, ore={...}}}, nodeCounts,
---   prices = {[itemID]=copper}, herbs, ores, lures, fish, fishBase, zones }
+--   prices = {[itemID]=copper}, herbs, ores, lures, fish, fishBase, fishTimes, fishRules, clock, zones }
 function helper.farmCtx(overrides)
   overrides = overrides or {}
   local prices = overrides.prices or {}
@@ -124,6 +139,9 @@ function helper.farmCtx(overrides)
     },
     fish = overrides.fish or {},
     fishBase = overrides.fishBase or {},
+    fishTimes = overrides.fishTimes,
+    fishRules = overrides.fishRules,
+    clock = overrides.clock,
     zones = overrides.zones or {
       [1448] = { name = "Felwood", min = 48, max = 55, faction = "contested" },
       [1444] = { name = "Feralas", min = 40, max = 50, faction = "contested" },

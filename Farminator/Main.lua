@@ -6,12 +6,15 @@ local ADDON, ns = ...
 local CALLER_ID = "Farminator"
 -- Many events can land at once (skill-ups, scans); rebuild once after them.
 local REBUILD_DELAY = 0.2
+-- How often to check whether the fishing period or season changed.
+local CLOCK_CHECK_SECONDS = 60
 
 local rebuildPending = false
 
 local function buildZones()
   local player = ns.Player.Read()
   local cycleSeconds, cycleMeasured = ns.Fish.CycleSeconds(ns.Bites.Samples())
+  local clock = ns.Clock.Read()
   local ctx = {
     player = player,
     nodeCounts = ns.Nodes.Count,
@@ -19,6 +22,7 @@ local function buildZones()
     herbs = ns.HERBS, ores = ns.ORES, lures = ns.LURES,
     fish = ns.FISH, fishBase = ns.FISH_BASE, zones = ns.ZONES,
     cycleSeconds = cycleSeconds,
+    clock = clock, fishTimes = ns.FISH_TIMES, fishRules = ns.FISH_BITE_RULES,
   }
   return ns.Zones.Build(ctx), {
     hasProfessions = ns.Player.HasGathering(player),
@@ -26,6 +30,7 @@ local function buildZones()
     scanTime = ns.Price.ScanTime(),
     cycleSeconds = cycleSeconds,
     cycleMeasured = cycleMeasured,
+    clock = clock,
   }
 end
 
@@ -40,6 +45,26 @@ local function requestRebuild()
   end)
 end
 
+-- Which fish bite changes every 6 server hours and with the season.
+-- Rebuild when that changes; Window.Rebuild skips the work while hidden.
+local function clockKey()
+  local clock = ns.Clock.Read()
+  if not clock then
+    return nil
+  end
+  return ns.Fish.Period(clock.hour) .. tostring(ns.Fish.IsWinter(clock.month, clock.day))
+end
+
+local lastClockKey
+
+local function checkClock()
+  local key = clockKey()
+  if key ~= lastClockKey then
+    lastClockKey = key
+    requestRebuild()
+  end
+end
+
 local handlers = {}
 
 function handlers.ADDON_LOADED(name)
@@ -48,6 +73,8 @@ function handlers.ADDON_LOADED(name)
   end
   FarminatorDB = type(FarminatorDB) == "table" and FarminatorDB or {}
   ns.Window.Init(buildZones)
+  lastClockKey = clockKey()
+  C_Timer.NewTicker(CLOCK_CHECK_SECONDS, checkClock)
   local api = Auctionator and Auctionator.API and Auctionator.API.v1
   if api and api.RegisterForDBUpdate then
     pcall(api.RegisterForDBUpdate, CALLER_ID, requestRebuild)

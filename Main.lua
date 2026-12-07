@@ -77,6 +77,7 @@ function ns.Refresh()
     getUsualPrice = ns.Market.Usual,
     dismissed = ns.pickEdits.dismissed,
     overrides = ns.pickEdits.overrides,
+    money = GetMoney and GetMoney() or nil,
   }
   local results = ns.Profit.EvaluateAll(recipes, ctx)
   ns.Panel.SetResults(results, ns.Picks.Select(results, ctx), ctx)
@@ -180,6 +181,8 @@ handlers.TRADE_SKILL_CLOSE = refreshQueueTwice
 handlers.BAG_UPDATE_DELAYED = refreshQueue
 handlers.BANKFRAME_OPENED = refreshQueue
 handlers.BANKFRAME_CLOSED = refreshQueue
+-- Picks are capped by gold on hand.
+handlers.PLAYER_MONEY = ns.RequestRefresh
 
 -- A recipe's ID is the spell ID of its cast, and the event fires once per
 -- craft, so each one counts toward the queued recipe's target.
@@ -217,7 +220,7 @@ local events = CreateFrame("Frame")
 -- An unknown event name throws on register, so each one is tried on its own.
 for _, event in ipairs({
   "ADDON_LOADED", "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_CLOSE",
-  "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED",
+  "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYER_MONEY",
 }) do
   pcall(events.RegisterEvent, events, event)
 end

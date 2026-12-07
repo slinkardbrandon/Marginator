@@ -454,6 +454,9 @@ local function showPickTooltip(row)
   elseif pick.quantity == nil then
     Style.NoteLine("No sales data for a quantity. TradeSkillMaster supplies it.", COLORS.GREY)
   end
+  if pick.budgetCapped then
+    Style.NoteLine("Cut back to fit your gold, keeping 15% in reserve.", COLORS.WARNING)
+  end
   if pick.overridden then
     Style.NoteLine("Your quantity. Right-click Make to reset.", COLORS.GREY)
   end

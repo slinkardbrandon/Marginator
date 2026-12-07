@@ -231,6 +231,7 @@ describe("Picks", function()
         maxPicks = options.maxPicks,
         dismissed = options.dismissed,
         overrides = options.overrides,
+        money = options.money,
       })
       return Picks.Select(Profit.EvaluateAll({ small, loser, popular, big }, ctx), ctx)
     end
@@ -264,6 +265,31 @@ describe("Picks", function()
       assert.are.equal("Big", big.result.recipe.name)
       assert.is_true(big.total > popular.total)
       assert.are.equal("Popular", popular.result.recipe.name)
+    end)
+
+    it("trims quantities to 85% of the player's gold, best pick first", function()
+      -- Budget 1000 * 0.85 = 850. Each craft costs 100.
+      -- Popular wants 20, gets 8. Big wants 2, gets 0 and is dropped. Small likewise.
+      local picks = build({ money = 1000 })
+      assert.are.same({ "Popular" }, names(picks))
+      assert.are.equal(8, picks[1].quantity)
+      assert.are.equal(800, picks[1].spend)
+      assert.are.equal(720, picks[1].total)
+      assert.is_true(picks[1].budgetCapped)
+      assert.are.equal(20, picks[1].suggested)
+    end)
+
+    it("leaves quantities alone when the gold covers them", function()
+      local picks = build({ money = 100000 })
+      assert.are.same({ "Popular", "Big", "Small" }, names(picks))
+      assert.are.equal(20, picks[1].quantity)
+      assert.is_falsy(picks[1].budgetCapped)
+    end)
+
+    it("keeps a typed quantity even over budget", function()
+      local picks = build({ money = 1000, overrides = { [102] = 50 } })
+      assert.are.equal(50, picks[1].quantity)
+      assert.is_falsy(picks[1].budgetCapped)
     end)
 
     it("returns an empty list when nothing qualifies", function()

@@ -43,6 +43,7 @@ A short list of what to make and how many. For each recipe it shows the suggeste
 - "Start batch" freezes the list into a build queue and switches to the Queue tab. That is where the shopping, banking and crafting happen.
 - Losses, thin margins, slow sellers and recipes on cooldown are left out.
 - The quantity is a quarter of what sells per day, cut back when the auction house is already crowded, and capped at 20.
+- The whole list's reagent spend stays within 85% of your gold. The best pick gets its quantity first; a pick you can't afford one craft of drops off. Typed quantities aren't cut.
 - The list is ranked by total profit and holds at most 8 recipes.
 - Without TradeSkillMaster there is no sales data, so the quantity shows `?` and the list ranks by profit per craft.
 - A footer shows how old the Auctionator scan and the TSM prices are. Past three hours it turns orange and tells you to rescan or `/reload`.
@@ -136,6 +137,7 @@ Farminator is a second addon in the same download. It lists zones for your level
 - Open it with `/farminator` (or `/farm`). It needs Marginator and Auctionator; GatherMate2 with GatherMate2_Data is optional and supplies herb and ore node counts.
 - "Gathering" ranks zones by gather value: node count times price, summed over herbs and ore you can gather. It is a relative ordering, not income.
 - "Fishing" ranks zones by the best water's expected copper per cast, at your catch chance with the best lure in your bags. It shows that as gold per hour, using your average bite time from FishMate when it has 5 catches and 13.5 seconds per cast otherwise.
+- Fish that only bite at night, by day or in one season count only when they're biting at the current server time. The footer shows which 6 hour server period is used.
 - Click a zone to see each herb or ore with its node count and price, and each water with its catch chance and catches.
 - Prices use Marginator's sell price, so both addons agree on an item. A missing price shows as unknown and adds nothing.
 - Level ranges are colored by difficulty, and contested or enemy zones get a PvP tag. Nothing is hidden.

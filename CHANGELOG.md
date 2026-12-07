@@ -10,6 +10,9 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 - Farminator fishing shows gold per hour, timed from FishMate's recorded bite waits when available.
 - Farminator fish values count only the fish biting at the current server time: Nightfin Snapper, Sunscale Salmon, Winter Squid and Summer Bass.
 - "Craft today" quantities are capped so the batch spends at most 85% of your gold.
+- Farminator Felwood fish values use the same catch table as Un'Goro open water, and Lightning Eel is now priced.
+- Farminator fishing covers every Classic zone with a fishing table, plus Mount Hyjal, Zephras Isle and Riverglades from logged catches.
+- Farminator lists the Forever zones and the Mount Hyjal herbs and ore: Demonsage, Marefoil and Heavy Thorium Vein.
 - `MarginatorAPI`, a global other addons can use to price an item the way Marginator does.
 - Profit and ranking core with unit tests.
 - "Craft today" tab: a short list of what to make, with a suggested quantity and total profit.

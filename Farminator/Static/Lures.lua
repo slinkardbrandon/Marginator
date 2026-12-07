@@ -1,6 +1,7 @@
 -- Fishing lures: itemID -> skill bonus and the minimum base fishing skill needed to apply it.
 -- Data adapted from FishMate by AndreiBerkut (MIT License), Data.lua (LURES, LURE_MIN_SKILL).
--- Classic values, hand-converted and unverified on WoW Forever.
+-- Checked Dec 6 2026 against Forever tooltips, eg https://www.wowhead.com/forever/item=6533
+-- ("Requires Fishing (100)", +100). Shiny Bauble 6529 has no requirement, hence minSkill 1.
 
 local _, ns = ...
 

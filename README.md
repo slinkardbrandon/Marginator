@@ -153,6 +153,8 @@ busted
 
 Both need Lua 5.1 with `luacheck` and `busted` installed through LuaRocks. CI runs them on every pull request and push to `main`. Per-platform setup notes are in `AGENTS.md`.
 
+To play from a clone, link both addons into `Interface\AddOns`: `Marginator` to the repo root and `Farminator` to the repo's `Farminator` folder. `AGENTS.md` has the exact commands. The release zip doesn't need this; it already holds two folders.
+
 ## License
 
 MIT. See `LICENSE`.

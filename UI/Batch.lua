@@ -46,7 +46,7 @@ end
 -- A ready item at today's sell price, against its frozen spend.
 -- Returns the Queue.ListingCheck result and the Price.Sell sale.
 function Batch.ListingCheck(item)
-  local sale = ns.Price.Sell(ns.Prices.GetAuctionPrice(item.outputItemID), ns.Market.Usual(item.outputItemID))
+  local sale = ns.Market.Sale(item.outputItemID)
   return ns.Queue.ListingCheck(item, sale, ns.Prices.AfterCut(), MarginatorDB.thinMargin), sale
 end
 

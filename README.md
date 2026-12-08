@@ -112,12 +112,14 @@ The list sorts by Profit by default.
 | `/marginator queue` | Turn the build queue tracker on or off. |
 | `/marginator thin <0-100>` | Set the margin, in percent, below which a recipe counts as thin. Default 5. |
 | `/marginator slow <0-100>` | Set the sale rate, in percent, below which a recipe counts as a slow seller. Default 40. Needs TSM. |
+| `/marginator spike <0-1000>` | Set how far above its usual price, in percent, a listing still sells at the listing. Default 50. `0` always uses the usual price when the listing is higher. |
 | `/marginator font <8-24>` | Set the font size. Default 14. Takes effect after `/reload`. |
 
 ## How profit is calculated
 
 - Revenue is the sell price of the output, times the yield, minus the auction house cut.
-- The sell price is the cheapest Auctionator listing, capped at the item's usual price, so one optimistic listing cannot inflate it. Both tabs and the build queue use this same price.
+- The sell price is the cheapest Auctionator listing. Both tabs and the build queue use this same price.
+- A listing up to 50% above the usual price counts as a real spike, like the night before raid reset, and sells at the listing. "Craft today" shows its total in gold, and the tooltip says how far above usual it is. Past the limit, the listing is treated as a fluke and the usual price is used. Change the limit with `/marginator spike`.
 - The usual price is your realm's TSM market value. Without TSM, it is the median daily low over Auctionator's last 5 scan days. With neither, the listing is used as is.
 - A listing under half of the usual price is treated as likely bait. Profit uses the usual price instead, and the tooltip flags it.
 - Cost is the sum of each reagent at its cheapest known source: vendor, auction or crafting it yourself.

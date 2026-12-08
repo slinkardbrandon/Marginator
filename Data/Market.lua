@@ -72,6 +72,18 @@ function Market.Usual(itemID)
   return nil
 end
 
+-- The sale price every caller outside Core/Profit uses, so the queue, the
+-- tooltips and MarginatorAPI price an item exactly like the panel.
+-- A Price.Sell result, or nil when nothing is listed.
+function Market.Sale(itemID)
+  if type(itemID) ~= "number" then
+    return nil
+  end
+  local usual, usualSource = Market.Usual(itemID)
+  local limit = MarginatorDB and MarginatorDB.spikeLimit
+  return ns.Price.Sell(ns.Prices.GetAuctionPrice(itemID), usual, usualSource, limit)
+end
+
 -- The three numbers pick scoring needs. Called for every recipe on refresh.
 --   marketValue = copper|nil  TSM's market value on this realm
 --   soldPerDay  = number|nil  TSM's region average of items sold per day

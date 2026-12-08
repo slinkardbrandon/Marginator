@@ -103,6 +103,7 @@ function Picks.Evaluate(result, ctx)
     result = result,
     sellPrice = result.sale.price,
     capped = result.sale.capped,
+    spike = result.sale.spike,
     bait = result.sale.bait,
     usualSource = result.sale.usualSource,
     profit = profit,

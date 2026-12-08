@@ -24,6 +24,7 @@ describe("Picks", function()
       maxPicks = options.maxPicks,
       dismissed = options.dismissed,
       overrides = options.overrides,
+      spikeLimit = options.spikeLimit,
     })
     return Profit.Evaluate(recipe, ctx), ctx
   end
@@ -38,13 +39,30 @@ describe("Picks", function()
       assert.are.equal(185, pick.profit)
     end)
 
-    it("caps at the usual price when the listing is higher", function()
-      local pick = Picks.Evaluate(setup({ listed = 300, usual = 200 }))
+    it("caps at the usual price when the listing is past the spike limit", function()
+      local pick = Picks.Evaluate(setup({ listed = 400, usual = 200 }))
       assert.are.equal(200, pick.sellPrice)
       assert.is_true(pick.capped)
+      assert.is_false(pick.spike)
       assert.is_false(pick.bait)
       -- 200 * 0.95 = 190, minus 100
       assert.are.equal(90, pick.profit)
+    end)
+
+    it("prices at the listing and flags spike when it is within the limit above usual", function()
+      local pick = Picks.Evaluate(setup({ listed = 250, usual = 200 }))
+      assert.are.equal(250, pick.sellPrice)
+      assert.is_true(pick.spike)
+      assert.is_false(pick.capped)
+      -- 250 * 0.95 = 237.5, floored 237, minus 100
+      assert.are.equal(137, pick.profit)
+    end)
+
+    it("caps any listing above usual when the spike limit is 0", function()
+      local pick = Picks.Evaluate(setup({ listed = 250, usual = 200, spikeLimit = 0 }))
+      assert.are.equal(200, pick.sellPrice)
+      assert.is_true(pick.capped)
+      assert.is_false(pick.spike)
     end)
 
     it("keeps the listing when the usual price is higher", function()
@@ -65,7 +83,7 @@ describe("Picks", function()
     end)
 
     it("agrees with Profit.Evaluate on profit per craft", function()
-      assert.are.equal(90, (setup({ listed = 300, usual = 200 })).profit)
+      assert.are.equal(90, (setup({ listed = 400, usual = 200 })).profit)
       assert.are.equal(280, (setup({ listed = 100, usual = 400 })).profit)
     end)
   end)

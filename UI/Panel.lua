@@ -120,7 +120,8 @@ local ALL_COLUMNS = {
   {
     key = "profit", label = "Profit", width = 80,
     tip = "Gold made per craft: the sale price after the auction house cut, minus reagent cost. "
-      .. "The sale price is the cheapest listing, capped at its usual price.",
+      .. "The sale price is the cheapest listing. A listing far above its usual price "
+      .. "(over 50% by default, /marginator spike) uses the usual price instead.",
     format = function(result) return Style.SignedMoney(result.profit) end,
   },
   {
@@ -446,6 +447,10 @@ local function showPickTooltip(row)
     Style.StatLine("Suggested", pick.suggested and ("x" .. pick.suggested) or "?")
   end
   Style.SaleNotes(pick.result.sale)
+  if pick.spike then
+    Style.NoteLine("This profit relies on today's raised price. Sell soon, before it drops back.",
+      COLORS.WARNING)
+  end
   if pick.flooded then
     Style.NoteLine("Crowded: " .. pick.available .. " already listed, so the quantity is cut back.", COLORS.WARNING)
   end
@@ -617,7 +622,8 @@ local function initPickRow(row, pick)
   row.Total:SetText(GetMoneyString(pick.total))
   Style.SetColor(row.Quantity, pick.overridden and COLORS.WHITE or COLORS.GOLD)
   Style.SetColor(row.Spend, COLORS.GREY)
-  Style.SetColor(row.Total, COLORS.GOOD)
+  -- Gold, not green: the total depends on a price above usual.
+  Style.SetColor(row.Total, pick.spike and COLORS.GOLD or COLORS.GOOD)
 end
 
 local function buildPickHeader(header)

@@ -156,9 +156,14 @@ function Style.SaleNotes(sale)
       Style.COLORS.WARNING)
   end
   if sale.capped then
-    Style.NoteLine("The cheapest listing is above the usual price, so this uses the usual price.", Style.COLORS.GREY)
+    Style.NoteLine("The cheapest listing is more than " .. Style.Percent(sale.spikeLimit or 0)
+      .. " above the usual price, so this uses the usual price.", Style.COLORS.GREY)
   end
-  if (sale.bait or sale.capped) and USUAL_SOURCE_TEXT[sale.usualSource] then
+  if sale.spike then
+    Style.NoteLine("Priced at today's listing, " .. Style.Percent(sale.listed / sale.usual - 1)
+      .. " above usual (limit " .. Style.Percent(sale.spikeLimit or 0) .. ").", Style.COLORS.GOLD)
+  end
+  if (sale.bait or sale.capped or sale.spike) and USUAL_SOURCE_TEXT[sale.usualSource] then
     Style.NoteLine(USUAL_SOURCE_TEXT[sale.usualSource], Style.COLORS.GREY)
   end
 end

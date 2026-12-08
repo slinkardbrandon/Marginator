@@ -10,7 +10,7 @@ local function sale(itemID)
     return nil
   end
   local ok, result = pcall(function()
-    return ns.Price.Sell(ns.Prices.GetAuctionPrice(itemID), ns.Market.Usual(itemID))
+    return ns.Market.Sale(itemID)
   end)
   if ok then
     return result
@@ -24,7 +24,8 @@ function API.SellPrice(itemID)
   return result and result.price
 end
 
--- The full Price.Sell table (price, listed, usual, usualSource, capped, bait), or nil.
+-- The full Price.Sell table (price, listed, usual, usualSource, spikeLimit,
+-- capped, spike, bait), or nil.
 function API.Sale(itemID)
   return sale(itemID)
 end

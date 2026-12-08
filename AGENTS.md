@@ -186,7 +186,7 @@ These were decided with the owner. Do not reopen them without asking.
 | A queue is frozen when the batch starts | A rescan reshuffled a batch halfway through. |
 | Progress is counted from craft events, never guessed from inventory | Stock already held counted as done, and sold items came back. |
 | A vendor-sold reagent is always a vendor errand, even when an auction is cheaper | Vials turned up on the auction shopping list. |
-| Picks price an item at the lower of its cheapest listing and realm `DBMarket` | One optimistic listing inflated profit. |
+| Picks price an item at its cheapest listing, falling back to the usual price (realm `DBMarket`) only past the spike limit, 50% above by default | One optimistic listing inflated profit, but a hard cap at `DBMarket` hid real pre-raid spikes. The tool is for flipping in the moment. See `docs/specs/2026-12-07-spike-limit.md`. |
 | Columns show money and percentages, not a blended score | A weighted "Score" column was built and removed; he could not tell what it meant. |
 | Auctionator is the only hard dependency | He does not want to rely on other addons. A similar addon, CraftMargin, exists and was deliberately not used. |
 

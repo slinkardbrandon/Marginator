@@ -42,6 +42,7 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Changed
 
+- A listing up to 50% above its usual price now sells at the listing instead of being capped, so pre-raid spikes show up. "Craft today" shows those totals in gold. `/marginator spike <0-1000>` sets the limit; `0` restores the old cap.
 - Marginator now lays an overlay over the profession window's crafting page instead of docking a panel beside it. A coin tab on the strip shared with other addons opens and closes it, and the window remembers it.
 - The build queue window is gone. The queue is now the overlay's Queue tab, and a small tracker shows the running batch while the overlay is closed.
 - Clicking a recipe row closes the overlay and selects the recipe in Blizzard's list.

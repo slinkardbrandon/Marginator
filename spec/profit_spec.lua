@@ -396,8 +396,15 @@ describe("Profit", function()
       }))
     end
 
-    it("prices revenue at usual when the listing is higher", function()
+    it("prices revenue at the listing when it is within the spike limit", function()
       local result = evaluate(300, 200)
+      assert.are.equal(285, result.revenue)
+      assert.is_true(result.sale.spike)
+      assert.is_false(result.sale.capped)
+    end)
+
+    it("prices revenue at usual when the listing is past the spike limit", function()
+      local result = evaluate(400, 200)
       assert.are.equal(190, result.revenue)
       assert.are.equal(90, result.profit)
       assert.is_true(result.sale.capped)

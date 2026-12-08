@@ -51,6 +51,7 @@ function helper.ctx(overrides)
     dismissed = overrides.dismissed,
     overrides = overrides.overrides,
     money = overrides.money,
+    spikeLimit = overrides.spikeLimit,
   }
 end
 

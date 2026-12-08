@@ -4,6 +4,8 @@ local DEFAULTS = {
   thinMargin = 0.05,
   -- A known sale rate under this marks a recipe as a slow seller.
   slowSaleRate = 0.4,
+  -- A listing up to this share above its usual price sells at the listing.
+  spikeLimit = 0.5,
   sortDescending = true,
   -- The player last left the overlay open. Only used to restore it.
   overlayShown = false,
@@ -19,7 +21,7 @@ local REFRESH_DELAY = 0.2
 -- The profession window may show or hide a moment after its event.
 local QUEUE_REFRESH_DELAY = 0.1
 local USAGE = "Marginator: usage: /marginator, /marginator queue, /marginator thin <0-100>, "
-  .. "/marginator slow <0-100>, or /marginator font <8-24>"
+  .. "/marginator slow <0-100>, /marginator spike <0-1000>, or /marginator font <8-24>"
 
 local uiReady = false
 local refreshPending = false
@@ -72,6 +74,7 @@ function ns.Refresh()
     afterCut = ns.Prices.AfterCut(),
     thinMargin = MarginatorDB.thinMargin,
     slowSaleRate = MarginatorDB.slowSaleRate,
+    spikeLimit = MarginatorDB.spikeLimit,
     maxDepth = MAX_DEPTH,
     getMarket = ns.Market.GetForPicks,
     getUsualPrice = ns.Market.Usual,
@@ -283,6 +286,14 @@ SlashCmdList["MARGINATOR"] = function(input)
     MarginatorDB.slowSaleRate = number / 100
     ns.RequestRefresh()
     chat("recipes that sell under " .. number .. "% of the time now count as slow")
+  elseif command == "spike" and number and number >= 0 and number <= 1000 then
+    MarginatorDB.spikeLimit = number / 100
+    ns.RequestRefresh()
+    if number == 0 then
+      chat("listings above their usual price now sell at the usual price")
+    else
+      chat("listings up to " .. number .. "% above their usual price now sell at the listing")
+    end
   elseif command == "font" and number and number >= MIN_FONT_SIZE and number <= MAX_FONT_SIZE then
     MarginatorDB.fontSize = number
     chat("font size set to " .. number .. ". Type /reload to apply it.")

@@ -18,8 +18,17 @@ local BASE_TOTAL_WIDTH = 85
 local BASE_REMOVE_WIDTH = 18
 local BASE_START_BUTTON_WIDTH = 80
 local DEFAULT_SORT_KEY = "profit"
--- Above every child of the crafting page, Auctionator's text included.
+-- Above every child of the crafting page. Auctionator's cost text sits at a
+-- fixed level of 520 (AuctionatorCraftingInfoProfessionsFrameTemplate), so
+-- the overlay never goes below MIN_FRAME_LEVEL.
 local FRAME_LEVEL_ABOVE_PAGE = 100
+local MIN_FRAME_LEVEL = 530
+-- The page reaches up under the window's title and portrait, and the rank
+-- bar draws on top of anything there. The overlay starts below the rank bar,
+-- or this far down when there is none.
+local RANK_BAR_GAP = 12
+local FALLBACK_TOP_INSET = 100
+local MAX_TOP_INSET = 200
 
 local TAB_LABELS = {
   picks = "Craft today",
@@ -928,15 +937,38 @@ local function craftingPage()
   return ProfessionsFrame and ProfessionsFrame.CraftingPage
 end
 
+-- Covers the page from just below its rank bar down. Measured on open,
+-- when the page has a layout.
+local function placeOverlay(panel, page)
+  local inset = FALLBACK_TOP_INSET
+  local rankBar = page.RankBar
+  local pageTop = page:GetTop()
+  local barBottom = rankBar and rankBar.GetBottom and rankBar:GetBottom()
+  if pageTop and barBottom then
+    local measured = pageTop - barBottom + RANK_BAR_GAP
+    if measured > 0 and measured < MAX_TOP_INSET then
+      inset = measured
+    end
+  end
+  ns.Debug.Log("overlay top inset", inset, "rank bar", rankBar ~= nil)
+  panel:ClearAllPoints()
+  panel:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -inset)
+  panel:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
+end
+
 -- Shows the overlay over the crafting page. Returns false when the page is
 -- not on screen. `remember` saves it as the player's choice.
 function Panel.Open(remember)
   local page = craftingPage()
   if not Panel.frame or not page or not page:IsShown() then
+    ns.Debug.Log("open refused: frame", Panel.frame ~= nil, "page", page ~= nil, "page shown", page and page:IsShown())
     return false
   end
   ns.SideTab.Claim()
+  placeOverlay(Panel.frame, page)
   Panel.frame:Show()
+  ns.Debug.Log("open: shown", Panel.frame:IsShown(), "visible", Panel.frame:IsVisible(),
+    "size", Panel.frame:GetSize(), "parent is live page", Panel.frame:GetParent() == page)
   Panel.Render()
   if remember then
     MarginatorDB.overlayShown = true
@@ -946,6 +978,7 @@ function Panel.Open(remember)
 end
 
 function Panel.Close(remember)
+  ns.Debug.Log("close, remember", remember, "from", ns.Debug.Caller())
   if Panel.frame then
     Panel.frame:Hide()
   end
@@ -959,6 +992,8 @@ end
 -- IsVisible, not IsShown: a hidden crafting page hides the overlay while
 -- leaving it shown.
 function Panel.Toggle(remember)
+  local frame = Panel.frame
+  ns.Debug.Log("toggle: shown", frame and frame:IsShown(), "visible", frame and frame:IsVisible())
   if Panel.frame and Panel.frame:IsVisible() then
     Panel.Close(remember)
     return true
@@ -1012,8 +1047,10 @@ function Panel.Init()
   -- Our own frame on the page. Blizzard's frames are only ever hooked.
   local panel = CreateFrame("Frame", "MarginatorPanel", page, "BackdropTemplate")
   Panel.frame = panel
-  panel:SetAllPoints(page)
-  panel:SetFrameLevel(page:GetFrameLevel() + FRAME_LEVEL_ABOVE_PAGE)
+  ns.Debug.Log("overlay built on page", tostring(page), "level", page:GetFrameLevel())
+  placeOverlay(panel, page)
+  -- Set before any child is made, so the children start above it too.
+  panel:SetFrameLevel(math.max(page:GetFrameLevel() + FRAME_LEVEL_ABOVE_PAGE, MIN_FRAME_LEVEL))
   -- Clicks stop here instead of reaching the page underneath.
   panel:EnableMouse(true)
   Style.ApplyBackdrop(panel)
@@ -1037,6 +1074,7 @@ function Panel.Init()
   ns.Batch.Register(Panel.queueView)
 
   page:HookScript("OnShow", function()
+    ns.Debug.Log("page OnShow, overlayShown(saved)", MarginatorDB.overlayShown)
     -- Synchronous, so the strip slot is ours before other addons look.
     if MarginatorDB.overlayShown then
       Panel.Open(false)
@@ -1045,6 +1083,7 @@ function Panel.Init()
     ns.RequestRefresh()
   end)
   page:HookScript("OnHide", function()
+    ns.Debug.Log("page OnHide")
     ns.SideTab.Release()
     ns.Tracker.Refresh()
   end)

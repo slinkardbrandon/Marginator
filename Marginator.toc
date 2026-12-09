@@ -26,6 +26,7 @@ Data\Recipes.lua
 Data\Market.lua
 Data\API.lua
 UI\Style.lua
+UI\Debug.lua
 UI\Batch.lua
 UI\QueueView.lua
 UI\Tracker.lua

@@ -18,6 +18,6 @@ read_globals = {
   "IsShiftKeyDown", "YES", "NO", "C_Spell", "UnitCastingInfo", "GetTime",
   "GetProfessions", "GetProfessionInfo", "GetWeaponEnchantInfo", "GatherMate2", "UnitLevel", "UnitFactionGroup",
   "C_Map", "GetInventoryItemID", "FishMateDB", "C_DateAndTime", "date", "GetMoney", "GetGameTime",
-  "InCombatLockdown",
+  "InCombatLockdown", "GetChatWindowInfo", "NUM_CHAT_WINDOWS", "DEFAULT_CHAT_FRAME", "debugstack",
 }
 files["spec"] = { std = "+busted" }

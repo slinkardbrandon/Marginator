@@ -6,6 +6,7 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Added
 
+- `/marginator debug` logs overlay events, and `/marginator diag` prints the overlay's state plus why each recipe was left out of Craft today.
 - Farminator, a second addon in the same download: zones ranked by what you can gather or fish there, priced like Marginator. Opened with `/farminator`.
 - Farminator fishing shows gold per hour, timed from FishMate's recorded bite waits when available.
 - Farminator fish values count only the fish biting at the current server time: Nightfin Snapper, Sunscale Salmon, Winter Squid and Summer Bass.
@@ -39,6 +40,10 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 - "Ready to list" rows show the margin at today's price next to the planned margin, with a double-check nudge on a loss, a thin margin or a possible bait listing.
 - A listing under half of its usual price is flagged as possible bait and priced at the usual price instead.
 - "Craft today" rows can be hidden with `x`, and the Make number can be clicked to type a quantity. Both last until `/reload`.
+
+### Fixed
+
+- The overlay starts below the rank bar, so the window title no longer clips its tabs, and Auctionator's "To Craft / Profit" text no longer draws on top of it.
 
 ### Changed
 

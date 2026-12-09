@@ -167,6 +167,7 @@ function SideTab.Claim()
   elseif current ~= 0 and current ~= slot then
     closeOther(bar, current)
   end
+  ns.Debug.Log("claim: selTab", current, "->", slot)
   bar.selTab = slot
   setChecked(true)
   dockStrip(bar)
@@ -175,10 +176,16 @@ end
 -- The overlay closed or the page hid: the strip has no open panel from us.
 function SideTab.Release()
   local bar = _G.ProfessionsFrameTabSideBar
+  ns.Debug.Log("release: selTab", bar and bar.selTab, "our slot", slot)
   if bar and slot and bar.selTab == slot then
     bar.selTab = 0
   end
   setChecked(false)
+end
+
+-- Our slot on the strip, or nil before the tab exists. For diagnostics.
+function SideTab.Slot()
+  return slot
 end
 
 local function showTooltip(self)
@@ -223,12 +230,17 @@ local function buildTab(bar)
       -- Pressed here, let go elsewhere.
       return
     end
+    ns.Debug.Log("coin OnMouseUp", mouse)
     if mouse == nil then
       -- Another addon is opening its panel.
       ns.Panel.Close(true)
       return
     end
-    ns.Panel.Toggle(true)
+    -- The strip also shows on Forever's profession book page, where there
+    -- is no crafting page to cover.
+    if not ns.Panel.Toggle(true) then
+      ns.Style.Chat("open a profession's recipes first.")
+    end
   end)
   tab:SetScript("OnEnter", showTooltip)
   tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -262,6 +274,7 @@ function SideTab.Init()
     wait = POLL_SECONDS
     local current = _G.ProfessionsFrameTabSideBar
     if current and current.selTab ~= slot then
+      ns.Debug.Log("poll: selTab", current.selTab, "is not our slot", slot, "so closing")
       ns.Panel.Close(true)
     end
   end)

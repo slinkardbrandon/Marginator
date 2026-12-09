@@ -121,6 +121,20 @@ describe("Picks", function()
     it("drops a recipe that sells less than one craft a day", function()
       assert.is_nil(Picks.Evaluate(setup({ market = { soldPerDay = 1 } })))
     end)
+
+    it("says why it dropped a recipe", function()
+      local function reason(options)
+        return select(2, Picks.Evaluate(setup(options)))
+      end
+      assert.are.equal("thin", reason({ listed = 110 }))
+      assert.are.equal("slow", reason({ saleRate = 0.2 }))
+      assert.are.equal("cooldown", reason({ hasCooldown = true, onCooldown = true }))
+      assert.are.equal("loss", reason({ listed = 300, usual = 100 }))
+      assert.are.equal("no demand", reason({ market = { soldPerDay = 1 } }))
+      local recipe = helper.recipe(100, { { 2, 1 } })
+      local ctx = helper.ctx({ auction = { [2] = 100 } })
+      assert.are.equal("unpriced", select(2, Picks.Evaluate(Profit.Evaluate(recipe, ctx), ctx)))
+    end)
   end)
 
   describe("quantity", function()
@@ -308,6 +322,17 @@ describe("Picks", function()
       local picks = build({ money = 1000, overrides = { [102] = 50 } })
       assert.are.equal(50, picks[1].quantity)
       assert.is_falsy(picks[1].budgetCapped)
+    end)
+
+    it("counts what it skipped and why", function()
+      local _, skipped = build({ money = 1000, dismissed = { [101] = true } })
+      -- Loser loses money, Small is dismissed, Big no longer fits the budget.
+      assert.are.same({ loss = 1, dismissed = 1, budget = 1 }, skipped)
+    end)
+
+    it("counts picks cut by maxPicks", function()
+      local _, skipped = build({ maxPicks = 1 })
+      assert.are.same({ loss = 1, limit = 2 }, skipped)
     end)
 
     it("returns an empty list when nothing qualifies", function()

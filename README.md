@@ -110,6 +110,8 @@ The list sorts by Profit by default.
 | --- | --- |
 | `/marginator` | Show or hide the overlay, like clicking the coin tab. |
 | `/marginator queue` | Turn the build queue tracker on or off. |
+| `/marginator debug` | Turn debug logging on or off. Logs go to a chat window named `Debug` if you have one. |
+| `/marginator diag` | Print the overlay's current state once, for bug reports. |
 | `/marginator thin <0-100>` | Set the margin, in percent, below which a recipe counts as thin. Default 5. |
 | `/marginator slow <0-100>` | Set the sale rate, in percent, below which a recipe counts as a slow seller. Default 40. Needs TSM. |
 | `/marginator spike <0-1000>` | Set how far above its usual price, in percent, a listing still sells at the listing. Default 50. `0` always uses the usual price when the listing is higher. |

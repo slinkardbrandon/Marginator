@@ -21,7 +21,8 @@ local REFRESH_DELAY = 0.2
 -- The profession window may show or hide a moment after its event.
 local QUEUE_REFRESH_DELAY = 0.1
 local USAGE = "Marginator: usage: /marginator, /marginator queue, /marginator thin <0-100>, "
-  .. "/marginator slow <0-100>, /marginator spike <0-1000>, or /marginator font <8-24>"
+  .. "/marginator slow <0-100>, /marginator spike <0-1000>, /marginator font <8-24>, "
+  .. "/marginator debug, or /marginator diag"
 
 local uiReady = false
 local refreshPending = false
@@ -110,6 +111,7 @@ local function initUI()
     return
   end
   uiReady = true
+  ns.Debug.Log("ui init, CraftingPage", tostring(ProfessionsFrame.CraftingPage))
   ns.Panel.Init()
   ns.SideTab.Init()
   if ns.RowTint then
@@ -261,6 +263,16 @@ SlashCmdList["MARGINATOR"] = function(input)
     if not uiReady or not ns.Panel.Toggle(true) then
       chat("open a profession's recipes first.")
     end
+    return
+  end
+
+  if message == "debug" then
+    ns.Debug.Toggle()
+    return
+  end
+
+  if message == "diag" then
+    ns.Debug.Report(uiReady)
     return
   end
 

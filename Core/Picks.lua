@@ -67,29 +67,33 @@ function Picks.ClampOverride(value)
   return math.min(n, Picks.MAX_OVERRIDE)
 end
 
--- Returns a pick, or nil when the recipe is not worth suggesting.
+-- Returns a pick, or nil and why the recipe is not worth suggesting:
+-- "unpriced", "slow", "cooldown", "loss", "thin" or "no demand".
 function Picks.Evaluate(result, ctx)
   local recipe = result.recipe
   if result.cost == nil or result.sale == nil or result.profit == nil then
-    return nil
+    return nil, "unpriced"
   end
-  if result.slow or recipe.onCooldown then
-    return nil
+  if result.slow then
+    return nil, "slow"
+  end
+  if recipe.onCooldown then
+    return nil, "cooldown"
   end
   -- Profit already uses the shared sell price (Core/Price.lua), so both tabs
   -- agree on what a recipe makes.
   local profit = result.profit
   if profit <= 0 then
-    return nil
+    return nil, "loss"
   end
   if result.margin ~= nil and result.margin < ctx.thinMargin then
-    return nil
+    return nil, "thin"
   end
 
   local market = (ctx.getMarket and ctx.getMarket(recipe.outputItemID)) or {}
   local suggested, flooded = suggestQuantity(recipe, market, ctx)
   if suggested ~= nil and suggested < 1 then
-    return nil
+    return nil, "no demand"
   end
 
   -- A typed quantity replaces the suggestion, except on a cooldown recipe.
@@ -143,13 +147,22 @@ end
 
 -- The best picks, highest suggested total profit first. Dismissed recipes
 -- are skipped before the cut, so the next-best pick fills their slot.
+-- Also returns how many recipes were skipped, by reason: Evaluate's reasons
+-- plus "dismissed", "limit" (past maxPicks) and "budget".
 function Picks.Select(results, ctx)
-  local picks = {}
+  local picks, skipped = {}, {}
+  local function skip(reason)
+    skipped[reason] = (skipped[reason] or 0) + 1
+  end
   for _, result in ipairs(results) do
-    if not (ctx.dismissed and ctx.dismissed[result.recipe.id]) then
-      local pick = Picks.Evaluate(result, ctx)
+    if ctx.dismissed and ctx.dismissed[result.recipe.id] then
+      skip("dismissed")
+    else
+      local pick, reason = Picks.Evaluate(result, ctx)
       if pick then
         picks[#picks + 1] = pick
+      else
+        skip(reason)
       end
     end
   end
@@ -166,12 +179,13 @@ function Picks.Select(results, ctx)
   local selected = {}
   for _, pick in ipairs(picks) do
     if #selected >= limit then
-      break
-    end
-    if not budget or fitBudget(pick, budget) then
+      skip("limit")
+    elseif not budget or fitBudget(pick, budget) then
       selected[#selected + 1] = pick
       budget = budget and budget - pick.spend
+    else
+      skip("budget")
     end
   end
-  return selected
+  return selected, skipped
 end

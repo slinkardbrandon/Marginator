@@ -125,6 +125,27 @@ function Style.SignedMoney(value)
   return "-" .. GetMoneyString(math.floor(-value))
 end
 
+-- Copper as one short unit, for narrow columns: "1234g", "36.5g", "98s",
+-- "45c", a minus sign for a loss, or "?" when unknown.
+function Style.ShortMoney(value)
+  if value == nil then
+    return "?"
+  end
+  local sign = value < 0 and "-" or ""
+  local copper = math.floor(math.abs(value))
+  if copper >= 1000000 then
+    return sign .. math.floor(copper / 10000) .. "g"
+  end
+  if copper >= 10000 then
+    local text = string.format("%.1f", math.floor(copper / 1000) / 10):gsub("%.0$", "")
+    return sign .. text .. "g"
+  end
+  if copper >= 100 then
+    return sign .. math.floor(copper / 100) .. "s"
+  end
+  return sign .. copper .. "c"
+end
+
 function Style.Percent(rate)
   return string.format("%d%%", math.floor(rate * 100 + 0.5))
 end

@@ -11,6 +11,8 @@ Profit-ranked recipes and a build queue inside the WoW Forever profession window
 - Tints unprofitable and thin-margin recipes in Blizzard's own recipe list.
 - Costs a reagent at the cheaper of buying it or crafting it, when the same profession can craft it.
 - Ranks slow sellers below recipes that sell, when TradeSkillMaster is loaded.
+- On the profession book page, ranks every profession you have opened together.
+- Lists recipes you haven't learned yet, with what the recipe costs and how many crafts pay it off.
 
 ## Requirements
 
@@ -24,11 +26,22 @@ Install from CurseForge, or download the zip from GitHub Releases and extract it
 
 ## Usage
 
-Open a profession window and click the coin tab under the profession icons on its right edge. The Marginator overlay covers the crafting page, with three tabs: Craft today, All recipes and Queue. Click the coin again to get Blizzard's view back.
+Open a profession window and click the coin tab under the profession icons on its right edge. The Marginator overlay covers the crafting page, with four tabs: Craft today, All recipes, Learn and Queue. Click the coin again to get Blizzard's view back. The right end of the tab row says what the overlay is ranking: the open profession, or on the book page every profession's icon and skill level, standing in for the skill bars the overlay covers. Hover it there for the names.
 
 - The coin shares its strip with other addons' tabs, such as ForeverLedger. Opening one closes the other.
 - The window remembers whether you left the overlay open, and which tab, the next time you open it.
 - Clicking a recipe row closes the overlay and selects that recipe in Blizzard's list.
+
+### The book page
+
+The coin also works on the profession book page, the overview shown when no single profession is open. There the overlay ranks every profession together.
+
+- Marginator saves each profession's recipes when you open its window. Open each profession once so the book page can include it.
+- Craft today is one list of up to 8 recipes across all professions, with one gold budget. Hover a row to see its profession.
+- All recipes adds a Profession column you can sort by.
+- The footer shows when each profession was last saved, or asks you to open one that never was.
+- Start batch works the same. Crafting a queued item still needs its profession open.
+- A reagent is only counted as craftable by the same profession as the recipe using it.
 
 ### Craft today
 
@@ -42,6 +55,7 @@ A short list of what to make and how many. For each recipe it shows the suggeste
 - The footer totals the spend and profit for the whole list.
 - "Start batch" freezes the list into a build queue and switches to the Queue tab. That is where the shopping, banking and crafting happen.
 - Losses, thin margins, slow sellers and recipes on cooldown are left out.
+- Recipes that share a cooldown, such as the transmutes, count as one: only the best of them is listed.
 - The quantity is a quarter of what sells per day, cut back when the auction house is already crowded, and capped at 20.
 - The whole list's reagent spend stays within 85% of your gold. The best pick gets its quantity first; a pick you can't afford one craft of drops off. Typed quantities aren't cut.
 - The list is ranked by total profit and holds at most 8 recipes.
@@ -117,6 +131,19 @@ The list sorts by Profit by default.
 | `/marginator spike <0-1000>` | Set how far above its usual price, in percent, a listing still sells at the listing. Default 50. `0` always uses the usual price when the listing is higher. |
 | `/marginator font <8-24>` | Set the font size. Default 14. Takes effect after `/reload`. |
 
+### Learn
+
+Recipes your character hasn't learned yet, for the open profession, or every profession on the book page.
+
+- Pay off is the recipe's gold cost divided by its profit per craft, rounded up: "38 crafts". The list sorts by it, fewest first.
+- A recipe on a shared cooldown, such as Transmute: Legionite, only counts what it earns over the best recipe you know on that cooldown, since you can only make one of them. Its tooltip shows the cooldown and about how many days it takes to pay off.
+- Recipe cost is the cheaper of the recipe item's lowest auction and its vendor price. With neither, the column says how it's found: drop, quest, rep or vendor.
+- Skill turns red when the recipe needs more skill than you have. The row stays listed.
+- Trend shows the crafted item's daily low over its last 14 scan days. Hover it for each day's price and TSM's market and historical values.
+- Unpriced recipes, losses, slow sellers and recipes outclassed by one you know on the same cooldown go under "Hidden (N)" at the bottom. Click it to open or close; it stays as you left it.
+- A recipe you learn drops off the list, even if you learn it with the window closed.
+- Recipe items come from a map generated from Blizzard's game tables and [wow-classic-items](https://github.com/nexus-devs/wow-classic-items). Rebuild it with `python3 tools/build-recipe-map.py`, which also writes the cooldown table, `Static/Cooldowns.lua`. Corrections to cooldowns go in `Static/CooldownOverrides.lua`.
+
 ## How profit is calculated
 
 - Revenue is the sell price of the output, times the yield, minus the auction house cut.
@@ -130,7 +157,9 @@ The list sorts by Profit by default.
 ## Limitations
 
 - Vendor prices come from Auctionator's cache, which only knows vendors you have visited.
-- Chains only cover recipes in the profession window that is open.
+- Chains only cover recipes of the same profession as the recipe being priced.
+- The book page only knows professions you have opened at least once on that character.
+- Recipe kinds and vendor costs come from Classic data and may differ on Forever.
 - Sale rate needs TradeSkillMaster with its desktop app data.
 - Prices are the lowest listing from your last Auctionator scan. They say nothing about depth.
 

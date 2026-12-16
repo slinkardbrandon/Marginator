@@ -8,21 +8,29 @@
 ## SavedVariables: MarginatorDB
 ## X-License: MIT
 
+Static\RecipeMap.lua
+Static\Cooldowns.lua
+Static\CooldownOverrides.lua
 Core\Price.lua
 Core\Profit.lua
 Core\Rank.lua
+Core\Cooldown.lua
 Core\Picks.lua
 Core\Freshness.lua
 Core\Shopping.lua
 Core\Queue.lua
 Core\Overlay.lua
 Core\CraftTime.lua
+Core\Snapshot.lua
+Core\Learn.lua
+Core\Trend.lua
 Data\DataAge.lua
 Data\Cart.lua
 Data\Bank.lua
 Data\Prices.lua
 Data\SaleRate.lua
 Data\Recipes.lua
+Data\Snapshot.lua
 Data\Market.lua
 Data\API.lua
 UI\Style.lua

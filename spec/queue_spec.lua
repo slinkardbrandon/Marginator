@@ -93,6 +93,17 @@ describe("Queue", function()
       assert.is_false(item.hasCooldown)
     end)
 
+    it("copies the pick's cooldownGroup and sets hasCooldown for a table entry with no flag", function()
+      local recipe = helper.recipe(100, { { 2, 1 } })
+      local ctx = helper.ctx({ auction = { [2] = 10 }, cooldowns = { [100] = { group = "c310", seconds = 169200 } } })
+      local pick = pickFor(recipe, 1)
+      pick.cooldownGroup = "c310"
+      local item = Queue.FromPicks({ pick }, ctx, 0).items[1]
+      assert.are.equal("c310", item.cooldownGroup)
+      assert.is_true(item.hasCooldown)
+      assert.are.equal(1, Queue.VERSION)
+    end)
+
     it("shares no tables with the picks: mutating a pick's recipe afterwards changes nothing in the queue", function()
       local recipe = helper.recipe(100, { { 2, 2 } })
       local ctx = helper.ctx({ auction = { [2] = 10 } })
@@ -799,6 +810,25 @@ describe("Queue", function()
       assert.are.same(parts, loadedParts)
       assert.is_true(Queue.RecordCraft(loaded, 100))
       assert.are.equal(1, queue.items[1].made)
+    end)
+  end)
+
+  describe("parts per profession", function()
+    it("freezes a part from the item's own profession index", function()
+      local top = helper.recipe(100, { { 2, 1 } })
+      top.professionID = 197
+      local alchemy = helper.recipe(2, { { 3, 3 } })
+      local tailoring = helper.recipe(2, { { 4, 1 } })
+      tailoring.id = 77
+      local ctx = helper.ctx({ auction = { [100] = 5000, [2] = 1000, [3] = 10, [4] = 5 } })
+      ctx.recipesByOutput = nil
+      ctx.recipesByOutputFor = function(professionID)
+        return ({ [171] = { [2] = alchemy }, [197] = { [2] = tailoring } })[professionID] or {}
+      end
+      local reagent = Queue.FromPicks({ pickFor(top, 1) }, ctx, 0).items[1].reagents[1]
+      assert.are.equal("craft", reagent.source)
+      assert.are.equal(77, reagent.recipe.id)
+      assert.are.equal(4, reagent.recipe.reagents[1].itemID)
     end)
   end)
 end)

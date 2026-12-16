@@ -3,8 +3,10 @@
 local helper = {}
 
 local CORE_FILES = {
-  "Core/Price.lua", "Core/Profit.lua", "Core/Rank.lua", "Core/Picks.lua", "Core/Freshness.lua", "Core/Shopping.lua",
-  "Core/Queue.lua", "Core/Overlay.lua", "Core/CraftTime.lua",
+  "Core/Price.lua", "Core/Profit.lua", "Core/Rank.lua", "Core/Cooldown.lua", "Core/Picks.lua", "Core/Freshness.lua",
+  "Core/Shopping.lua",
+  "Core/Queue.lua", "Core/Overlay.lua", "Core/CraftTime.lua", "Core/Snapshot.lua",
+  "Core/Learn.lua", "Core/Trend.lua",
 }
 
 function helper.load()
@@ -18,7 +20,8 @@ end
 -- overrides: { auction = {[itemID]=copper}, vendor = {...}, saleRate = {...},
 --              usual = {[itemID]=copper}, usualSource,
 --              recipes = { Recipe, ... }, afterCut, thinMargin, maxDepth,
---              dismissed = {[recipeID]=true}, overrides = {[recipeID]=quantity} }
+--              dismissed = {[recipeID]=true}, overrides = {[recipeID]=quantity},
+--              cooldowns = {[recipeID]={group, seconds}} }
 function helper.ctx(overrides)
   overrides = overrides or {}
   local auction = overrides.auction or {}
@@ -52,6 +55,7 @@ function helper.ctx(overrides)
     overrides = overrides.overrides,
     money = overrides.money,
     spikeLimit = overrides.spikeLimit,
+    cooldowns = overrides.cooldowns,
   }
 end
 

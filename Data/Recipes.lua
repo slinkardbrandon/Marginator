@@ -1,7 +1,7 @@
 local _, ns = ...
 
--- Reads the learned recipes of the open profession into plain tables that
--- Core can consume.
+-- Reads the recipes of the open profession into plain tables that Core can
+-- consume.
 local Recipes = {}
 ns.Recipes = Recipes
 
@@ -36,7 +36,8 @@ end
 -- Returns onCooldown, hasCooldown.
 -- The game only reports a cooldown while it is running, so "has a cooldown"
 -- is inferred: it is running now, the recipe uses charges, the spell has a
--- base cooldown, or we saw it on cooldown before and saved that.
+-- base cooldown, the cooldown table lists it, or we saw it on cooldown before
+-- and saved that.
 local function readCooldown(recipeID)
   local remaining, maxCharges
   if C_TradeSkillUI.GetRecipeCooldown then
@@ -55,12 +56,16 @@ local function readCooldown(recipeID)
     or seen[recipeID] == true
     or (maxCharges or 0) > 0
     or (baseCooldown or 0) > 0
+    or ns.Cooldown.Of(recipeID, ns.cooldowns) ~= nil
   return onCooldown, hasCooldown
 end
 
-local function readRecipe(recipeID)
+-- One recipe of the open window, learned or not, or nil when it can't be
+-- read or makes no item. `learned` is the client's flag as is: nil means the
+-- recipe is still loading.
+function Recipes.ReadOne(recipeID)
   local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
-  if not info or not info.learned then
+  if not info then
     return nil
   end
   local schematic = C_TradeSkillUI.GetRecipeSchematic(recipeID, false)
@@ -78,6 +83,7 @@ local function readRecipe(recipeID)
     icon = info.icon,
     outputItemID = itemID,
     yield = schematic.quantityMin or 1,
+    learned = info.learned,
     reagents = readReagents(schematic),
     onCooldown = onCooldown,
     hasCooldown = hasCooldown,
@@ -103,9 +109,9 @@ function Recipes.UnmetRequirement(recipeID)
   return nil
 end
 
--- The ID and name of the profession whose window is open, or nil when the
--- client cannot say. The parent is preferred, which keeps the ID stable when
--- the client reports a child skill line.
+-- The ID, name, rank and max rank of the profession whose window is open,
+-- or nil when the client cannot say. The parent is preferred, which keeps
+-- the ID stable when the client reports a child skill line.
 local function baseProfession()
   if not C_TradeSkillUI.GetBaseProfessionInfo then
     return nil
@@ -114,13 +120,24 @@ local function baseProfession()
   if not info then
     return nil
   end
-  return info.parentProfessionID or info.professionID, info.parentProfessionName or info.professionName
+  return info.parentProfessionID or info.professionID, info.parentProfessionName or info.professionName,
+    info.skillLevel, info.maxSkillLevel
 end
 
--- True when the profession window is showing this profession. A nil ID on
--- either side cannot be compared, so any open profession window counts.
+-- Returns professionID, name, rank, maxRank of the open window, or nil.
+function Recipes.OpenProfession()
+  return baseProfession()
+end
+
+-- True when the profession window is showing this profession's recipes. A
+-- nil ID on either side cannot be compared, so any open crafting page counts.
+-- The book page shows no recipes to craft from.
 function Recipes.IsProfessionOpen(professionID)
   if not ProfessionsFrame or not ProfessionsFrame:IsShown() then
+    return false
+  end
+  local page = ProfessionsFrame.CraftingPage
+  if page and not page:IsVisible() then
     return false
   end
   if professionID == nil then
@@ -134,12 +151,14 @@ function Recipes.IsProfessionOpen(professionID)
 end
 
 -- Read live. A recipe with charges is only on cooldown once they run out.
+-- The book page asks for other professions' recipes, which the client may
+-- refuse outside their window, so the call is guarded.
 function Recipes.IsOnCooldown(recipeID)
   if not C_TradeSkillUI.GetRecipeCooldown then
     return false
   end
-  local remaining, _, charges, maxCharges = C_TradeSkillUI.GetRecipeCooldown(recipeID)
-  if remaining == nil then
+  local ok, remaining, _, charges, maxCharges = pcall(C_TradeSkillUI.GetRecipeCooldown, recipeID)
+  if not ok or remaining == nil then
     return false
   end
   if (maxCharges or 0) > 0 and (charges or 0) > 0 then
@@ -162,12 +181,13 @@ function Recipes.IsCasting()
   return UnitCastingInfo ~= nil and UnitCastingInfo("player") ~= nil
 end
 
+-- The open window's learned recipes, read live.
 function Recipes.Read()
   local professionID, professionName = baseProfession()
   local recipes = {}
   for _, recipeID in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
-    local recipe = readRecipe(recipeID)
-    if recipe then
+    local recipe = Recipes.ReadOne(recipeID)
+    if recipe and recipe.learned == true then
       recipe.professionID = professionID
       recipe.professionName = professionName
       recipes[#recipes + 1] = recipe

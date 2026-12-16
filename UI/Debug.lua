@@ -125,7 +125,7 @@ function Debug.Report(uiReady)
   else
     write(join("overlay shown", panel:IsShown(), "visible", panel:IsVisible(), "size", panel:GetSize(),
       "level", panel:GetFrameLevel(), "strata", panel:GetFrameStrata()))
-    write(join("overlay parent is live page:", panel:GetParent() == page))
+    write(join("overlay scope", ns.Panel.Scope()))
     local frame, depth = panel:GetParent(), 1
     while frame and depth <= 8 do
       write(join("  parent " .. depth, frameLabel(frame), "shown", shownText(frame)))

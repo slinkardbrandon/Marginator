@@ -47,6 +47,17 @@ local function scanHistory(itemID, maxDays)
   return history
 end
 
+-- Scan days, newest first, for the Learn tab's trend bars. scanHistory
+-- counts entries, not days, so 30 entries always cover a 14 day window.
+local TREND_ENTRIES = 30
+
+function Market.History(itemID)
+  if type(itemID) ~= "number" then
+    return {}
+  end
+  return scanHistory(itemID, TREND_ENTRIES)
+end
+
 -- The price a listing is judged against (Core/Price.lua): TSM's realm market
 -- value, else the median daily low of Auctionator's recent scan days.
 -- Returns usual, usualSource, or nil.

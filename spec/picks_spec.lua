@@ -25,6 +25,7 @@ describe("Picks", function()
       dismissed = options.dismissed,
       overrides = options.overrides,
       spikeLimit = options.spikeLimit,
+      cooldowns = options.cooldowns,
     })
     return Profit.Evaluate(recipe, ctx), ctx
   end
@@ -338,6 +339,125 @@ describe("Picks", function()
     it("returns an empty list when nothing qualifies", function()
       local ctx = helper.ctx()
       assert.are.same({}, Picks.Select({}, ctx))
+    end)
+  end)
+
+  describe("cooldown groups", function()
+    local C310 = { group = "c310", seconds = 169200 }
+
+    it("sets cooldownGroup from the table, and nil for a hasCooldown-only recipe", function()
+      local pick = Picks.Evaluate(setup({ cooldowns = { [100] = C310 } }))
+      assert.are.equal("c310", pick.cooldownGroup)
+      pick = Picks.Evaluate(setup({ hasCooldown = true }))
+      assert.is_nil(pick.cooldownGroup)
+    end)
+
+    it("suggests one craft for a table-entry recipe with no flag and ignores a typed override", function()
+      local pick = Picks.Evaluate(setup({
+        cooldowns = { [100] = C310 }, market = { soldPerDay = 400 }, overrides = { [100] = 40 },
+      }))
+      assert.are.equal(1, pick.quantity)
+      assert.are.equal(1, pick.suggested)
+      assert.is_falsy(pick.overridden)
+    end)
+
+    -- Arcanite (100), Fire (101) and Mooncloth (102), each from item 2 or 3.
+    -- Mooncloth is always alone in its own group, so every pick is one craft.
+    -- options: { cooldowns, money, arcaniteReagent, hasCooldown = {[id]=true} }
+    local function select(options)
+      local cooldowns = { [102] = { group = "s18560", seconds = 342000 } }
+      for id, entry in pairs(options.cooldowns or {}) do
+        cooldowns[id] = entry
+      end
+      local arcanite = helper.recipe(100, { { options.arcaniteReagent or 2, 1 } }, 1, "Arcanite")
+      local fire = helper.recipe(101, { { 2, 1 } }, 1, "Fire")
+      local mooncloth = helper.recipe(102, { { 2, 1 } }, 1, "Mooncloth")
+      for _, recipe in ipairs({ arcanite, fire, mooncloth }) do
+        recipe.hasCooldown = (options.hasCooldown or {})[recipe.id] or false
+      end
+      local ctx = helper.ctx({
+        auction = { [100] = 20000, [101] = 500, [102] = 300, [2] = 100, [3] = 10000 },
+        market = {
+          [100] = { soldPerDay = 400 },
+          [101] = { soldPerDay = 400 },
+          [102] = { soldPerDay = 400 },
+        },
+        cooldowns = cooldowns,
+        money = options.money,
+      })
+      return Picks.Select(Profit.EvaluateAll({ fire, mooncloth, arcanite }, ctx), ctx)
+    end
+
+    local function names(picks)
+      local list = {}
+      for index, pick in ipairs(picks) do
+        list[index] = pick.result.recipe.name
+      end
+      return list
+    end
+
+    it("keeps only the best pick in a group and counts the rest as shared cooldown", function()
+      local picks, skipped = select({ cooldowns = { [100] = C310, [101] = C310 } })
+      assert.are.same({ "Arcanite", "Mooncloth" }, names(picks))
+      assert.are.equal(1, skipped["shared cooldown"])
+    end)
+
+    it("selects recipes in different groups", function()
+      local picks, skipped = select({ cooldowns = { [100] = C310, [101] = { group = "s101", seconds = 600 } } })
+      assert.are.same({ "Arcanite", "Fire", "Mooncloth" }, names(picks))
+      assert.is_nil(skipped["shared cooldown"])
+    end)
+
+    it("leaves a group open when its best pick is skipped for budget", function()
+      -- Arcanite needs a 10000c reagent; 85% of 2000 is 1700.
+      local picks, skipped = select({
+        cooldowns = { [100] = C310, [101] = C310 }, money = 2000, arcaniteReagent = 3,
+      })
+      assert.are.same({ "Fire", "Mooncloth" }, names(picks))
+      assert.are.equal(1, skipped.budget)
+      assert.is_nil(skipped["shared cooldown"])
+    end)
+
+    it("never lets a recipe with no group collide with one in a group", function()
+      local picks = select({ cooldowns = { [100] = C310 }, hasCooldown = { [101] = true } })
+      assert.are.same({ "Arcanite", "Fire", "Mooncloth" }, names(picks))
+    end)
+  end)
+
+  describe("across professions", function()
+    local function build(money)
+      local recipes = {}
+      local auction = { [2] = 100 }
+      local market = {}
+      for index, professionID in ipairs({ 171, 197, 164, 171, 197, 164, 171, 197, 164, 171 }) do
+        local id = 100 + index
+        local recipe = helper.recipe(id, { { 2, 1 } }, 1, "R" .. index)
+        recipe.professionID = professionID
+        recipes[index] = recipe
+        auction[id] = 200 + index * 100
+        market[id] = { soldPerDay = 8 }
+      end
+      local ctx = helper.ctx({ auction = auction, market = market, money = money })
+      return Picks.Select(Profit.EvaluateAll(recipes, ctx), ctx)
+    end
+
+    it("keeps the best maxPicks across professions under one gold budget", function()
+      local picks = build(2000)
+      local spend = 0
+      for _, pick in ipairs(picks) do
+        spend = spend + pick.spend
+      end
+      assert.is_true(spend <= math.floor(2000 * (1 - Picks.RESERVE)))
+      assert.are.equal("R10", picks[1].result.recipe.name)
+      assert.is_true(#build(nil) == 8)
+    end)
+
+    it("keeps each pick's recipe professionID", function()
+      for _, pick in ipairs(build(nil)) do
+        local index = pick.result.recipe.id - 100
+        local expected = ({ 171, 197, 164, 171, 197, 164, 171, 197, 164, 171 })[index]
+        assert.are.equal(expected, pick.result.recipe.professionID)
+      end
     end)
   end)
 end)

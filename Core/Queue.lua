@@ -8,7 +8,8 @@ local _, ns = ...
 --                 source = "vendor"|"auction"|"craft",
 --                 recipe = { id, yield, reagents = ReagentPlan[] } }  craft only
 -- Item  = { recipeID, name, icon, outputItemID, yield, professionID,
---           professionName, hasCooldown, quantity (target crafts), made,
+--           professionName, hasCooldown, cooldownGroup (string|nil),
+--           quantity (target crafts), made,
 --           costPerCraft, profitPerCraft, reagents = ReagentPlan[] }
 -- Queue = { version, startedAt, items = Item[] }
 local Queue = {}
@@ -20,20 +21,21 @@ Queue.MAX_QUANTITY = 200
 -- Copies a recipe's reagents, deciding once where each one comes from. The
 -- choice is the one Profit.UnitCost makes, which never picks "craft" through
 -- a cycle or past ctx.maxDepth.
-local function freeze(reagents, ctx, visited, depth)
+-- `byOutput` is the top recipe's make-vs-buy index (Profit.IndexFor).
+local function freeze(reagents, ctx, visited, depth, byOutput)
   local plans = {}
   for index, reagent in ipairs(reagents) do
     local plan = { itemID = reagent.itemID, quantity = reagent.quantity }
-    local _, source = ns.Profit.UnitCost(reagent.itemID, ctx, visited, depth)
+    local _, source = ns.Profit.UnitCost(reagent.itemID, ctx, visited, depth, byOutput)
     if source == "craft" then
-      local sub = ctx.recipesByOutput[reagent.itemID]
+      local sub = byOutput[reagent.itemID]
       local path = {}
       for id in pairs(visited) do
         path[id] = true
       end
       path[reagent.itemID] = true
       plan.source = "craft"
-      plan.recipe = { id = sub.id, yield = sub.yield, reagents = freeze(sub.reagents, ctx, path, depth + 1) }
+      plan.recipe = { id = sub.id, yield = sub.yield, reagents = freeze(sub.reagents, ctx, path, depth + 1, byOutput) }
     elseif ctx.getVendorPrice(reagent.itemID) ~= nil then
       -- Anything a vendor sells is a vendor errand, even when one auction
       -- undercuts the vendor: the vendor never runs out.
@@ -60,12 +62,13 @@ function Queue.FromPicks(picks, ctx, now)
       yield = recipe.yield,
       professionID = recipe.professionID,
       professionName = recipe.professionName,
-      hasCooldown = recipe.hasCooldown == true,
+      hasCooldown = ns.Cooldown.Has(recipe, ctx.cooldowns),
+      cooldownGroup = pick.cooldownGroup,
       quantity = pick.quantity or 1,
       made = 0,
       costPerCraft = pick.result.cost,
       profitPerCraft = pick.profit,
-      reagents = freeze(recipe.reagents, ctx, { [recipe.outputItemID] = true }, 1),
+      reagents = freeze(recipe.reagents, ctx, { [recipe.outputItemID] = true }, 1, ns.Profit.IndexFor(recipe, ctx)),
     }
   end
   return { version = Queue.VERSION, startedAt = now, items = items }

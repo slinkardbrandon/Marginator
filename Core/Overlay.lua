@@ -6,7 +6,7 @@ local _, ns = ...
 local Overlay = {}
 ns.Overlay = Overlay
 
-Overlay.TABS = { "picks", "all", "queue" }
+Overlay.TABS = { "picks", "all", "learn", "queue" }
 
 local DEFAULT_TAB = "picks"
 
@@ -18,6 +18,19 @@ function Overlay.Tab(saved)
     end
   end
   return DEFAULT_TAB
+end
+
+-- What the overlay ranks: "profession" on the crafting page (live recipes),
+-- "all" on the book page (every snapshot), nil with neither shown. The
+-- crafting page wins if both report shown.
+function Overlay.Scope(craftingShown, bookShown)
+  if craftingShown then
+    return "profession"
+  end
+  if bookShown then
+    return "all"
+  end
+  return nil
 end
 
 -- True when a queue has at least one item with crafts left.

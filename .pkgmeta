@@ -6,6 +6,7 @@ manual-changelog:
   markup-type: markdown
 ignore:
   - spec
+  - tools
   - docs
   - README.md
   - AGENTS.md

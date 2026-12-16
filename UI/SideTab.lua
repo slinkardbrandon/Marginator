@@ -236,8 +236,8 @@ local function buildTab(bar)
       ns.Panel.Close(true)
       return
     end
-    -- The strip also shows on Forever's profession book page, where there
-    -- is no crafting page to cover.
+    -- The overlay covers the crafting page or the book page. Neither
+    -- showing is the only way this fails.
     if not ns.Panel.Toggle(true) then
       ns.Style.Chat("open a profession's recipes first.")
     end

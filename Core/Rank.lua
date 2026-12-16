@@ -8,6 +8,9 @@ local function sortValue(result, key)
   if key == "name" then
     return result.recipe.name
   end
+  if key == "profession" then
+    return result.recipe.professionName
+  end
   return result[key]
 end
 

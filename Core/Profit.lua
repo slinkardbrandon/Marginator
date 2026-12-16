@@ -7,6 +7,9 @@ local _, ns = ...
 --   getVendorPrice  = function(itemID) -> copper|nil (may be fractional),
 --   getSaleRate     = function(itemID) -> number 0..1|nil,
 --   recipesByOutput = { [itemID] = Recipe },
+--   recipesByOutputFor = function(professionID) -> { [itemID] = Recipe }
+--                     (optional; wins over recipesByOutput, so make-vs-buy
+--                     only crafts parts in the recipe's own profession),
 --   afterCut = number, thinMargin = number, maxDepth = number,
 --   slowSaleRate = number|nil (sale rate below this marks a slow seller),
 --   spikeLimit = number|nil (Price.Sell; nil means its default),
@@ -35,14 +38,26 @@ local function buyCost(itemID, ctx)
   return nil, nil
 end
 
+-- The make-vs-buy index for one recipe: its own profession's when ctx has
+-- recipesByOutputFor, else ctx.recipesByOutput, else none.
+function Profit.IndexFor(recipe, ctx)
+  if ctx.recipesByOutputFor then
+    return ctx.recipesByOutputFor(recipe and recipe.professionID) or {}
+  end
+  return ctx.recipesByOutput or {}
+end
+
 -- Cost of one unit of `itemID`, and where it comes from.
 -- `visited` is the set of item IDs on the current path. `depth` is the craft
 -- level of `itemID` below the top recipe; direct reagents are depth 1.
-function Profit.UnitCost(itemID, ctx, visited, depth)
+-- `index` is the make-vs-buy index (Profit.IndexFor); nil means
+-- ctx.recipesByOutput.
+function Profit.UnitCost(itemID, ctx, visited, depth, index)
+  index = index or ctx.recipesByOutput or {}
   local buy, buySource = buyCost(itemID, ctx)
 
   local craft
-  local recipe = ctx.recipesByOutput[itemID]
+  local recipe = index[itemID]
   if recipe and not visited[itemID] and depth <= ctx.maxDepth then
     local path = {}
     for id in pairs(visited) do
@@ -52,7 +67,7 @@ function Profit.UnitCost(itemID, ctx, visited, depth)
 
     local total = 0
     for _, reagent in ipairs(recipe.reagents) do
-      local unitCost = Profit.UnitCost(reagent.itemID, ctx, path, depth + 1)
+      local unitCost = Profit.UnitCost(reagent.itemID, ctx, path, depth + 1, index)
       if not unitCost then
         total = nil
         break
@@ -95,10 +110,11 @@ end
 function Profit.Evaluate(recipe, ctx)
   local result = { recipe = recipe, reagents = {} }
   local visited = { [recipe.outputItemID] = true }
+  local byOutput = Profit.IndexFor(recipe, ctx)
 
   local total = 0
   for index, reagent in ipairs(recipe.reagents) do
-    local unitCost, source = Profit.UnitCost(reagent.itemID, ctx, visited, 1)
+    local unitCost, source = Profit.UnitCost(reagent.itemID, ctx, visited, 1, byOutput)
     result.reagents[index] = {
       itemID = reagent.itemID,
       quantity = reagent.quantity,

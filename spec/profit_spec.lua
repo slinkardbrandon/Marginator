@@ -431,4 +431,49 @@ describe("Profit", function()
       assert.are.equal(285, Profit.Evaluate(recipe, ctx).revenue)
     end)
   end)
+
+  describe("make-vs-buy per profession", function()
+    -- Item 2 costs 1000 to buy. Alchemy (171) crafts it from 3 x item 3 (10
+    -- each); Tailoring (197) crafts it from 1 x item 4 (5 each).
+    local function setup()
+      local top = helper.recipe(100, { { 2, 1 } })
+      top.professionID = 197
+      local alchemy = helper.recipe(2, { { 3, 3 } })
+      local tailoring = helper.recipe(2, { { 4, 1 } })
+      local indexes = { [171] = { [2] = alchemy }, [197] = { [2] = tailoring } }
+      local ctx = helper.ctx({ auction = { [100] = 5000, [2] = 1000, [3] = 10, [4] = 5 } })
+      ctx.recipesByOutputFor = function(professionID) return indexes[professionID] or {} end
+      return top, ctx
+    end
+
+    it("ignores another profession's recipe for the same reagent when recipesByOutputFor is set", function()
+      local top, ctx = setup()
+      ctx.recipesByOutput = { [2] = helper.recipe(2, { { 3, 3 } }) }
+      local result = Profit.Evaluate(top, ctx)
+      assert.are.equal(5, result.reagents[1].unitCost)
+      assert.are.equal("craft", result.reagents[1].source)
+    end)
+
+    it("prices make-vs-buy without throwing when ctx has only recipesByOutputFor", function()
+      local top, ctx = setup()
+      ctx.recipesByOutput = nil
+      local result = Profit.Evaluate(top, ctx)
+      assert.are.equal(5, result.cost)
+    end)
+
+    it("buys when the recipe's profession has no index", function()
+      local top, ctx = setup()
+      ctx.recipesByOutput = nil
+      top.professionID = 333
+      assert.are.equal(1000, Profit.Evaluate(top, ctx).cost)
+    end)
+
+    it("leaves callers that pass only recipesByOutput unchanged", function()
+      local top = helper.recipe(100, { { 2, 1 } })
+      local sub = helper.recipe(2, { { 3, 3 } })
+      local ctx = helper.ctx({ auction = { [100] = 5000, [2] = 1000, [3] = 10 }, recipes = { top, sub } })
+      assert.are.equal(30, Profit.Evaluate(top, ctx).cost)
+      assert.are.equal(30, Profit.UnitCost(2, ctx, {}, 1))
+    end)
+  end)
 end)

@@ -1,0 +1,31 @@
+{
+  "readDate": "2026-12-15",
+  "wago": {
+    "product": "wowf",
+    "build": "1.60.1.71427",
+    "urlTemplate": "https://wago.tools/db2/{table}/csv?build={build}",
+    "tables": ["ItemXItemEffect", "ItemEffect", "SkillLineAbility", "SkillLine", "ItemSparse", "SpellCategories", "SpellCooldowns"],
+    "note": "Blizzard client tables (DB2) for WoW Forever, exported as CSV by wago.tools. Game data, (c) Blizzard Entertainment."
+  },
+  "classicItems": {
+    "repo": "https://github.com/nexus-devs/wow-classic-items",
+    "commit": "8339771805564c6de7850ff9428be8e841f69622",
+    "url": "https://raw.githubusercontent.com/nexus-devs/wow-classic-items/8339771805564c6de7850ff9428be8e841f69622/data/json/data.json",
+    "license": "MIT"
+  },
+  "professions": {
+    "129": "First Aid",
+    "164": "Blacksmithing",
+    "165": "Leatherworking",
+    "171": "Alchemy",
+    "182": "Herbalism",
+    "185": "Cooking",
+    "186": "Mining",
+    "197": "Tailoring",
+    "202": "Engineering",
+    "333": "Enchanting",
+    "356": "Fishing",
+    "755": "Jewelcrafting"
+  },
+  "minEntries": 500
+}

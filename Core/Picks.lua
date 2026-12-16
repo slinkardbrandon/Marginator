@@ -14,6 +14,8 @@ local _, ns = ...
 --   overrides   = {[recipeID] = quantity}, quantities the player typed
 --   money       = copper the player holds; nil means no budget. Select keeps
 --                 the batch's reagent spend within money minus RESERVE of it.
+--   cooldowns   = {[recipeID] = {group, seconds}} (Core/Cooldown.lua); Select
+--                 keeps one pick per cooldown group.
 local Picks = {}
 ns.Picks = Picks
 
@@ -31,7 +33,7 @@ Picks.RESERVE = 0.15
 -- How many crafts to suggest. Returns quantity, flooded.
 -- A nil quantity means there is no demand data to base one on.
 local function suggestQuantity(recipe, market, ctx)
-  if recipe.hasCooldown then
+  if ns.Cooldown.Has(recipe, ctx.cooldowns) then
     return 1, false
   end
   if not market.soldPerDay then
@@ -99,7 +101,7 @@ function Picks.Evaluate(result, ctx)
   -- A typed quantity replaces the suggestion, except on a cooldown recipe.
   local quantity, overridden = suggested, false
   local override = ctx.overrides and ctx.overrides[recipe.id]
-  if override ~= nil and not recipe.hasCooldown then
+  if override ~= nil and not ns.Cooldown.Has(recipe, ctx.cooldowns) then
     quantity, overridden = override, true
   end
 
@@ -122,6 +124,7 @@ function Picks.Evaluate(result, ctx)
     flooded = flooded,
     soldPerDay = market.soldPerDay,
     available = market.available,
+    cooldownGroup = ns.Cooldown.GroupOf(recipe, ctx.cooldowns),
   }
 end
 
@@ -148,7 +151,8 @@ end
 -- The best picks, highest suggested total profit first. Dismissed recipes
 -- are skipped before the cut, so the next-best pick fills their slot.
 -- Also returns how many recipes were skipped, by reason: Evaluate's reasons
--- plus "dismissed", "limit" (past maxPicks) and "budget".
+-- plus "dismissed", "limit" (past maxPicks), "budget" and "shared cooldown"
+-- (a better pick in its cooldown group was already selected).
 function Picks.Select(results, ctx)
   local picks, skipped = {}, {}
   local function skip(reason)
@@ -176,13 +180,20 @@ function Picks.Select(results, ctx)
 
   local limit = ctx.maxPicks or DEFAULT_MAX_PICKS
   local budget = ctx.money and math.floor(ctx.money * (1 - Picks.RESERVE))
-  local selected = {}
+  local selected, takenGroups = {}, {}
   for _, pick in ipairs(picks) do
-    if #selected >= limit then
+    -- A group is taken only once a pick in it is selected, so a pick cut for
+    -- budget leaves its group open for the next one.
+    if pick.cooldownGroup and takenGroups[pick.cooldownGroup] then
+      skip("shared cooldown")
+    elseif #selected >= limit then
       skip("limit")
     elseif not budget or fitBudget(pick, budget) then
       selected[#selected + 1] = pick
       budget = budget and budget - pick.spend
+      if pick.cooldownGroup then
+        takenGroups[pick.cooldownGroup] = true
+      end
     else
       skip("budget")
     end

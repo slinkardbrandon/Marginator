@@ -191,4 +191,15 @@ describe("Rank", function()
       assert.are.same({}, Rank.Sort({}, "profit", true))
     end)
   end)
+
+  describe("Sort by profession", function()
+    it("sorts on the recipe's professionName", function()
+      local a = result("A", { profit = 1 })
+      a.recipe.professionName = "Tailoring"
+      local b = result("B", { profit = 1 })
+      b.recipe.professionName = "Alchemy"
+      assert.are.same({ "B", "A" }, names(Rank.Sort({ a, b }, "profession", false)))
+      assert.are.same({ "A", "B" }, names(Rank.Sort({ a, b }, "profession", true)))
+    end)
+  end)
 end)

@@ -24,7 +24,11 @@ describe("Overlay", function()
     end)
 
     it("lists the tabs in display order", function()
-      assert.are.same({ "picks", "all", "queue" }, Overlay.TABS)
+      assert.are.same({ "picks", "all", "learn", "queue" }, Overlay.TABS)
+    end)
+
+    it("brings a saved learn tab back as learn, not the picks default", function()
+      assert.are.equal("learn", Overlay.Tab("learn"))
     end)
   end)
 
@@ -67,6 +71,25 @@ describe("Overlay", function()
   describe("OnStartBatch", function()
     it("lands on the Queue tab with the overlay and tracker on", function()
       assert.are.same({ tab = "queue", overlayShown = true, queueShown = true }, Overlay.OnStartBatch())
+    end)
+  end)
+
+  describe("Scope", function()
+    it("is all on the book page", function()
+      assert.are.equal("all", Overlay.Scope(false, true))
+    end)
+
+    it("is profession on the crafting page", function()
+      assert.are.equal("profession", Overlay.Scope(true, false))
+    end)
+
+    it("is nil with neither page shown", function()
+      assert.is_nil(Overlay.Scope(false, false))
+      assert.is_nil(Overlay.Scope(nil, nil))
+    end)
+
+    it("is profession if both report shown", function()
+      assert.are.equal("profession", Overlay.Scope(true, true))
     end)
   end)
 end)

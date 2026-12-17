@@ -6,6 +6,8 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Added
 
+- Recipe panel beside the profession window: the selected recipe's cost, AH cut, profit and break-even per item at today's prices. `/marginator panel` turns it on or off.
+- Craft log: crafts from the last 7 days with break-even at craft time against today's listing. It opens at the auction house; `/marginator log` opens it anywhere.
 - Cooldown groups: recipes that share a cooldown, such as the Alchemy transmutes, now count as one. Craft today and the build queue suggest only the best of each group, and cooldown recipes stay at one craft even when the client hasn't reported the cooldown yet.
 - Learn tab: a cooldown recipe pays off on what it earns over the best recipe you already know on the same cooldown. One that earns nothing more goes under "Shares a cooldown with a better recipe you know", and the tooltip shows the cooldown length and roughly how many days it takes to pay off.
 - Learn tab: recipes you haven't learned, ranked by how many crafts pay off the recipe. Recipe cost is the cheaper of its lowest auction and its vendor price. Unpriced, losing and slow-selling recipes sit under a collapsed "Hidden" section, and a 14 day trend shows each product's daily low.

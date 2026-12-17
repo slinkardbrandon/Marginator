@@ -1074,6 +1074,19 @@ function Panel.SetResults(results, picks, ctx, view)
   Panel.status = view.status
   Panel.emptyText = view.scope == "all" and bookEmptyText(view.emptyReason) or nil
   Panel.Render()
+  if ns.RecipePanel then
+    ns.RecipePanel.Refresh()
+  end
+end
+
+-- The current result for one recipe, in either scope, or nil.
+function Panel.ResultFor(recipeID)
+  for _, result in ipairs(Panel.results or {}) do
+    if result.recipe.id == recipeID then
+      return result
+    end
+  end
+  return nil
 end
 
 -- Re-picks from the current results after a dismiss or an override, without

@@ -5,7 +5,7 @@ local helper = {}
 local CORE_FILES = {
   "Core/Price.lua", "Core/Profit.lua", "Core/Rank.lua", "Core/Cooldown.lua", "Core/Picks.lua", "Core/Freshness.lua",
   "Core/Shopping.lua",
-  "Core/Queue.lua", "Core/Overlay.lua", "Core/CraftTime.lua", "Core/Snapshot.lua",
+  "Core/Queue.lua", "Core/CraftLog.lua", "Core/Overlay.lua", "Core/CraftTime.lua", "Core/Snapshot.lua",
   "Core/Learn.lua", "Core/Trend.lua",
 }
 

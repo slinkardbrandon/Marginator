@@ -94,6 +94,41 @@ function Profit.Revenue(price, yield, afterCut)
   return math.floor(price * yield * afterCut + EPSILON)
 end
 
+-- The lowest per-item listing that still covers `cost` (one craft's reagents)
+-- after the auction house cut. Deposits are not included.
+function Profit.BreakEven(cost, yield, afterCut)
+  if type(cost) ~= "number" or type(yield) ~= "number" or type(afterCut) ~= "number" then
+    return nil
+  end
+  if yield <= 0 or afterCut <= 0 then
+    return nil
+  end
+  return math.ceil(cost / (yield * afterCut) - EPSILON) + 0
+end
+
+-- One Evaluate result broken down per item, in whole copper. Cut and profit
+-- use the sale price, so cut + profit + cost adds up to it. Any field is nil
+-- when its inputs are unknown.
+function Profit.PerItem(result, afterCut)
+  local yield = result.recipe.yield
+  local per = {}
+  if result.cost then
+    per.costPerItem = math.ceil(result.cost / yield - EPSILON) + 0
+  end
+  if result.sale then
+    per.listed = result.sale.listed
+    per.salePrice = result.sale.price
+  end
+  if per.salePrice then
+    per.cutPerItem = math.floor(per.salePrice * (1 - afterCut) + EPSILON)
+  end
+  if per.salePrice and per.costPerItem then
+    per.profitPerItem = per.salePrice - per.cutPerItem - per.costPerItem
+  end
+  per.breakEven = Profit.BreakEven(result.cost, yield, afterCut)
+  return per
+end
+
 local function statusOf(result, ctx)
   if result.cost == nil or result.revenue == nil then
     return "unknown"

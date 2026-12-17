@@ -11,6 +11,7 @@ local SideTab = {}
 ns.SideTab = SideTab
 
 local TAB_SIZE = 36
+SideTab.TAB_SIZE = TAB_SIZE
 local DEFAULT_STEP = 48
 local FIRST_SLOT = 3
 local POLL_SECONDS = 0.25
@@ -86,6 +87,36 @@ local function closeOther(bar, otherSlot)
       onMouseUp(other)
     end
   end)
+end
+
+-- How far the strip's tabs reach past the profession window's right edge:
+-- Forever's own tabs, ours and other addons'. Falls back to TAB_SIZE before
+-- the tabs are laid out.
+function SideTab.StripWidth()
+  local width = TAB_SIZE
+  pcall(function()
+    local frameRight = ProfessionsFrame:GetRight()
+    if not frameRight then
+      return
+    end
+    local function consider(candidate)
+      if type(candidate) ~= "table" or not candidate.IsShown or not candidate:IsShown() then
+        return
+      end
+      local right = candidate:GetRight()
+      if right and right - frameRight > width then
+        width = right - frameRight
+      end
+    end
+    for _, key in ipairs(GAME_TAB_KEYS) do
+      consider(ProfessionsFrame["Professions" .. key .. "Tab"])
+    end
+    local bar = _G.ProfessionsFrameTabSideBar
+    for _, other in pairs(bar and bar.Tabs or {}) do
+      consider(other)
+    end
+  end)
+  return width
 end
 
 -- Under the lowest of Forever's profession tabs, one step down. Other

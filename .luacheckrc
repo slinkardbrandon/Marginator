@@ -19,5 +19,6 @@ read_globals = {
   "GetProfessions", "GetProfessionInfo", "GetWeaponEnchantInfo", "GatherMate2", "UnitLevel", "UnitFactionGroup",
   "C_Map", "GetInventoryItemID", "FishMateDB", "C_DateAndTime", "date", "GetMoney", "GetGameTime",
   "InCombatLockdown", "GetChatWindowInfo", "NUM_CHAT_WINDOWS", "DEFAULT_CHAT_FRAME", "debugstack",
+  "SecondsToTime",
 }
 files["spec"] = { std = "+busted" }

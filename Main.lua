@@ -22,7 +22,7 @@ local REFRESH_DELAY = 0.2
 local QUEUE_REFRESH_DELAY = 0.1
 local USAGE = "Marginator: usage: /marginator, /marginator queue, /marginator thin <0-100>, "
   .. "/marginator slow <0-100>, /marginator spike <0-1000>, /marginator font <8-24>, "
-  .. "/marginator debug, or /marginator diag"
+  .. "/marginator log, /marginator panel, /marginator debug, or /marginator diag"
 
 local uiReady = false
 local refreshPending = false
@@ -68,6 +68,17 @@ function ns.SetQueue(queue)
     queue = nil
   end
   MarginatorDB.queues[queueKey()] = queue
+end
+
+-- This character's craft log, newest first (Core/CraftLog.lua).
+function ns.GetCraftLog()
+  local key = ns.CharKey()
+  local log = MarginatorDB.craftLogs[key]
+  if not log then
+    log = {}
+    MarginatorDB.craftLogs[key] = log
+  end
+  return log
 end
 
 -- Ranks what the overlay's page shows: the crafting page's live recipes, or
@@ -184,6 +195,12 @@ local function initSavedVariables()
   MarginatorDB.cooldownRecipes = MarginatorDB.cooldownRecipes or {}
   -- Build queues, keyed by character.
   MarginatorDB.queues = MarginatorDB.queues or {}
+  -- Craft logs, keyed by character.
+  MarginatorDB.craftLogs = MarginatorDB.craftLogs or {}
+  -- The recipe panel beside the profession window, until its x is clicked.
+  if MarginatorDB.recipePanelShown == nil then
+    MarginatorDB.recipePanelShown = true
+  end
   -- Recipe snapshots, keyed by character, then profession.
   MarginatorDB.snapshots = MarginatorDB.snapshots or {}
   -- Learn tab: whether "Hidden (N)" is open, and the sort.
@@ -221,6 +238,7 @@ function handlers.ADDON_LOADED(name)
   if name == ADDON then
     initSavedVariables()
     migrateLayout()
+    ns.CraftLog.Prune(ns.GetCraftLog(), time())
     ns.Prices.OnUpdate(ns.RequestRefresh)
     ns.Batch.Init()
     ns.Tracker.Init()
@@ -266,12 +284,34 @@ handlers.BANKFRAME_CLOSED = refreshQueue
 -- Picks are capped by gold on hand.
 handlers.PLAYER_MONEY = ns.RequestRefresh
 
+-- Logs a craft at today's reagent cost. The event fires for every spell the
+-- player casts, so only a recipe in the current results counts.
+local function logCraft(spellID)
+  local result = ns.Panel.ResultFor(spellID)
+  if not result then
+    return
+  end
+  local recipe = result.recipe
+  ns.CraftLog.Record(ns.GetCraftLog(), {
+    recipeID = spellID,
+    itemID = recipe.outputItemID,
+    name = recipe.name,
+    icon = recipe.icon,
+    yield = recipe.yield,
+    cost = result.cost,
+  }, time())
+  if ns.CraftLogWindow then
+    ns.CraftLogWindow.Refresh()
+  end
+end
+
 -- A recipe's ID is the spell ID of its cast, and the event fires once per
 -- craft, so each one counts toward the queued recipe's target.
 function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
   if unit ~= "player" then
     return
   end
+  logCraft(spellID)
   -- Parts are not queue items, so the countdown steps before the lookup.
   ns.Batch.OnCraftSucceeded(spellID)
   local queue = ns.GetQueue()
@@ -289,6 +329,14 @@ function handlers.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
 end
 
 -- A stack that stops early clears the countdown.
+function handlers.AUCTION_HOUSE_SHOW()
+  ns.CraftLogWindow.OnAuctionHouseShow()
+end
+
+function handlers.AUCTION_HOUSE_CLOSED()
+  ns.CraftLogWindow.OnAuctionHouseClosed()
+end
+
 local function craftStopped(unit, _, spellID)
   if unit ~= "player" then
     return
@@ -303,7 +351,7 @@ local events = CreateFrame("Frame")
 for _, event in ipairs({
   "ADDON_LOADED", "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_CLOSE",
   "BAG_UPDATE_DELAYED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYER_MONEY",
-  "TRADE_SKILL_DATA_SOURCE_CHANGED", "NEW_RECIPE_LEARNED",
+  "TRADE_SKILL_DATA_SOURCE_CHANGED", "NEW_RECIPE_LEARNED", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
 }) do
   pcall(events.RegisterEvent, events, event)
 end
@@ -351,6 +399,18 @@ SlashCmdList["MARGINATOR"] = function(input)
 
   if message == "diag" then
     ns.Debug.Report(uiReady)
+    return
+  end
+
+  if message == "log" then
+    ns.CraftLogWindow.Toggle()
+    return
+  end
+
+  if message == "panel" then
+    MarginatorDB.recipePanelShown = not MarginatorDB.recipePanelShown
+    ns.RecipePanel.Refresh()
+    chat(MarginatorDB.recipePanelShown and "recipe panel on." or "recipe panel off.")
     return
   end
 

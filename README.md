@@ -144,6 +144,26 @@ Recipes your character hasn't learned yet, for the open profession, or every pro
 - A recipe you learn drops off the list, even if you learn it with the window closed.
 - Recipe items come from a map generated from Blizzard's game tables and [wow-classic-items](https://github.com/nexus-devs/wow-classic-items). Rebuild it with `python3 tools/build-recipe-map.py`, which also writes the cooldown table, `Static/Cooldowns.lua`. Corrections to cooldowns go in `Static/CooldownOverrides.lua`.
 
+### Recipe panel
+
+A panel right of the tab strip shows the recipe selected in Blizzard's list, at today's prices, per item.
+
+- Cost per item, with each reagent's price and where it comes from: vendor, auction or craft.
+- Listing now is the cheapest listing. When the price used differs (a spike past the limit, or likely bait), "Priced at" shows the one used.
+- AH cut, profit and break-even per item.
+- Break-even is the lowest listing that still covers the reagents after the auction house cut: `ceil(cost / (yield * 0.95))`. Relisting deposits aren't included.
+- The `x` hides it until `/marginator panel`.
+
+### Craft log
+
+Every craft from the last 7 days, per character, with its break-even when you made it. Open it with the panel's Craft log button or `/marginator log`.
+
+- It opens itself at the auction house and closes with it. Open or close it by hand and it stays that way.
+- Back-to-back crafts of one recipe within 10 minutes share a row, so Create All makes one row.
+- Now is today's cheapest listing. It turns red under break-even and green at or above it.
+- Cost is what the reagents were worth when you crafted, not what you paid. Deposits aren't included.
+- Clear empties the log after asking.
+
 ## How profit is calculated
 
 - Revenue is the sell price of the output, times the yield, minus the auction house cut.

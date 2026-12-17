@@ -12,6 +12,13 @@ local COLORS = Style.COLORS
 
 local BASE_WIDTH = 420
 local BASE_HEIGHT = 320
+-- Resize limits. The minimum keeps the icon, ago and money columns readable.
+local BASE_MIN_WIDTH = 320
+local BASE_MIN_HEIGHT = 160
+local BASE_MAX_WIDTH = 1000
+local BASE_MAX_HEIGHT = 900
+local GRIP_SIZE = 16
+local GRIP_TEXTURE = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
 local BASE_ROW_HEIGHT = 22
 local BASE_AGO_WIDTH = 60
 local BASE_MONEY_WIDTH = 80
@@ -25,6 +32,19 @@ local COST_NOTE = "Cost is reagent prices when you crafted, not what you paid."
 local frame
 local fontSize
 local openedByAH = false
+
+-- The saved size, or the default, kept inside the resize limits.
+local function applySize()
+  local width = Style.Scaled(BASE_WIDTH, fontSize)
+  local height = Style.Scaled(BASE_HEIGHT, fontSize)
+  local size = MarginatorDB.craftLogSize
+  if size and type(size.width) == "number" and type(size.height) == "number" then
+    width, height = size.width, size.height
+  end
+  width = math.max(Style.Scaled(BASE_MIN_WIDTH, fontSize), math.min(width, Style.Scaled(BASE_MAX_WIDTH, fontSize)))
+  height = math.max(Style.Scaled(BASE_MIN_HEIGHT, fontSize), math.min(height, Style.Scaled(BASE_MAX_HEIGHT, fontSize)))
+  frame:SetSize(width, height)
+end
 
 local function anchor()
   frame:ClearAllPoints()
@@ -121,7 +141,7 @@ local function build()
 
   frame = CreateFrame("Frame", "MarginatorCraftLog", UIParent, "BackdropTemplate")
   Style.ApplyBackdrop(frame)
-  frame:SetSize(Style.Scaled(BASE_WIDTH, fontSize), Style.Scaled(BASE_HEIGHT, fontSize))
+  applySize()
   frame:SetFrameStrata("MEDIUM")
   frame:SetClampedToScreen(true)
   frame:EnableMouse(true)
@@ -134,6 +154,11 @@ local function build()
     anchor()
   end)
   frame:SetScript("OnShow", function() CraftLogWindow.Refresh() end)
+  frame:SetResizable(true)
+  if frame.SetResizeBounds then
+    frame:SetResizeBounds(Style.Scaled(BASE_MIN_WIDTH, fontSize), Style.Scaled(BASE_MIN_HEIGHT, fontSize),
+      Style.Scaled(BASE_MAX_WIDTH, fontSize), Style.Scaled(BASE_MAX_HEIGHT, fontSize))
+  end
   frame:Hide()
   anchor()
 
@@ -171,7 +196,7 @@ local function build()
 
   frame.ScrollBox = CreateFrame("Frame", nil, frame, "WowScrollBoxList")
   frame.ScrollBox:SetPoint("TOPLEFT", frame, "TOPLEFT", INSET, -INSET - titleHeight - fontSize - GAP * 2)
-  frame.ScrollBox:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -INSET - 18, INSET)
+  frame.ScrollBox:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -INSET - 18, INSET + GRIP_SIZE)
 
   frame.ScrollBar = CreateFrame("EventFrame", nil, frame, "MinimalScrollBar")
   frame.ScrollBar:SetPoint("TOPLEFT", frame.ScrollBox, "TOPRIGHT", 6, 0)
@@ -181,6 +206,27 @@ local function build()
   listView:SetElementExtent(rowHeight)
   listView:SetElementInitializer("Button", initRow)
   ScrollUtil.InitScrollBoxListWithScrollBar(frame.ScrollBox, frame.ScrollBar, listView)
+
+  -- Bottom-right grip. Sizing re-anchors the frame, so both size and
+  -- position are saved when it stops.
+  local grip = CreateFrame("Button", nil, frame)
+  grip:SetSize(GRIP_SIZE, GRIP_SIZE)
+  grip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
+  grip:SetFrameLevel(frame.ScrollBar:GetFrameLevel() + 2)
+  grip:SetNormalTexture(GRIP_TEXTURE .. "Up")
+  grip:SetHighlightTexture(GRIP_TEXTURE .. "Highlight")
+  grip:SetPushedTexture(GRIP_TEXTURE .. "Down")
+  grip:SetScript("OnMouseDown", function(_, button)
+    if button == "LeftButton" then
+      frame:StartSizing("BOTTOMRIGHT")
+    end
+  end)
+  grip:SetScript("OnMouseUp", function()
+    frame:StopMovingOrSizing()
+    MarginatorDB.craftLogSize = { width = frame:GetWidth(), height = frame:GetHeight() }
+    MarginatorDB.craftLogPosition = { x = frame:GetLeft(), y = frame:GetTop() }
+    anchor()
+  end)
 
   frame.EmptyLabel = Style.CreateText(frame, "GameFontDisable", "CENTER", fontSize)
   frame.EmptyLabel:SetPoint("CENTER", frame.ScrollBox, "CENTER", 0, 0)

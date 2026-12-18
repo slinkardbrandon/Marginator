@@ -6,6 +6,7 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Added
 
+- The craft log resizes from its bottom-right corner and remembers its size.
 - Recipe panel beside the profession window: the selected recipe's cost, AH cut, profit and break-even per item at today's prices. `/marginator panel` turns it on or off.
 - Craft log: crafts from the last 7 days with break-even at craft time against today's listing. It opens at the auction house; `/marginator log` opens it anywhere.
 - Cooldown groups: recipes that share a cooldown, such as the Alchemy transmutes, now count as one. Craft today and the build queue suggest only the best of each group, and cooldown recipes stay at one craft even when the client hasn't reported the cooldown yet.

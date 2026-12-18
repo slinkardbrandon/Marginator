@@ -163,6 +163,7 @@ Every craft from the last 7 days, per character, with its break-even when you ma
 - Now is today's cheapest listing. It turns red under break-even and green at or above it.
 - Cost is what the reagents were worth when you crafted, not what you paid. Deposits aren't included.
 - Clear empties the log after asking.
+- Drag the bottom-right corner to resize it. Size and position stick across `/reload`.
 
 ## How profit is calculated
 

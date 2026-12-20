@@ -17,8 +17,7 @@ local BASE_MIN_WIDTH = 320
 local BASE_MIN_HEIGHT = 160
 local BASE_MAX_WIDTH = 1000
 local BASE_MAX_HEIGHT = 900
-local GRIP_SIZE = 16
-local GRIP_TEXTURE = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
+local GRIP_SIZE = Style.GRIP_SIZE
 local BASE_ROW_HEIGHT = 22
 local BASE_AGO_WIDTH = 60
 local BASE_MONEY_WIDTH = 80
@@ -34,16 +33,16 @@ local fontSize
 local openedByAH = false
 
 -- The saved size, or the default, kept inside the resize limits.
+local function bounds()
+  return {
+    minWidth = Style.Scaled(BASE_MIN_WIDTH, fontSize), minHeight = Style.Scaled(BASE_MIN_HEIGHT, fontSize),
+    maxWidth = Style.Scaled(BASE_MAX_WIDTH, fontSize), maxHeight = Style.Scaled(BASE_MAX_HEIGHT, fontSize),
+  }
+end
+
 local function applySize()
-  local width = Style.Scaled(BASE_WIDTH, fontSize)
-  local height = Style.Scaled(BASE_HEIGHT, fontSize)
-  local size = MarginatorDB.craftLogSize
-  if size and type(size.width) == "number" and type(size.height) == "number" then
-    width, height = size.width, size.height
-  end
-  width = math.max(Style.Scaled(BASE_MIN_WIDTH, fontSize), math.min(width, Style.Scaled(BASE_MAX_WIDTH, fontSize)))
-  height = math.max(Style.Scaled(BASE_MIN_HEIGHT, fontSize), math.min(height, Style.Scaled(BASE_MAX_HEIGHT, fontSize)))
-  frame:SetSize(width, height)
+  Style.ApplySavedSize(frame, MarginatorDB.craftLogSize,
+    Style.Scaled(BASE_WIDTH, fontSize), Style.Scaled(BASE_HEIGHT, fontSize), bounds())
 end
 
 local function anchor()
@@ -115,7 +114,8 @@ local function initRow(row, entry)
   if not row.Name then
     buildRow(row)
   end
-  local listed = ns.Prices.GetAuctionPrice(entry.itemID)
+  local sale = ns.Market.Sale(entry.itemID)
+  local listed = sale and sale.price
   local data = ns.CraftLog.Row(entry, listed, ns.Prices.AfterCut())
   row.entry = entry
   row.data = data
@@ -154,11 +154,6 @@ local function build()
     anchor()
   end)
   frame:SetScript("OnShow", function() CraftLogWindow.Refresh() end)
-  frame:SetResizable(true)
-  if frame.SetResizeBounds then
-    frame:SetResizeBounds(Style.Scaled(BASE_MIN_WIDTH, fontSize), Style.Scaled(BASE_MIN_HEIGHT, fontSize),
-      Style.Scaled(BASE_MAX_WIDTH, fontSize), Style.Scaled(BASE_MAX_HEIGHT, fontSize))
-  end
   frame:Hide()
   anchor()
 
@@ -207,22 +202,7 @@ local function build()
   listView:SetElementInitializer("Button", initRow)
   ScrollUtil.InitScrollBoxListWithScrollBar(frame.ScrollBox, frame.ScrollBar, listView)
 
-  -- Bottom-right grip. Sizing re-anchors the frame, so both size and
-  -- position are saved when it stops.
-  local grip = CreateFrame("Button", nil, frame)
-  grip:SetSize(GRIP_SIZE, GRIP_SIZE)
-  grip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
-  grip:SetFrameLevel(frame.ScrollBar:GetFrameLevel() + 2)
-  grip:SetNormalTexture(GRIP_TEXTURE .. "Up")
-  grip:SetHighlightTexture(GRIP_TEXTURE .. "Highlight")
-  grip:SetPushedTexture(GRIP_TEXTURE .. "Down")
-  grip:SetScript("OnMouseDown", function(_, button)
-    if button == "LeftButton" then
-      frame:StartSizing("BOTTOMRIGHT")
-    end
-  end)
-  grip:SetScript("OnMouseUp", function()
-    frame:StopMovingOrSizing()
+  Style.AddResizeGrip(frame, bounds(), frame.ScrollBar, function()
     MarginatorDB.craftLogSize = { width = frame:GetWidth(), height = frame:GetHeight() }
     MarginatorDB.craftLogPosition = { x = frame:GetLeft(), y = frame:GetTop() }
     anchor()

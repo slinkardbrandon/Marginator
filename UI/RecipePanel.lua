@@ -117,9 +117,13 @@ local function fillResult(result)
     local sale = result.sale
     if sale and sale.capped then
       index = setLine(index, "Spike: priced at the usual price.", nil, COLORS.GREY)
-    elseif sale and sale.bait then
-      index = setLine(index, "Looks like bait: priced at the usual price.", nil, COLORS.GREY)
+    elseif sale and sale.fallback then
+      index = setLine(index, "No listing: " .. ns.Price.HISTORY_DAYS .. "-day scan median.", nil, COLORS.GREY)
     end
+  end
+  if result.sale and result.sale.bait then
+    index = setLine(index, "Usual price", money(result.sale.usual))
+    index = setLine(index, "Far under usual: may be bait.", nil, COLORS.WARNING)
   end
   index = setLine(index, "AH cut per item", money(per.cutPerItem))
 

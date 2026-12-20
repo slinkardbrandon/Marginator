@@ -114,6 +114,7 @@ function ns.Refresh()
     maxDepth = MAX_DEPTH,
     getMarket = ns.Market.GetForPicks,
     getUsualPrice = ns.Market.Usual,
+    getRecentPrice = ns.Market.Recent,
     dismissed = ns.pickEdits.dismissed,
     overrides = ns.pickEdits.overrides,
     money = GetMoney and GetMoney() or nil,

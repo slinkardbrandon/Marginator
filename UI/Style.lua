@@ -76,6 +76,48 @@ function Style.TextButton(row, label, width, fontSize, onClick)
   return button
 end
 
+local GRIP_SIZE = 16
+local GRIP_TEXTURE = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
+Style.GRIP_SIZE = GRIP_SIZE
+
+-- Sets a frame's size from a saved { width, height }, or the defaults, kept
+-- inside bounds = { minWidth, minHeight, maxWidth, maxHeight }.
+function Style.ApplySavedSize(frame, saved, width, height, bounds)
+  if type(saved) == "table" and type(saved.width) == "number" and type(saved.height) == "number" then
+    width, height = saved.width, saved.height
+  end
+  width = math.max(bounds.minWidth, math.min(width, bounds.maxWidth))
+  height = math.max(bounds.minHeight, math.min(height, bounds.maxHeight))
+  frame:SetSize(width, height)
+end
+
+-- Makes a frame resizable from a bottom-right grip. `above` is the frame the
+-- grip must sit over (a scroll bar). onStop runs once sizing ends; sizing
+-- re-anchors the frame, so save both size and position there.
+function Style.AddResizeGrip(frame, bounds, above, onStop)
+  frame:SetResizable(true)
+  if frame.SetResizeBounds then
+    frame:SetResizeBounds(bounds.minWidth, bounds.minHeight, bounds.maxWidth, bounds.maxHeight)
+  end
+  local grip = CreateFrame("Button", nil, frame)
+  grip:SetSize(GRIP_SIZE, GRIP_SIZE)
+  grip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
+  grip:SetFrameLevel((above or frame):GetFrameLevel() + 2)
+  grip:SetNormalTexture(GRIP_TEXTURE .. "Up")
+  grip:SetHighlightTexture(GRIP_TEXTURE .. "Highlight")
+  grip:SetPushedTexture(GRIP_TEXTURE .. "Down")
+  grip:SetScript("OnMouseDown", function(_, button)
+    if button == "LeftButton" then
+      frame:StartSizing("BOTTOMRIGHT")
+    end
+  end)
+  grip:SetScript("OnMouseUp", function()
+    frame:StopMovingOrSizing()
+    onStop()
+  end)
+  return grip
+end
+
 function Style.ApplyBackdrop(frame)
   frame:SetBackdrop(BACKDROP)
   frame:SetBackdropColor(0, 0, 0, 0.85)
@@ -172,7 +214,12 @@ function Style.SaleNotes(sale)
   if not sale then
     return
   end
+  if sale.fallback then
+    Style.NoteLine("No listing today: priced at the " .. ns.Price.HISTORY_DAYS .. "-day scan median.",
+      Style.COLORS.GREY)
+  end
   if sale.bait then
+    Style.StatLine("Usual price", GetMoneyString(sale.usual))
     Style.NoteLine("Cheapest listing is far below its usual price. It may be bait; check before matching it.",
       Style.COLORS.WARNING)
   end

@@ -43,6 +43,7 @@ function helper.ctx(overrides)
     maxDepth = overrides.maxDepth or 5,
     slowSaleRate = overrides.slowSaleRate or 0.4,
     getMarket = function(itemID) return (overrides.market or {})[itemID] end,
+    getRecentPrice = function(itemID) return (overrides.recent or {})[itemID] end,
     getUsualPrice = function(itemID)
       local u = (overrides.usual or {})[itemID]
       return u, u and (overrides.usualSource or "market")

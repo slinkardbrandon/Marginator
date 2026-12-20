@@ -694,6 +694,34 @@ describe("Queue", function()
     end)
   end)
 
+  describe("LiveProfit", function()
+    local function queueOf(first, second)
+      local ctx = helper.ctx({ auction = { [2] = 10 } })
+      return Queue.FromPicks({
+        pickFor(helper.recipe(100, { { 2, 1 } }), first, 100, 50),
+        pickFor(helper.recipe(101, { { 2, 1 } }), second, 200, 30),
+      }, ctx, 0)
+    end
+
+    it("prices every target craft at today's sale, against the frozen spend", function()
+      local prices = { [100] = 200, [101] = 100 }
+      local live = Queue.LiveProfit(queueOf(4, 2), function(itemID)
+        return { price = prices[itemID] }
+      end, 0.95)
+      -- 4 * 190 + 2 * 95 = 950 revenue, 4 * 100 + 2 * 200 = 800 spend
+      assert.are.equal(150, live)
+    end)
+
+    it("is nil when any item has no sale", function()
+      local live = Queue.LiveProfit(queueOf(4, 2), function(itemID)
+        if itemID == 100 then
+          return { price = 200 }
+        end
+      end, 0.95)
+      assert.is_nil(live)
+    end)
+  end)
+
   describe("ListingCheck", function()
     local function item(overrides)
       local base = { costPerCraft = 100, profitPerCraft = 80, yield = 1, made = 4 }
@@ -771,6 +799,19 @@ describe("Queue", function()
       assert.is_near(0.8, c.plannedMargin, 1e-9)
       assert.are.same({ "bait" }, c.reasons)
       assert.is_true(c.bait)
+    end)
+
+    it("also gives profit and margin at the usual price when the sale is bait", function()
+      local c = check(nil, { price = 60, listed = 60, usual = 200, bait = true })
+      assert.are.equal(-172, c.profit)
+      assert.are.equal(360, c.usualProfit)
+      assert.is_near(0.9, c.usualMargin, 1e-9)
+    end)
+
+    it("leaves the usual profit nil when the sale is not bait", function()
+      local c = check(nil, { price = 200, listed = 200, usual = 200, bait = false })
+      assert.is_nil(c.usualProfit)
+      assert.is_nil(c.usualMargin)
     end)
 
     it("leaves returns, profit and margin nil with no sale", function()

@@ -410,11 +410,30 @@ describe("Profit", function()
       assert.is_true(result.sale.capped)
     end)
 
-    it("prices revenue at usual and flags bait when the listing is bait", function()
+    it("prices revenue at the listing and flags bait when the listing is bait", function()
       local result = evaluate(100, 400)
-      assert.are.equal(380, result.revenue)
-      assert.are.equal(280, result.profit)
+      assert.are.equal(95, result.revenue)
+      assert.are.equal(-5, result.profit)
       assert.is_true(result.sale.bait)
+    end)
+
+    it("prices revenue at the recent price when nothing is listed", function()
+      local recipe = helper.recipe(100, { { 2, 1 } })
+      local result = Profit.Evaluate(recipe, helper.ctx({
+        auction = { [2] = 100 }, usual = { [100] = 400 }, recent = { [100] = 200 },
+      }))
+      assert.are.equal(190, result.revenue)
+      assert.are.equal(90, result.profit)
+      assert.is_true(result.sale.fallback)
+    end)
+
+    it("prices a reagent at its recent price when nothing is listed", function()
+      local recipe = helper.recipe(100, { { 2, 1 } })
+      local result = Profit.Evaluate(recipe, helper.ctx({
+        auction = { [100] = 200 }, recent = { [2] = 100 },
+      }))
+      assert.are.equal(100, result.cost)
+      assert.are.equal(90, result.profit)
     end)
 
     it("leaves revenue nil when nothing is listed, even with a usual price", function()

@@ -58,9 +58,23 @@ function Market.History(itemID)
   return scanHistory(itemID, TREND_ENTRIES)
 end
 
+-- The median daily low of Auctionator's last few scan days before today, or
+-- nil. Prices an item that has nothing listed (Core/Price.lua).
+function Market.Recent(itemID)
+  if type(itemID) ~= "number" then
+    return nil
+  end
+  local constants = Auctionator.Constants
+  if not constants or not constants.SCAN_DAY_0 then
+    return nil
+  end
+  -- The same scan day formula Auctionator's database uses.
+  local today = math.floor((time() - constants.SCAN_DAY_0) / 86400)
+  return ns.Price.HistoryUsual(scanHistory(itemID, ns.Price.HISTORY_DAYS + 1), today)
+end
+
 -- The price a listing is judged against (Core/Price.lua): TSM's realm market
--- value, else the median daily low of Auctionator's recent scan days.
--- Returns usual, usualSource, or nil.
+-- value, else the recent scan median. Returns usual, usualSource, or nil.
 function Market.Usual(itemID)
   if type(itemID) ~= "number" then
     return nil
@@ -69,30 +83,23 @@ function Market.Usual(itemID)
   if market then
     return market, "market"
   end
-
-  local constants = Auctionator.Constants
-  if not constants or not constants.SCAN_DAY_0 then
-    return nil
-  end
-  -- The same scan day formula Auctionator's database uses.
-  local today = math.floor((time() - constants.SCAN_DAY_0) / 86400)
-  local usual = ns.Price.HistoryUsual(scanHistory(itemID, ns.Price.HISTORY_DAYS + 1), today)
-  if usual then
-    return usual, "history"
+  local recent = Market.Recent(itemID)
+  if recent then
+    return recent, "history"
   end
   return nil
 end
 
 -- The sale price every caller outside Core/Profit uses, so the queue, the
 -- tooltips and MarginatorAPI price an item exactly like the panel.
--- A Price.Sell result, or nil when nothing is listed.
+-- A Price.Sell result, or nil with no listing and no recent scans.
 function Market.Sale(itemID)
   if type(itemID) ~= "number" then
     return nil
   end
   local usual, usualSource = Market.Usual(itemID)
   local limit = MarginatorDB and MarginatorDB.spikeLimit
-  return ns.Price.Sell(ns.Prices.GetAuctionPrice(itemID), usual, usualSource, limit)
+  return ns.Price.Sell(ns.Prices.GetAuctionPrice(itemID), usual, usualSource, limit, Market.Recent(itemID))
 end
 
 -- The three numbers pick scoring needs. Called for every recipe on refresh.

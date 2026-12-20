@@ -98,6 +98,7 @@ The build queue holds one batch per character and tracks each recipe until it is
 - The tracker shows the summary, the countdown, each row's progress and state, and the errand lines with Shop and Withdraw. Editing stays on the Queue tab.
 - Click a tracker row to open the overlay on the Queue tab, when that profession's recipes are on screen.
 - The tracker hides when the batch finishes or the overlay opens. Its `x` turns it off until the next "Start batch" or `/marginator queue`. It can be dragged anywhere.
+- Drag the tracker's bottom-right corner to resize it. Size and position stick across `/reload`.
 
 ### All recipes
 
@@ -149,7 +150,7 @@ Recipes your character hasn't learned yet, for the open profession, or every pro
 A panel right of the tab strip shows the recipe selected in Blizzard's list, at today's prices, per item.
 
 - Cost per item, with each reagent's price and where it comes from: vendor, auction or craft.
-- Listing now is the cheapest listing. When the price used differs (a spike past the limit, or likely bait), "Priced at" shows the one used.
+- Listing now is the cheapest listing. When the price used differs (a spike past the limit), "Priced at" shows the one used. Likely bait also shows the usual price.
 - AH cut, profit and break-even per item.
 - Break-even is the lowest listing that still covers the reagents after the auction house cut: `ceil(cost / (yield * 0.95))`. Relisting deposits aren't included.
 - The `x` hides it until `/marginator panel`.
@@ -171,7 +172,8 @@ Every craft from the last 7 days, per character, with its break-even when you ma
 - The sell price is the cheapest Auctionator listing. Both tabs and the build queue use this same price.
 - A listing up to 50% above the usual price counts as a real spike, like the night before raid reset, and sells at the listing. "Craft today" shows its total in gold, and the tooltip says how far above usual it is. Past the limit, the listing is treated as a fluke and the usual price is used. Change the limit with `/marginator spike`.
 - The usual price is your realm's TSM market value. Without TSM, it is the median daily low over Auctionator's last 5 scan days. With neither, the listing is used as is.
-- A listing under half of the usual price is treated as likely bait. Profit uses the usual price instead, and the tooltip flags it.
+- A listing under half of the usual price is flagged as likely bait. Profit still uses the listing, since a patch can drop a whole market for real. The tooltip shows the usual price next to it.
+- With nothing listed, an item is priced at the median daily low of your last 5 days of scans, and the tooltip says so. Reagents work the same way.
 - Cost is the sum of each reagent at its cheapest known source: vendor, auction or crafting it yourself.
 - A recipe with a missing price is listed as unknown, never as zero.
 

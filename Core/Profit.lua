@@ -15,6 +15,8 @@ local _, ns = ...
 --   spikeLimit = number|nil (Price.Sell; nil means its default),
 --   getUsualPrice   = function(itemID) -> copper|nil, "market"|"history"|nil
 --                     (optional; the price a listing is judged against),
+--   getRecentPrice  = function(itemID) -> copper|nil (optional; the recent
+--                     scan median, used when nothing is listed),
 -- }
 local Profit = {}
 ns.Profit = Profit
@@ -25,6 +27,9 @@ local EPSILON = 1e-9
 local function buyCost(itemID, ctx)
   local vendor = ctx.getVendorPrice(itemID)
   local auction = ctx.getAuctionPrice(itemID)
+  if auction == nil and ctx.getRecentPrice then
+    auction = ctx.getRecentPrice(itemID)
+  end
   if vendor and auction then
     if auction < vendor then
       return auction, "auction"
@@ -172,7 +177,8 @@ function Profit.Evaluate(recipe, ctx)
   if ctx.getUsualPrice then
     usual, usualSource = ctx.getUsualPrice(recipe.outputItemID)
   end
-  result.sale = ns.Price.Sell(ctx.getAuctionPrice(recipe.outputItemID), usual, usualSource, ctx.spikeLimit)
+  local recent = ctx.getRecentPrice and ctx.getRecentPrice(recipe.outputItemID)
+  result.sale = ns.Price.Sell(ctx.getAuctionPrice(recipe.outputItemID), usual, usualSource, ctx.spikeLimit, recent)
   if result.sale then
     result.revenue = Profit.Revenue(result.sale.price, recipe.yield, ctx.afterCut)
   end

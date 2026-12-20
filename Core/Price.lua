@@ -3,8 +3,8 @@ local _, ns = ...
 -- The one sell-price rule shared by Profit, Picks and the build queue.
 -- Pure: the listing and usual price come in as arguments.
 --
--- Sale = { price, listed, usual|nil, usualSource|nil, spikeLimit|nil,
---          capped, spike, bait }
+-- Sale = { price, listed|nil, usual|nil, usualSource|nil, spikeLimit|nil,
+--          recent|nil, capped, spike, bait, fallback }
 local Price = {}
 ns.Price = Price
 
@@ -21,31 +21,42 @@ local function positive(value)
   return type(value) == "number" and value > 0
 end
 
--- Prices an item at its cheapest listing. A listing far under usual counts
--- as bait, and one more than spikeLimit above usual as a fluke; both price
--- at usual instead. A listing above usual but within the limit is a spike
--- and keeps its price. spikeLimit is a share of usual (nil means the
--- default; 0 caps every listing above usual). Returns nil when nothing is
--- listed.
-function Price.Sell(listed, usual, usualSource, spikeLimit)
-  if not positive(listed) then
-    return nil
-  end
-  local sale = { price = listed, listed = listed, capped = false, spike = false, bait = false }
-  if not positive(usual) then
-    return sale
-  end
-
+-- Prices an item at its cheapest listing. A listing far under usual is
+-- flagged as bait but keeps its price: a patch can drop a whole market for
+-- real, and pricing low only ever undersells a pick. One more than
+-- spikeLimit above usual is a fluke and prices at usual instead. A listing
+-- above usual but within the limit is a spike and keeps its price.
+-- spikeLimit is a share of usual (nil means the default; 0 caps every
+-- listing above usual). With nothing listed, prices at `recent` (the recent
+-- scan median) and sets fallback. Returns nil when there is neither.
+function Price.Sell(listed, usual, usualSource, spikeLimit, recent)
   if type(spikeLimit) ~= "number" then
     spikeLimit = Price.DEFAULT_SPIKE_LIMIT
   end
   spikeLimit = math.max(spikeLimit, 0)
+  local hasUsual = positive(usual)
+
+  if not positive(listed) then
+    if not positive(recent) then
+      return nil
+    end
+    return {
+      price = recent, recent = recent, fallback = true, capped = false, spike = false, bait = false,
+      usual = hasUsual and usual or nil, usualSource = hasUsual and usualSource or nil,
+      spikeLimit = hasUsual and spikeLimit or nil,
+    }
+  end
+
+  local sale = { price = listed, listed = listed, capped = false, spike = false, bait = false, fallback = false }
+  if not hasUsual then
+    return sale
+  end
 
   sale.usual = usual
   sale.usualSource = usualSource
   sale.spikeLimit = spikeLimit
   if listed < usual * Price.BAIT_RATIO then
-    sale.price, sale.bait = usual, true
+    sale.bait = true
   elseif listed > usual * (1 + spikeLimit) then
     sale.price, sale.capped = usual, true
   elseif listed > usual then

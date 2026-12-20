@@ -315,6 +315,22 @@ function Queue.Totals(queue)
   return totals
 end
 
+-- Profit for the whole batch at today's sale prices, against the spend frozen
+-- at batch start. saleFor(itemID) returns a Price.Sell result or nil. Nil
+-- when any item has no sale: a missing price is unknown, never zero.
+function Queue.LiveProfit(queue, saleFor, afterCut)
+  local profit = 0
+  for _, item in ipairs(queue.items) do
+    local sale = saleFor(item.outputItemID)
+    if not sale then
+      return nil
+    end
+    local revenue = ns.Profit.Revenue(sale.price, item.yield, afterCut) * item.quantity
+    profit = profit + revenue - item.costPerCraft * item.quantity
+  end
+  return profit
+end
+
 -- How a ready item looks at today's sale price, against the spend frozen at
 -- batch start. `sale` is a Price.Sell result or nil. Reasons are nudges to
 -- double-check before listing: "loss", "thin", "bait", in that order.
@@ -333,6 +349,14 @@ function Queue.ListingCheck(item, sale, afterCut, thinMargin)
     check.margin = check.profit / check.spent
   end
   check.bait = sale.bait == true
+  -- Bait prices at the listing. Keep the numbers at the usual price too, in
+  -- case the listing really is bait.
+  if check.bait and type(sale.usual) == "number" then
+    check.usualProfit = ns.Profit.Revenue(sale.usual, item.yield, afterCut) * item.made - check.spent
+    if check.spent > 0 then
+      check.usualMargin = check.usualProfit / check.spent
+    end
+  end
 
   if check.profit < 0 then
     check.reasons[#check.reasons + 1] = "loss"

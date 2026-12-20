@@ -6,6 +6,7 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Added
 
+- The build queue tracker resizes from its bottom-right corner and remembers its size.
 - The craft log resizes from its bottom-right corner and remembers its size.
 - Recipe panel beside the profession window: the selected recipe's cost, AH cut, profit and break-even per item at today's prices. `/marginator panel` turns it on or off.
 - Craft log: crafts from the last 7 days with break-even at craft time against today's listing. It opens at the auction house; `/marginator log` opens it anywhere.
@@ -55,6 +56,9 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Changed
 
+- Prices are today-first everywhere: with nothing listed, an item or reagent is priced at the median daily low of your last 5 days of scans instead of showing as unknown. The craft log's "Now" uses the same rule.
+- The queue summary shows profit at today's prices, with the planned profit in brackets.
+- A listing far under its usual price is still flagged as likely bait, but profit, Craft today and the queue now price at the listing, not the usual price. A patch can drop a whole market for real, and the old rule kept recommending crafts that lose money. Tooltips show the usual price next to it, and ready items show profit at the usual price too.
 - A listing up to 50% above its usual price now sells at the listing instead of being capped, so pre-raid spikes show up. "Craft today" shows those totals in gold. `/marginator spike <0-1000>` sets the limit; `0` restores the old cap.
 - Marginator now lays an overlay over the profession window's crafting page instead of docking a panel beside it. A coin tab on the strip shared with other addons opens and closes it, and the window remembers it.
 - The build queue window is gone. The queue is now the overlay's Queue tab, and a small tracker shows the running batch while the overlay is closed.

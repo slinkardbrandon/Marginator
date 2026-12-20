@@ -74,18 +74,18 @@ describe("Picks", function()
       assert.are.equal(185, pick.profit)
     end)
 
-    it("prices at the usual price and flags bait when the listing is under half of it", function()
-      local pick = Picks.Evaluate(setup({ listed = 100, usual = 400 }))
-      assert.are.equal(400, pick.sellPrice)
+    it("prices at the listing and flags bait when the listing is under half of usual", function()
+      local pick = Picks.Evaluate(setup({ listed = 200, usual = 500 }))
+      assert.are.equal(200, pick.sellPrice)
       assert.is_false(pick.capped)
       assert.is_true(pick.bait)
-      -- 400 * 0.95 = 380, minus 100
-      assert.are.equal(280, pick.profit)
+      -- 200 * 0.95 = 190, minus 100
+      assert.are.equal(90, pick.profit)
     end)
 
     it("agrees with Profit.Evaluate on profit per craft", function()
       assert.are.equal(90, (setup({ listed = 400, usual = 200 })).profit)
-      assert.are.equal(280, (setup({ listed = 100, usual = 400 })).profit)
+      assert.are.equal(-5, (setup({ listed = 100, usual = 400 })).profit)
     end)
   end)
 

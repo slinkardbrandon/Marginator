@@ -18,14 +18,14 @@ local function sale(itemID)
   return nil
 end
 
--- Copper, or nil when nothing is listed.
+-- Copper: today's listing, else the recent scan median. Nil with neither.
 function API.SellPrice(itemID)
   local result = sale(itemID)
   return result and result.price
 end
 
 -- The full Price.Sell table (price, listed, usual, usualSource, spikeLimit,
--- capped, spike, bait), or nil.
+-- recent, capped, spike, bait, fallback), or nil.
 function API.Sale(itemID)
   return sale(itemID)
 end

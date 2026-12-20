@@ -81,6 +81,13 @@ local function addListingLines(item)
     Style.StatLine("Priced at", GetMoneyString(sale.price))
     Style.SaleNotes(sale)
   end
+  if check.usualProfit ~= nil then
+    Style.StatLine("Profit at usual price", Style.SignedMoney(check.usualProfit),
+      check.usualProfit >= 0 and COLORS.GOOD or COLORS.BAD)
+    if check.usualMargin ~= nil then
+      Style.StatLine("Margin at usual price", Style.SignedPercent(check.usualMargin))
+    end
+  end
   for _, reason in ipairs(check.reasons) do
     if NUDGE_TEXT[reason] then
       Style.NoteLine(NUDGE_TEXT[reason], COLORS.WARNING)
@@ -368,12 +375,21 @@ function View:ShowNoQueue()
   end
 end
 
+-- Batch profit at today's prices, or "?" when an item has no price.
+local function liveProfitText(queue)
+  local live = ns.Queue.LiveProfit(queue, ns.Market.Sale, ns.Prices.AfterCut())
+  if live == nil then
+    return "?"
+  end
+  return Style.SignedMoney(live)
+end
+
 function View:ShowQueue(queue)
   local frame = self.frame
   local totals = ns.Queue.Totals(queue)
   local summary = totals.readyItems .. " of " .. totals.totalItems .. " ready, "
     .. totals.made .. " of " .. totals.target .. " crafts. Spend " .. GetMoneyString(totals.spend)
-    .. ", profit " .. GetMoneyString(totals.profit)
+    .. ", profit " .. liveProfitText(queue) .. " (" .. GetMoneyString(totals.profit) .. ")"
   if totals.readyItems < totals.totalItems then
     local total = CraftTime.TotalTime(queue, self.currentByItem, ns.Recipes.CastTime)
     summary = summary .. ", ~" .. CraftTime.Format(total) .. " of crafting"

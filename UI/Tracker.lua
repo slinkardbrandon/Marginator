@@ -11,6 +11,10 @@ local COLORS = Style.COLORS
 
 local BASE_WIDTH = 260
 local VISIBLE_ROWS = 8
+-- Resize limits. Under the minimum the row columns crowd the name out.
+local MIN_ROWS = 3
+local BASE_MAX_WIDTH = 700
+local BASE_MAX_HEIGHT = 900
 local INSET = 8
 local DEFAULT_X = -40
 
@@ -88,11 +92,21 @@ function Tracker.Init()
 
   local view = ns.QueueView.Create(frame, { compact = true, onRowClick = onRowClick })
   view.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", INSET, -INSET - titleHeight)
-  view.frame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -INSET, INSET)
+  view.frame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -INSET, INSET + Style.GRIP_SIZE)
 
-  local height = INSET * 2 + titleHeight + ns.QueueView.ChromeHeight(fontSize, true)
-    + VISIBLE_ROWS * ns.QueueView.RowHeight(fontSize)
-  frame:SetSize(Style.Scaled(BASE_WIDTH, fontSize), height)
+  local fixedHeight = INSET * 2 + Style.GRIP_SIZE + titleHeight + ns.QueueView.ChromeHeight(fontSize, true)
+  local rowHeight = ns.QueueView.RowHeight(fontSize)
+  local bounds = {
+    minWidth = Style.Scaled(BASE_WIDTH, fontSize), minHeight = fixedHeight + MIN_ROWS * rowHeight,
+    maxWidth = Style.Scaled(BASE_MAX_WIDTH, fontSize), maxHeight = Style.Scaled(BASE_MAX_HEIGHT, fontSize),
+  }
+  Style.ApplySavedSize(frame, MarginatorDB.queueSize, Style.Scaled(BASE_WIDTH, fontSize),
+    fixedHeight + VISIBLE_ROWS * rowHeight, bounds)
+  Style.AddResizeGrip(frame, bounds, view.frame.ScrollBar, function()
+    MarginatorDB.queueSize = { width = frame:GetWidth(), height = frame:GetHeight() }
+    MarginatorDB.queuePosition = { x = frame:GetLeft(), y = frame:GetTop() }
+    anchor()
+  end)
   anchor()
 
   ns.Batch.Register(view)

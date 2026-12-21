@@ -178,6 +178,8 @@ def _cbor(b, i):
         simple = {20: False, 21: True, 22: None, 23: None}
         if info in simple:
             return simple[info], i
+        if info not in (25, 26, 27):
+            raise ValueError("CBOR simple value %d is not handled" % info)
         fmt = {25: ">e", 26: ">f", 27: ">d"}[info]
         size = struct.calcsize(fmt)
         return struct.unpack(fmt, b[i:i + size])[0], i + size
@@ -207,6 +209,8 @@ def _cbor(b, i):
             out[key], i = _cbor(b, i)
         return out, i
     if major == 6:
+        if n in (2, 3):
+            raise ValueError("CBOR bignum (tag %d) is not handled" % n)
         return _cbor(b, i)
     raise ValueError("CBOR major type %d" % major)
 
@@ -240,7 +244,7 @@ def _auctionator_parts(raw):
 
 # ---------------------------------------------------------------- TSM AppData
 
-APPDATA_LINE = re.compile(r'LoadData\("([^"]+)","([^"]+)",\[\[return (.*?)\]\]\)')
+APPDATA_LINE = re.compile(r'LoadData\("([^"]+)","([^"]+)",\[\[return (.*?)\]\]\)', re.S)
 APPDATA_ROW = re.compile(r'\{"?([^,"]+)"?,([^}]+)\}')
 
 
@@ -332,14 +336,13 @@ def lua_key(k):
     return "[%s]" % (lua_string(k) if isinstance(k, str) else lua_value(k))
 
 
-def write_lua(path, header, assignments):
+def render_lua(header, assignments):
     parts = ["-- " + line if line else "--" for line in header.strip().split("\n")]
     parts.append("")
     for name, value in assignments:
         parts.append("%s = %s" % (name, lua_value(value)))
         parts.append("")
-    with open(path, "w", encoding="latin-1", newline="\n") as f:
-        f.write("\n".join(parts))
+    return "\n".join(parts)
 
 
 # ---------------------------------------------------------------- trimming
@@ -481,18 +484,21 @@ class Anonymizer:
             out.append(self.text(",".join(cells)))
         return "\n".join(out)
 
-    def assert_clean(self, path):
-        with open(path, encoding="latin-1") as f:
-            body = f.read()
+    def leaks(self, body, extra=()):
+        """Names from the source that survive in body. Runs before anything is written."""
         # Full names, plus each part of the owner's character names on its own,
         # matched as whole words so "Ash" does not trip on "Ashen".
-        words = set(self.own) | set(self.others)
+        # The owner's names match in any case. Other players' names and account IDs
+        # match exactly, so an NPC "Merchant" learned as a customer does not trip
+        # on src = "merchant".
+        own = set(self.own)
         for name in self.own:
-            words.update(p for p in re.split(r"[ -]", name) if len(p) > 2)
-        leaked = [w for w in words
-                  if re.search(r"(?<![A-Za-z])%s(?![A-Za-z])" % re.escape(w), body, re.I)]
-        if leaked:
-            raise SystemExit("refusing to keep %s: it still contains %s" % (path, ", ".join(sorted(leaked))))
+            own.update(p for p in re.split(r"[ -]", name) if len(p) > 2)
+        exact = (set(self.others) | set(extra)) - own
+
+        def found(w, flags):
+            return re.search(r"(?<![A-Za-z0-9])%s(?![A-Za-z0-9])" % re.escape(w), body, flags)
+        return sorted([w for w in own if found(w, re.I)] + [w for w in exact if found(w, 0)])
 
 
 # ---------------------------------------------------------------- locating files
@@ -512,7 +518,10 @@ def default_wow():
 def pick_account(wow, wanted):
     root = os.path.join(wow, "WTF", "Account")
     if wanted:
-        return os.path.join(root, wanted)
+        path = os.path.join(root, wanted)
+        if not os.path.isdir(os.path.join(path, "SavedVariables")):
+            raise SystemExit("no saved variables for account %s under %s" % (wanted, root))
+        return path
     best, best_size = None, -1
     for name in os.listdir(root):
         sv = os.path.join(root, name, "SavedVariables")
@@ -542,7 +551,7 @@ def pick_recipes(ledger, auction_prices, region_sale, count):
                 continue
             for spell, r in recipes.items():
                 out = r.get("out") if isinstance(r, dict) else None
-                if out and str(out) in auction_prices and str(out) in region_sale and r.get("r"):
+                if out and str(out) in auction_prices and (region_sale is None or str(out) in region_sale) and r.get("r"):
                     found.setdefault(prof, {})[spell] = r
     def price(item):
         entry = auction_prices.get(str(item))
@@ -580,20 +589,38 @@ def main():
     def step(msg):
         print(msg, file=sys.stderr, flush=True)
 
+    def required(path, what):
+        if not os.path.isfile(path):
+            raise SystemExit("%s not found: %s" % (what, path))
+        return path
+
+    def optional(path, what):
+        if os.path.isfile(path):
+            return path
+        step("skipping %s: %s not found" % (what, path))
+        return None
+
+    # ForeverLedger is required: the sample recipes come from its recipe lists.
     step("reading Auctionator")
-    auctionator = read_saved_variables(os.path.join(sv, "Auctionator.lua"))
+    auctionator = read_saved_variables(required(os.path.join(sv, "Auctionator.lua"), "Auctionator saved variables"))
     step("reading ForeverLedger")
-    ledger = read_saved_variables(os.path.join(sv, "ForeverLedger.lua")).get("ForeverLedgerDB", {})
+    ledger = read_saved_variables(required(os.path.join(sv, "ForeverLedger.lua"), "ForeverLedger saved variables"
+                                           " (it picks the sample recipes)")).get("ForeverLedgerDB", {})
+    tsm_path = optional(os.path.join(sv, "TradeSkillMaster.lua"), "TSM saved variables")
     step("reading TradeSkillMaster")
-    tsm = read_saved_variables(os.path.join(sv, "TradeSkillMaster.lua"))
-    appdata = read_appdata(os.path.join(wow, "Interface", "AddOns", "TradeSkillMaster_AppHelper", "AppData.lua"))
+    tsm = read_saved_variables(tsm_path) if tsm_path else None
+    appdata_path = optional(os.path.join(wow, "Interface", "AddOns", "TradeSkillMaster_AppHelper", "AppData.lua"),
+                            "TSM AppData")
+    appdata = read_appdata(appdata_path) if appdata_path else None
 
     # Auctionator: decode every realm, keep the one with data.
     price_db = auctionator.get("AUCTIONATOR_PRICE_DATABASE") or {}
     realms = {k: decode_auctionator_realm(v) for k, v in price_db.items() if k != "__dbversion"}
+    if not realms:
+        raise SystemExit("Auctionator has no price data yet; scan at the auction house, then /reload")
     main_realm = max(realms, key=lambda k: len(realms[k]) if isinstance(realms[k], dict) else 0)
     prices = realms[main_realm]
-    region_sale = next((b["rows"] for b in appdata if b["kind"] == "AUCTIONDB_REGION_SALE"), {}) or {}
+    region_sale = next((b["rows"] for b in appdata or [] if b["kind"] == "AUCTIONDB_REGION_SALE"), None)
 
     recipes = pick_recipes(ledger, prices, region_sale, args.recipes)
     ids, names = set(), set()
@@ -608,16 +635,30 @@ def main():
     own = set()
     for key, char in (ledger.get("chars") or {}).items():
         own.add(char.get("name") or key.split("-")[0])
-    for key in (tsm.get("TradeSkillMasterDB") or {}).get("_currentProfile", {}):
+    for key in ((tsm or {}).get("TradeSkillMasterDB") or {}).get("_currentProfile", {}):
         own.add(key.split(" - ")[0])
-    for realm_dir in os.listdir(account):
-        path = os.path.join(account, realm_dir)
-        if os.path.isdir(path) and realm_dir != "SavedVariables":
-            for char_dir in os.listdir(path):
-                if os.path.isdir(os.path.join(path, char_dir, "SavedVariables")):
-                    own.add(char_dir.replace("-", " "))
+    # Every account's characters, not just this one's: data can mention alts on
+    # another account. Folder names come back as Unicode, but the saved files are
+    # read as latin-1, so re-spell them the way they appear in the file text.
+    accounts = os.path.dirname(account)
+    account_ids = set()
+    for acct in os.listdir(accounts):
+        acct_path = os.path.join(accounts, acct)
+        if not os.path.isdir(acct_path):
+            continue
+        m = re.fullmatch(r"(\d{5,})#\d+", acct)
+        if not m:
+            continue  # WTF/Account/SavedVariables is account-wide data, not an account
+        account_ids.add(m.group(1))
+        for realm_dir in os.listdir(acct_path):
+            path = os.path.join(acct_path, realm_dir)
+            if os.path.isdir(path) and realm_dir != "SavedVariables":
+                for char_dir in os.listdir(path):
+                    if os.path.isdir(os.path.join(path, char_dir, "SavedVariables")):
+                        own.add(char_dir.replace("-", " ").encode("utf-8").decode("latin-1"))
     own.discard("")
     anon = Anonymizer(own)
+    outputs = []
     trim = Trimmer(ids, names, args.keep)
 
     recipe_lines = "\n".join(
@@ -639,62 +680,62 @@ def main():
         ("AUCTIONATOR_SHOPPING_LISTS", trim.trim(auctionator.get("AUCTIONATOR_SHOPPING_LISTS") or {})),
         ("AUCTIONATOR_CONFIG", trim.trim(auctionator.get("AUCTIONATOR_CONFIG") or {})),
     ]
-    path = os.path.join(out_dir, "auctionator.lua")
-    write_lua(path, "Auctionator saved variables (WTF/Account/<account>/SavedVariables/Auctionator.lua).\n" + common +
+    outputs.append(("auctionator.lua", render_lua("Auctionator saved variables (WTF/Account/<account>/SavedVariables/Auctionator.lua).\n" + common +
               "AUCTIONATOR_PRICE_DATABASE is CBOR on disk; it is decoded here and renamed *_DECODED.",
-              [(k, anon.walk(v)) for k, v in auc_out])
-    anon.assert_clean(path)
+              [(k, anon.walk(v)) for k, v in auc_out])))
 
     # ---- ForeverLedger
     ledger_out = anon.walk(trim.trim(ledger))
-    path = os.path.join(out_dir, "foreverledger.lua")
-    write_lua(path, "ForeverLedger saved variables (SavedVariables/ForeverLedger.lua).\n" + common,
-              [("ForeverLedgerDB", ledger_out)])
-    anon.assert_clean(path)
+    outputs.append(("foreverledger.lua", render_lua("ForeverLedger saved variables (SavedVariables/ForeverLedger.lua).\n" + common,
+              [("ForeverLedgerDB", ledger_out)])))
 
-    # ---- TSM AppData (the desktop app's market data)
-    raw_blocks, decoded = [], {}
-    for b in appdata:
-        if b["rows"] is None:
-            raw_blocks.append({"kind": b["kind"], "realm": b["realm"], "meta": b["meta"]})
-            continue
-        fields = b["meta"]["fields"]
-        rows = {k: v for k, v in b["rows"].items() if item_id(k) in item_ids}
-        raw_blocks.append({"kind": b["kind"], "realm": b["realm"],
-                           "meta": {k: v for k, v in b["meta"].items() if k != "fields"},
-                           "fields": fields, "rawRows": {k: ",".join(v) for k, v in rows.items()}})
-        decoded["%s|%s" % (b["kind"], b["realm"])] = {
-            k: {fields[i + 2]: tsm_base32(x) for i, x in enumerate(v)} for k, v in rows.items()}
-    path = os.path.join(out_dir, "tsm-appdata.lua")
-    write_lua(path, "TSM desktop app market data (Interface/AddOns/TradeSkillMaster_AppHelper/AppData.lua).\n" + common +
-              "On disk each block is one LoadData(kind, realm, [[return {downloadTime=..., fields={...}, data={{item,v,...},...}}]]) call.\n"
-              "rawRows keep the base-32 values as stored; TSM_APPDATA_DECODED has them as integers.",
-              [("TSM_APPDATA_BLOCKS", {i + 1: b for i, b in enumerate(raw_blocks)}),
-               ("TSM_APPDATA_DECODED", decoded)])
-    anon.assert_clean(path)
+    # ---- TSM AppData (the desktop app's market data), when installed
+    if appdata is not None:
+        raw_blocks, decoded = [], {}
+        for b in appdata:
+            if b["rows"] is None:
+                raw_blocks.append({"kind": b["kind"], "realm": b["realm"], "meta": b["meta"]})
+                continue
+            fields = b["meta"]["fields"]
+            rows = {k: v for k, v in b["rows"].items() if item_id(k) in item_ids}
+            raw_blocks.append({"kind": b["kind"], "realm": b["realm"],
+                               "meta": {k: v for k, v in b["meta"].items() if k != "fields"},
+                               "fields": fields, "rawRows": {k: ",".join(v) for k, v in rows.items()}})
+            decoded["%s|%s" % (b["kind"], b["realm"])] = {
+                k: {fields[i + 2]: tsm_base32(x) for i, x in enumerate(v)} for k, v in rows.items()}
+        outputs.append(("tsm-appdata.lua", render_lua("TSM desktop app market data (Interface/AddOns/TradeSkillMaster_AppHelper/AppData.lua).\n" + common +
+                  "On disk each block is one LoadData(kind, realm, [[return {downloadTime=..., fields={...}, data={{item,v,...},...}}]]) call.\n"
+                  "rawRows keep the base-32 values as stored; TSM_APPDATA_DECODED has them as integers.",
+                  [("TSM_APPDATA_BLOCKS", {i + 1: b for i, b in enumerate(raw_blocks)}),
+                   ("TSM_APPDATA_DECODED", decoded)])))
 
-    # ---- TSM saved variables: the accounting CSVs and the key layout
-    db = tsm.get("TradeSkillMasterDB") or {}
-    csvs, layout = {}, {}
-    for key, v in db.items():
-        layout[anon.text(key)] = type(v).__name__ if not isinstance(v, dict) else "table(%d)" % len(v)
-        if "@internalData@csv" in key and isinstance(v, str):
-            lines = v.split("\n")
-            keep = [lines[0]] + [ln for ln in lines[1:] if item_id(ln.split(",")[0]) in item_ids][:10]
-            if len(keep) == 1:
-                keep += lines[1:4]
-            csvs[anon.text(key)] = anon.csv("\n".join(keep), ("otherPlayer",))
-    path = os.path.join(out_dir, "tsm-savedvars.lua")
-    write_lua(path, "TSM saved variables (SavedVariables/TradeSkillMaster.lua), accounting only.\n" + common +
-              "Keys are scope@name@section@field: g global, r realm, f faction, s/c character, p profile.\n"
-              "TSMItemInfoDB (an encoded item cache) is left out.",
-              [("TSM_ACCOUNTING_CSV", csvs), ("TSM_DB_KEYS", layout)])
-    anon.assert_clean(path)
+    # ---- TSM saved variables: the accounting CSVs and the key layout, when installed
+    if tsm is not None:
+        db = tsm.get("TradeSkillMasterDB") or {}
+        csvs, layout = {}, {}
+        for key, v in db.items():
+            layout[anon.text(key)] = type(v).__name__ if not isinstance(v, dict) else "table(%d)" % len(v)
+            if "@internalData@csv" in key and isinstance(v, str):
+                lines = v.split("\n")
+                keep = [lines[0]] + [ln for ln in lines[1:] if item_id(ln.split(",")[0]) in item_ids][:10]
+                if len(keep) == 1:
+                    keep += lines[1:4]
+                csvs[anon.text(key)] = anon.csv("\n".join(keep), ("otherPlayer",))
+        outputs.append(("tsm-savedvars.lua", render_lua("TSM saved variables (SavedVariables/TradeSkillMaster.lua), accounting only.\n" + common +
+                  "Keys are scope@name@section@field: g global, r realm, f faction, s/c character, p profile.\n"
+                  "TSMItemInfoDB (an encoded item cache) is left out.",
+                  [("TSM_ACCOUNTING_CSV", csvs), ("TSM_DB_KEYS", layout)])))
 
-    for f in sorted(os.listdir(out_dir)):
-        if f.endswith(".lua"):
-            step("wrote %s (%d KB)" % (os.path.join(out_dir, f), os.path.getsize(os.path.join(out_dir, f)) // 1024))
-
+    # Check every file before writing any, so a leak never lands in the repo.
+    failed = [(name, found) for name, body in outputs for found in [anon.leaks(body, account_ids)] if found]
+    if failed:
+        raise SystemExit("refusing to write anything: %s" % "; ".join(
+            "%s still contains %d known name(s)" % (name, len(found)) for name, found in failed))
+    for name, body in outputs:
+        path = os.path.join(out_dir, name)
+        with open(path, "w", encoding="latin-1", newline="\n") as f:
+            f.write(body)
+        step("wrote %s (%d KB)" % (path, len(body) // 1024))
 
 if __name__ == "__main__":
     main()

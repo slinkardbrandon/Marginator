@@ -169,9 +169,9 @@ Callers:
 
 `ns.SideTab`, built in `initUI` after `Panel.Init`. Every touch of another addon's tab or of the strip's position runs in `pcall`.
 
-- **Strip**: reuse `_G.ProfessionsFrameTabSideBar`. If it is missing, create it the way ForeverLedger does: a `Frame` on `ProfessionsFrame`, width 1, `TOPLEFT`/`BOTTOMLEFT` to `ProfessionsFrame`'s `TOPRIGHT`/`BOTTOMRIGHT`, with `Tabs = {}` and `selTab = 0` (`ForeverLedger/CraftPanel.lua:1361-1376`).
+- **Strip**: reuse `_G.ProfessionsFrameTabSideBar`. If it is missing, create it the way ForeverLedger does: a `Frame` on `ProfessionsFrame`, width 1, `TOPLEFT`/`BOTTOMLEFT` to `ProfessionsFrame`'s `TOPRIGHT`/`BOTTOMRIGHT`, with `Tabs = {}` and `selTab = 0` (`ForeverLedger/CraftPanel.lua`, `sideBar()`; lines drift as ForeverLedger updates).
 - **Slot**: the first free index in `bar.Tabs` from 3 up. Store our tab there. Never adopt or reparent Forever's profession tabs.
-- **Tab frame**: a plain `Frame` (not a `Button`), size 36, icon `Interface\Icons\INV_Misc_Coin_01` (confirmed on Forever by ForeverLedger), highlight `Interface\Buttons\ButtonHilight-Square` and a checked glow, like ForeverLedger's `buildTab` (`:1745-1770`).
+- **Tab frame**: a plain `Frame` (not a `Button`), size 36, icon `Interface\Icons\INV_Misc_Coin_01` (confirmed on Forever by ForeverLedger), highlight `Interface\Buttons\ButtonHilight-Square` and a checked glow, like ForeverLedger's `buildTab()`.
 - **`OnMouseUp(self, mouse)`**: if `mouse` is set and the cursor isn't over the tab, return (pressed here, let go elsewhere). With `mouse == nil`, `Panel.Close(true)`. Otherwise `Panel.Toggle(true)`.
 - **Placement**: read the shown `ProfessionsFrame.Professions<key>Tab` frames for keys `"Overview"` and `1`-`7`. Anchor our tab to `TOPLEFT` of the strip, at the lowest game tab's x and one step below it. The step is the gap between two game tabs, or 48 if unknown. Ignore other addons' tabs, so our position never depends on theirs; ForeverLedger then places itself around ours. With no game tab shown (they hide briefly during a profession switch), keep the last position. Re-place on `ProfessionsFrame` `OnShow`, and 0.5s and 2s after it. Skip in combat.
 - **`SideTab.Claim()`**:

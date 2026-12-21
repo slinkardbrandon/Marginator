@@ -73,7 +73,7 @@ Each addon Marginator reads, or learns from, has its own reference in `docs/addo
 
 | Addon | Role | Read before changing | Reference |
 | --- | --- | --- | --- |
-| Auctionator | the one hard dependency: auction prices, vendor prices, price history, shopping lists | `Data/Prices.lua`, `Data/Market.lua`, `Data/Cart.lua` | `docs/addons/auctionator.md` |
+| Auctionator | the one hard dependency: auction prices, vendor prices, price history, shopping lists | `Data/Prices.lua`, `Data/Market.lua`, `Data/Cart.lua`, `Data/DataAge.lua`, `Data/API.lua` | `docs/addons/auctionator.md` |
 | TradeSkillMaster (TSM) | optional: realm market value, region sale rate, the player's own sales | `Data/SaleRate.lua`, `Data/Market.lua`, `Data/DataAge.lua` | `docs/addons/tsm.md` |
 | ForeverLedger | not used at runtime; its source proves which Blizzard patterns work on Forever | any `UI/` or `Data/` code that copies one of its patterns | `docs/addons/foreverledger.md` |
 
@@ -82,7 +82,7 @@ The short version:
 - Auctionator's price is the lowest listing at the last scan. Its `GetAuctionPriceByItemID` throws on a non-number ID.
 - TSM's `TSM_API.GetCustomPriceValue` rounds to whole numbers. Ask for `"<source> * 1000"` for rates and counts.
 - Price from realm TSM sources. Region figures run well below the owner's realm.
-- Only TSM knows what actually sells, and only TSM records expired and cancelled auctions.
+- TSM and ForeverLedger log the player's own sales. Only TSM records expired and cancelled auctions, so only TSM gives a real sale rate.
 
 ## Blizzard API notes learned the hard way
 

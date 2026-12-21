@@ -74,8 +74,8 @@ Each addon Marginator reads, or learns from, has its own reference in `docs/addo
 
 | Addon | Role | Read before changing | Reference |
 | --- | --- | --- | --- |
-| Auctionator | the one hard dependency: auction prices, vendor prices, price history, shopping lists | `Data/Prices.lua`, `Data/Market.lua`, `Data/Cart.lua`, `Data/DataAge.lua`, `Data/API.lua` | `docs/addons/auctionator.md` |
-| TradeSkillMaster (TSM) | optional: realm market value, region sale rate, the player's own sales | `Data/SaleRate.lua`, `Data/Market.lua`, `Data/DataAge.lua` | `docs/addons/tsm.md` |
+| Auctionator | the one hard dependency: auction prices, vendor prices, price history, shopping lists | `Integrations/Auctionator/`, `Data/Prices.lua`, `Data/Market/`, `Data/Cart.lua`, `Data/DataAge.lua`, `Data/API.lua` | `docs/addons/auctionator.md` |
+| TradeSkillMaster (TSM) | optional: realm market value, region sale rate, the player's own sales | `Integrations/TSM/`, `Data/SaleRate.lua`, `Data/Market/`, `Data/DataAge.lua` | `docs/addons/tsm.md` |
 | ForeverLedger | not used at runtime; its source proves which Blizzard patterns work on Forever | any `UI/` or `Data/` code that copies one of its patterns | `docs/addons/foreverledger.md` |
 
 The short version:
@@ -115,7 +115,7 @@ The short version:
 ## Lint and tests
 
 ```
-luacheck Core Data UI Main.lua spec
+luacheck Core Data Integrations UI Main.lua spec
 busted
 ```
 
@@ -125,7 +125,7 @@ busted
 - Before running anything, check what the machine has: `busted --version` and `luacheck --version`, then inside WSL if it exists.
 - If the tools are missing, say so and ask before installing anything. Do not report lint or tests as passing when they were not run.
 - With no local tooling, the fallback is CI: with the owner's go-ahead, push a branch and read the run.
-- `spec/helper.lua` loads `Core/` files the way the game does. Add new `Core/` files to its `CORE_FILES` list.
+- `spec/helper.lua` loads files the way the game does: it walks `Marginator.toc` and each folder's `Manifest.xml`. `spec/manifest_spec.lua` fails if a `.lua` file is in no manifest.
 - When luacheck flags a WoW global, add it to `read_globals` in `.luacheckrc`. Do not relax other rules, and delete unused locals instead of silencing them.
 
 Setup, by platform:
@@ -189,7 +189,7 @@ Not confirmed in-game as of 2026-12-01. Guard these and ask the owner before bui
 
 1. Anything that touches more than one folder gets a spec first, in `docs/specs/YYYY-MM-DD-<name>.md`. The build queue spec is the model: data shapes, function contracts, UI states, tests, manual checks.
 2. Build `Core/` first with tests, then `Data/`, then `UI/`.
-3. A new `Core/` file goes in `Marginator.toc` and in `CORE_FILES` in `spec/helper.lua`. A new `Data/` or `UI/` file goes in the `.toc`. Order in the `.toc` is load order.
+3. A new file goes in its folder's `Manifest.xml`. Order in the `.toc` and the manifests is load order.
 4. The same change updates `README.md` and `CHANGELOG.md` when the player would notice it.
 5. Finish by listing what the owner has to check in-game. Lint and tests passing is not "works".
 

@@ -1,0 +1,5 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Script file="RecipeMap.lua"/>
+  <Script file="Cooldowns.lua"/>
+  <Script file="CooldownOverrides.lua"/>
+</Ui>

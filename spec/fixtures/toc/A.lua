@@ -1,0 +1,3 @@
+local addon, ns = ...
+ns.loaded = ns.loaded or {}
+ns.loaded[#ns.loaded + 1] = addon .. ":A"

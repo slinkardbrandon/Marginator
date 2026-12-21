@@ -1,6 +1,6 @@
 # Auctionator
 
-Auctionator is a popular auction house addon and Marginator's one hard dependency. It scans the auction house and stores prices. Read this before changing `Data/Prices.lua`, `Data/Market.lua`, `Data/Cart.lua`, `Data/DataAge.lua` or `Data/API.lua`.
+Auctionator is a popular auction house addon and Marginator's one hard dependency. It scans the auction house and stores prices. Read this before changing `Integrations/Auctionator/`, `Data/Prices.lua`, `Data/Market/`, `Data/Cart.lua`, `Data/DataAge.lua` or `Data/API.lua`.
 
 Source paths below are relative to `<WoW>/_forever_/Interface/AddOns/Auctionator/`.
 
@@ -20,7 +20,7 @@ Its public API lives in `Auctionator.API.v1`. Every call takes a caller ID strin
 
 ## Outside the public API
 
-- Price history: `Auctionator.Database:GetPriceHistory(dbKey)`, always inside `pcall`. For a plain item, `dbKey` is `tostring(itemID)` (`Data/Market.lua:32`).
+- Price history: `Auctionator.Database:GetPriceHistory(dbKey)`, always inside `pcall`. For a plain item, `dbKey` is `tostring(itemID)` (`Integrations/Auctionator/Forever/PriceHistory.lua`).
 - Scan times: `Auctionator.SavedState.TimeOfLastReplicateScan` and `TimeOfLastBrowseScan`, unix seconds. `TimeOfLastGetAllScan` is read by `Data/DataAge.lua` but is absent on this client.
 
 ## Saved variables

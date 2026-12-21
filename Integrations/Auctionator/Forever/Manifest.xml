@@ -1,0 +1,6 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Script file="API.lua"/>
+  <Script file="Constants.lua"/>
+  <Script file="ScanTime.lua"/>
+  <Script file="PriceHistory.lua"/>
+</Ui>

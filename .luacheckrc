@@ -11,8 +11,8 @@ read_globals = {
   "C_TradeSkillUI", "C_Timer", "C_Item", "Enum", "CreateFrame",
   "CreateScrollBoxListLinearView", "CreateDataProvider", "ScrollUtil",
   "ScrollBoxListMixin", "ScrollBoxConstants", "ProfessionsFrame",
-  "GetMoneyString", "GameTooltip", "Auctionator", "TSM_API", "print",
-  "GetSpellBaseCooldown", "hooksecurefunc", "TSM_APPHELPER_LOAD_DATA", "time", "GetItemCount",
+  "GetMoneyString", "GameTooltip", "print",
+  "GetSpellBaseCooldown", "hooksecurefunc", "time", "GetItemCount",
   "Constants", "NUM_BAG_SLOTS", "C_Container", "BankFrame", "UIParent",
   "UnitName", "GetRealmName", "StaticPopup_Show",
   "IsShiftKeyDown", "YES", "NO", "C_Spell", "UnitCastingInfo", "GetTime",
@@ -21,3 +21,7 @@ read_globals = {
   "SecondsToTime",
 }
 files["spec"] = { std = "+busted" }
+-- Each upstream is read only inside its own adapter folder
+-- (spec/lint_fence_spec.lua checks this stays true).
+files["Integrations/Auctionator/**/*.lua"] = { read_globals = { "Auctionator" } }
+files["Integrations/TSM/**/*.lua"] = { read_globals = { "TSM_API", "TSM_APPHELPER_LOAD_DATA" } }

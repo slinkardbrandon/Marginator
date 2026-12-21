@@ -362,7 +362,7 @@ end
 
 function View:ShowNoQueue()
   local frame = self.frame
-  frame.Summary:SetText("No batch.")
+  self:SetSummary({ "No batch." })
   frame.EmptyLabel:Show()
   frame.Auction:SetText("")
   frame.Vendor:SetText("")
@@ -375,26 +375,38 @@ function View:ShowNoQueue()
   end
 end
 
--- Batch profit at today's prices, or "?" when an item has no price.
-local function liveProfitText(queue)
-  local live = ns.Queue.LiveProfit(queue, ns.Market.Sale, ns.Prices.AfterCut())
-  if live == nil then
-    return "?"
+-- Live profit reprices the output at today's listing; planned is frozen at
+-- batch start. Planned only shows when the two read differently.
+local function profitText(queue, planned)
+  local live = Style.SignedMoney(ns.Queue.LiveProfit(queue, ns.Market.Sale, ns.Prices.AfterCut()))
+  local was = Style.SignedMoney(planned)
+  if live == was then
+    return "Profit " .. live
   end
-  return Style.SignedMoney(live)
+  return "Profit " .. live .. " (was " .. was .. ")"
+end
+
+-- One line per entry, sized so the countdown and list below follow it.
+function View:SetSummary(lines)
+  local frame = self.frame
+  frame.Summary:SetText(table.concat(lines, "\n"))
+  frame.Summary:SetHeight(#lines * (self.fontSize + 2) + 4)
 end
 
 function View:ShowQueue(queue)
   local frame = self.frame
   local totals = ns.Queue.Totals(queue)
-  local summary = totals.readyItems .. " of " .. totals.totalItems .. " ready, "
-    .. totals.made .. " of " .. totals.target .. " crafts. Spend " .. GetMoneyString(totals.spend)
-    .. ", profit " .. liveProfitText(queue) .. " (" .. GetMoneyString(totals.profit) .. ")"
+  local lines = {
+    totals.readyItems .. " of " .. totals.totalItems .. " ready, "
+      .. totals.made .. " of " .. totals.target .. " crafts",
+  }
   if totals.readyItems < totals.totalItems then
     local total = CraftTime.TotalTime(queue, self.currentByItem, ns.Recipes.CastTime)
-    summary = summary .. ", ~" .. CraftTime.Format(total) .. " of crafting"
+    lines[#lines + 1] = "~" .. CraftTime.Format(total) .. " of crafting"
   end
-  frame.Summary:SetText(summary)
+  lines[#lines + 1] = "Spend " .. GetMoneyString(totals.spend)
+  lines[#lines + 1] = profitText(queue, totals.profit)
+  self:SetSummary(lines)
   frame.EmptyLabel:Hide()
 
   local toBuy, vendor, bank = 0, {}, {}

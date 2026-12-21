@@ -237,6 +237,11 @@ local handlers = {}
 
 function handlers.ADDON_LOADED(name)
   if name == ADDON then
+    -- The .toc loads adapters by game type. If none matched this client,
+    -- say so once. The fallbacks in Integrations/Init.lua then show prices as unknown.
+    if not rawget(ns.Integrations.Auctionator, "AuctionPrice") then
+      chat("no integration loaded for this game client.")
+    end
     initSavedVariables()
     migrateLayout()
     ns.CraftLog.Prune(ns.GetCraftLog(), time())

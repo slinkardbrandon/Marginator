@@ -1,0 +1,9 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Script file="Init.lua"/>
+  <Script file="History.lua"/>
+  <Script file="Recent.lua"/>
+  <Script file="Usual.lua"/>
+  <Script file="Sale.lua"/>
+  <Script file="ForPicks.lua"/>
+  <Script file="Get.lua"/>
+</Ui>

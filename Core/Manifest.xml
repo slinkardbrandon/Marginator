@@ -1,0 +1,16 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Script file="Price.lua"/>
+  <Script file="Profit.lua"/>
+  <Script file="Rank.lua"/>
+  <Script file="Cooldown.lua"/>
+  <Script file="Picks.lua"/>
+  <Script file="Freshness.lua"/>
+  <Script file="Shopping.lua"/>
+  <Script file="Queue.lua"/>
+  <Script file="CraftLog.lua"/>
+  <Script file="Overlay.lua"/>
+  <Script file="CraftTime.lua"/>
+  <Script file="Snapshot.lua"/>
+  <Script file="Learn.lua"/>
+  <Script file="Trend.lua"/>
+</Ui>

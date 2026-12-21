@@ -67,42 +67,22 @@ What does not come with the repo:
 - Some actions need a hardware event, meaning they must run inside a real click or key press. Crafting, using bank items and anything started from a timer are affected.
 - UI is built from frames in Lua. Frame templates such as `WowScrollBoxList` and `UIPanelButtonTemplate` come from Blizzard.
 
-## Auctionator
+## Other addons
 
-Auctionator is a popular auction house addon and Marginator's one hard dependency. It scans the auction house and stores prices.
+Each addon Marginator reads, or learns from, has its own reference in `docs/addons/`. Read the one you need before touching the code that uses it.
 
-- Its public API lives in `Auctionator.API.v1`. Every call takes a caller ID string first; Marginator passes `"Marginator"`.
-- `GetAuctionPriceByItemID(callerID, itemID)` returns copper or nil. It **throws** if `itemID` is not a number.
-- The price is the **lowest listing seen at the last scan**. It is one auction deep and moves with every undercut.
-- `GetVendorPriceByItemID` reads a cache that only holds items from vendors the player has actually opened. A vendor item never seen is unknown.
-- `RegisterForDBUpdate(callerID, callback)` fires after scans. There is no unregister.
-- `CreateShoppingList(callerID, name, searchStrings)` replaces a named shopping list, with quantities built by `ConvertToSearchString`. At the auction house it starts searching at once.
-- Scan times are in `Auctionator.SavedState` (`TimeOfLastReplicateScan`, `TimeOfLastBrowseScan`).
-- Price history has no public API. `Data/Market.lua` reads `Auctionator.Database:GetPriceHistory` inside `pcall`.
-- Auctionator has no data on what actually sells. Only TSM does.
+| Addon | Role | Read before changing | Reference |
+| --- | --- | --- | --- |
+| Auctionator | the one hard dependency: auction prices, vendor prices, price history, shopping lists | `Data/Prices.lua`, `Data/Market.lua`, `Data/Cart.lua` | `docs/addons/auctionator.md` |
+| TradeSkillMaster (TSM) | optional: realm market value, region sale rate, the player's own sales | `Data/SaleRate.lua`, `Data/Market.lua`, `Data/DataAge.lua` | `docs/addons/tsm.md` |
+| ForeverLedger | not used at runtime; its source proves which Blizzard patterns work on Forever | any `UI/` or `Data/` code that copies one of its patterns | `docs/addons/foreverledger.md` |
 
-## TradeSkillMaster (TSM)
+The short version:
 
-TSM is a large auction and crafting addon. Marginator treats it as optional: with it, the panel knows how well things sell.
-
-- TSM's market data comes from a **desktop app** that downloads it and writes it into the `TradeSkillMaster_AppHelper` addon folder. The game reads that only at login or `/reload`.
-- Realm prices refresh roughly hourly; region statistics refresh about once a day.
-- The public API is the global `TSM_API`. Marginator uses `TSM_API.GetCustomPriceValue(priceString, "i:<itemID>")`, always inside `pcall`.
-- TSM rounds those values to whole numbers. For a rate or a count, ask for `"<source> * 1000"` and divide by 1000. TSM's own code does the same.
-- Sources in use:
-
-| Source | Meaning | Scope |
-| --- | --- | --- |
-| `DBMarket` | smoothed market value | this realm |
-| `DBHistorical` | longer-term price | this realm |
-| `DBRegionSaleRate` | share of posted auctions that sell, 0..1 | region |
-| `DBRegionSoldPerDay` | items sold per day | region |
-| `AvgSell`, `SaleRate` | the player's own sales | this account |
-
-- Region figures cover every realm. On the owner's realm, prices run several times higher than the region average, so `DBRegionSaleAvg` is misleading and is not used. Price from realm sources.
-- `DBRegionSoldPerDay` is large for common items (thousands a day), so suggested quantities often hit the cap.
-- `TSM_API` has no recipe lookup and no way to ask how old the data is. `Data/DataAge.lua` reads the download time by hooking the loader.
-- TSM's source is the best reference for how to call Blizzard APIs on Forever. Look under `LibTSMWoW\Source\API`.
+- Auctionator's price is the lowest listing at the last scan. Its `GetAuctionPriceByItemID` throws on a non-number ID.
+- TSM's `TSM_API.GetCustomPriceValue` rounds to whole numbers. Ask for `"<source> * 1000"` for rates and counts.
+- Price from realm TSM sources. Region figures run well below the owner's realm.
+- Only TSM knows what actually sells, and only TSM records expired and cancelled auctions.
 
 ## Blizzard API notes learned the hard way
 

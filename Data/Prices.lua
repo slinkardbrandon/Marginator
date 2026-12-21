@@ -15,11 +15,23 @@ function Prices.GetAuctionPrice(itemID)
   return Auctionator.API.v1.GetAuctionPriceByItemID(CALLER_ID, itemID)
 end
 
+-- Auctionator's cache only knows vendors opened on this machine, so a vendor
+-- reagent never seen there falls back to the shipped table (Static/VendorPrices.lua).
 function Prices.GetVendorPrice(itemID)
   if type(itemID) ~= "number" then
     return nil
   end
-  return Auctionator.API.v1.GetVendorPriceByItemID(CALLER_ID, itemID)
+  local price = Auctionator.API.v1.GetVendorPriceByItemID(CALLER_ID, itemID)
+  if price == nil and ns.VENDOR_PRICES then
+    price = ns.VENDOR_PRICES[itemID]
+  end
+  return price
+end
+
+-- True for a reagent some vendor always stocks, per the shipped table. Limited
+-- stock is left out on purpose, whatever Auctionator's cache has seen.
+function Prices.IsAlwaysStocked(itemID)
+  return ns.VENDOR_PRICES ~= nil and ns.VENDOR_PRICES[itemID] ~= nil
 end
 
 -- `callback` takes no arguments. Auctionator offers no way to unregister.

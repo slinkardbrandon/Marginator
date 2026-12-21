@@ -77,6 +77,14 @@ describe("Profit", function()
       assert.are.equal("auction", source)
     end)
 
+    it("does not fall back to the recent median for a vendor reagent", function()
+      local ctx = helper.ctx({ vendor = { [2] = 10 } })
+      ctx.getRecentPrice = function() return 3 end
+      local cost, source = Profit.UnitCost(2, ctx, {}, 1)
+      assert.are.equal(10, cost)
+      assert.are.equal("vendor", source)
+    end)
+
     it("uses the auction price when the reagent has no vendor price", function()
       local cost, source = Profit.UnitCost(2, helper.ctx({ auction = { [2] = 50 } }), {}, 1)
       assert.are.equal(50, cost)

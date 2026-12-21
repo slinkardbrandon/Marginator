@@ -11,7 +11,9 @@
 Static\RecipeMap.lua
 Static\Cooldowns.lua
 Static\CooldownOverrides.lua
+Static\VendorPrices.lua
 Core\Price.lua
+Core\Sourcing.lua
 Core\Profit.lua
 Core\Rank.lua
 Core\Cooldown.lua

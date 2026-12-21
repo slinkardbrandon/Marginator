@@ -36,9 +36,9 @@ local function freeze(reagents, ctx, visited, depth, byOutput)
       path[reagent.itemID] = true
       plan.source = "craft"
       plan.recipe = { id = sub.id, yield = sub.yield, reagents = freeze(sub.reagents, ctx, path, depth + 1, byOutput) }
-    elseif ctx.getVendorPrice(reagent.itemID) ~= nil then
-      -- Anything a vendor sells is a vendor errand, even when one auction
-      -- undercuts the vendor: the vendor never runs out.
+    elseif source == "vendor" then
+      -- Core/Sourcing chose the vendor; an auction under its limit would have
+      -- made this an auction errand instead.
       plan.source = "vendor"
     else
       plan.source = "auction"

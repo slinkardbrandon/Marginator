@@ -6,6 +6,9 @@ local DEFAULTS = {
   slowSaleRate = 0.4,
   -- A listing up to this share above its usual price sells at the listing.
   spikeLimit = 0.5,
+  -- Share above the vendor price worth paying at the auction house to skip
+  -- the vendor run. 0 buys at auction only when it undercuts the vendor.
+  vendorPremium = 0,
   sortDescending = true,
   -- The player last left the overlay open. Only used to restore it.
   overlayShown = false,
@@ -21,7 +24,8 @@ local REFRESH_DELAY = 0.2
 -- The profession window may show or hide a moment after its event.
 local QUEUE_REFRESH_DELAY = 0.1
 local USAGE = "Marginator: usage: /marginator, /marginator queue, /marginator thin <0-100>, "
-  .. "/marginator slow <0-100>, /marginator spike <0-1000>, /marginator font <8-24>, "
+  .. "/marginator slow <0-100>, /marginator spike <0-1000>, /marginator skiprun <0-100>, "
+  .. "/marginator font <8-24>, "
   .. "/marginator log, /marginator panel, /marginator debug, or /marginator diag"
 
 local uiReady = false
@@ -104,6 +108,7 @@ function ns.Refresh()
   local ctx = {
     getAuctionPrice = ns.Prices.GetAuctionPrice,
     getVendorPrice = ns.Prices.GetVendorPrice,
+    isAlwaysStocked = ns.Prices.IsAlwaysStocked,
     getSaleRate = ns.SaleRate.Get,
     recipesByOutput = recipesByOutput,
     recipesByOutputFor = recipesByOutputFor,
@@ -111,6 +116,7 @@ function ns.Refresh()
     thinMargin = MarginatorDB.thinMargin,
     slowSaleRate = MarginatorDB.slowSaleRate,
     spikeLimit = MarginatorDB.spikeLimit,
+    vendorPremium = MarginatorDB.vendorPremium,
     maxDepth = MAX_DEPTH,
     getMarket = ns.Market.GetForPicks,
     getUsualPrice = ns.Market.Usual,
@@ -444,6 +450,14 @@ SlashCmdList["MARGINATOR"] = function(input)
       chat("listings above their usual price now sell at the usual price")
     else
       chat("listings up to " .. number .. "% above their usual price now sell at the listing")
+    end
+  elseif command == "skiprun" and number and number >= 0 and number <= 100 then
+    MarginatorDB.vendorPremium = number / 100
+    ns.RequestRefresh()
+    if number == 0 then
+      chat("vendor reagents are bought at the auction house only when it undercuts the vendor")
+    else
+      chat("vendor reagents are bought at the auction house when within " .. number .. "% of the vendor price")
     end
   elseif command == "font" and number and number >= MIN_FONT_SIZE and number <= MAX_FONT_SIZE then
     MarginatorDB.fontSize = number

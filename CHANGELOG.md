@@ -6,6 +6,8 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Added
 
+- Vendor reagents such as vials, thread, flux and dyes are known as vendor-sold before you have opened that vendor, so they no longer land on the auction shopping list or get costed at auction prices.
+- A vendor-sold reagent listed below its vendor price goes on the auction shopping list instead of the vendor errand, and profit costs it at that listing. `/marginator skiprun <0-100>` pays up to that much over the vendor price at auction to skip the vendor run.
 - The build queue tracker resizes from its bottom-right corner and remembers its size.
 - The craft log resizes from its bottom-right corner and remembers its size.
 - Recipe panel beside the profession window: the selected recipe's cost, AH cut, profit and break-even per item at today's prices. `/marginator panel` turns it on or off.

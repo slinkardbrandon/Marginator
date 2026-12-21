@@ -17,6 +17,7 @@ local _, ns = ...
 --                     (optional; the price a listing is judged against),
 --   getRecentPrice  = function(itemID) -> copper|nil (optional; the recent
 --                     scan median, used when nothing is listed),
+--   vendorPremium   = number|nil (see Core/Sourcing.lua),
 -- }
 local Profit = {}
 ns.Profit = Profit
@@ -24,23 +25,10 @@ ns.Profit = Profit
 -- Guards rounding against float error: 4.6 * 5 is 23.000000000000004.
 local EPSILON = 1e-9
 
+-- Vendor or auction house: Core/Sourcing decides, the same call the queue
+-- freezes its errands with.
 local function buyCost(itemID, ctx)
-  local vendor = ctx.getVendorPrice(itemID)
-  local auction = ctx.getAuctionPrice(itemID)
-  if auction == nil and ctx.getRecentPrice then
-    auction = ctx.getRecentPrice(itemID)
-  end
-  if vendor and auction then
-    if auction < vendor then
-      return auction, "auction"
-    end
-    return vendor, "vendor"
-  elseif vendor then
-    return vendor, "vendor"
-  elseif auction then
-    return auction, "auction"
-  end
-  return nil, nil
+  return ns.Sourcing.Buy(itemID, ctx)
 end
 
 -- The make-vs-buy index for one recipe: its own profession's when ctx has

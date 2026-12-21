@@ -174,12 +174,12 @@ Every craft from the last 7 days, per character, with its break-even when you ma
 - The usual price is your realm's TSM market value. Without TSM, it is the median daily low over Auctionator's last 5 scan days. With neither, the listing is used as is.
 - A listing under half of the usual price is flagged as likely bait. Profit still uses the listing, since a patch can drop a whole market for real. The tooltip shows the usual price next to it.
 - With nothing listed, an item is priced at the median daily low of your last 5 days of scans, and the tooltip says so. Reagents work the same way.
-- Cost is the sum of each reagent at its cheapest known source: vendor, auction or crafting it yourself.
+- Cost is the sum of each reagent at its cheapest known source: vendor, auction or crafting it yourself. A reagent a vendor sells is bought at auction only when the listing undercuts the vendor, or is within the `/marginator skiprun <0-100>` premium you will pay to skip the vendor run (default 0). The build queue fixes that choice at batch start.
 - A recipe with a missing price is listed as unknown, never as zero.
 
 ## Limitations
 
-- Vendor prices come from Auctionator's cache, which only knows vendors you have visited.
+- Vendor prices come from Auctionator's cache, which only knows vendors you have visited. Common profession reagents (vials, thread, flux, dyes, spices) fall back to a built-in price list from the Forever client. Only items a vendor always stocks count as vendor-sold; limited-stock vendor items are treated as auction only.
 - Chains only cover recipes of the same profession as the recipe being priced.
 - The book page only knows professions you have opened at least once on that character.
 - Recipe kinds and vendor costs come from Classic data and may differ on Forever.

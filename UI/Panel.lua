@@ -130,7 +130,9 @@ end
 local ALL_COLUMNS = {
   {
     key = "cost", label = "Cost", width = 80,
-    tip = "What the reagents for one craft cost, each at its cheapest source: vendor, auction or crafting it.",
+    tip = "What the reagents for one craft cost, each where you would buy it: vendor, auction or crafting it. "
+      .. "A vendor reagent is bought at auction only when it undercuts the vendor, "
+      .. "or is within /marginator skiprun of it.",
     format = function(result)
       if result.cost == nil then
         return "?"

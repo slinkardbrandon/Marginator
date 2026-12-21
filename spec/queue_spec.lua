@@ -128,7 +128,7 @@ describe("Queue", function()
       local top = helper.recipe(100, { { 2, 1 }, { 3, 1 }, { 4, 1 }, { 5, 1 } })
       local sub = helper.recipe(4, { { 3, 2 } }, 2)
       local ctx = helper.ctx({
-        -- Item 5 is cheaper at auction, but a vendor sells it, so it is a vendor errand.
+        -- Item 5 is cheaper at auction than at its vendor, so it is an auction errand.
         auction = { [2] = 10, [3] = 10, [4] = 1000, [5] = 1 },
         vendor = { [3] = 5, [5] = 4 },
         recipes = { top, sub },
@@ -143,7 +143,21 @@ describe("Queue", function()
         source = "craft",
         recipe = { id = 4, yield = 2, reagents = { { itemID = 3, quantity = 2, source = "vendor" } } },
       }, reagents[3])
-      assert.are.same({ itemID = 5, quantity = 1, source = "vendor" }, reagents[4])
+      assert.are.same({ itemID = 5, quantity = 1, source = "auction" }, reagents[4])
+    end)
+
+    it("freezes a vendor reagent as an auction errand within the vendor premium", function()
+      local top = helper.recipe(100, { { 5, 1 } })
+      local ctx = helper.ctx({ auction = { [5] = 11 }, vendor = { [5] = 10 }, vendorPremium = 0.2 })
+      local reagents = Queue.FromPicks({ pickFor(top, 1) }, ctx, 0).items[1].reagents
+      assert.are.same({ itemID = 5, quantity = 1, source = "auction" }, reagents[1])
+    end)
+
+    it("freezes a vendor reagent as a vendor errand past the vendor premium", function()
+      local top = helper.recipe(100, { { 5, 1 } })
+      local ctx = helper.ctx({ auction = { [5] = 13 }, vendor = { [5] = 10 }, vendorPremium = 0.2 })
+      local reagents = Queue.FromPicks({ pickFor(top, 1) }, ctx, 0).items[1].reagents
+      assert.are.same({ itemID = 5, quantity = 1, source = "vendor" }, reagents[1])
     end)
 
     it("keeps a craft-sourced reagent as craft after the context's prices change", function()

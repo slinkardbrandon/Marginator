@@ -3,7 +3,8 @@
 local helper = {}
 
 local CORE_FILES = {
-  "Core/Price.lua", "Core/Profit.lua", "Core/Rank.lua", "Core/Cooldown.lua", "Core/Picks.lua", "Core/Freshness.lua",
+  "Core/Price.lua", "Core/Sourcing.lua", "Core/Profit.lua", "Core/Rank.lua", "Core/Cooldown.lua", "Core/Picks.lua",
+  "Core/Freshness.lua",
   "Core/Shopping.lua",
   "Core/Queue.lua", "Core/CraftLog.lua", "Core/Overlay.lua", "Core/CraftTime.lua", "Core/Snapshot.lua",
   "Core/Learn.lua", "Core/Trend.lua",
@@ -56,6 +57,7 @@ function helper.ctx(overrides)
     overrides = overrides.overrides,
     money = overrides.money,
     spikeLimit = overrides.spikeLimit,
+    vendorPremium = overrides.vendorPremium,
     cooldowns = overrides.cooldowns,
   }
 end

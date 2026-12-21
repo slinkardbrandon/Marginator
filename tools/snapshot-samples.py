@@ -215,10 +215,26 @@ def decode_auctionator_realm(realm):
     """A realm is either a plain table or {serialized=true, [1..n]=CBOR parts}."""
     if not isinstance(realm, dict) or not realm.get("serialized"):
         return realm
-    merged = {}
-    for key, part in realm.items():
-        if key != "serialized":
-            merged.update(cbor_decode(part.encode("latin-1")))
+    return _auctionator_parts(realm)
+
+
+def _auctionator_parts(raw):
+    # Mirrors DeserializeParts in Auctionator's Source/Variables/Main.lua,
+    # including its fallbacks for parts that were stored already decoded or
+    # serialized twice.
+    merged, index = {}, 1
+    while index in raw:
+        part = raw[index]
+        if isinstance(part, dict) and (part.get("serialized") or isinstance(raw.get(1), str)):
+            data = _auctionator_parts(part)
+        elif isinstance(part, dict):
+            data = part
+        else:
+            data = cbor_decode(part.encode("latin-1"))
+            if isinstance(data, dict) and data.get("serialized"):
+                data = _auctionator_parts(data)
+        merged.update(data)
+        index += 1
     return merged
 
 
@@ -267,7 +283,7 @@ def lua_string(s):
         elif ch == "\n":
             out.append("\\n")
         elif code < 32 or code == 127:
-            out.append("\\%d" % code)
+            out.append("\\%03d" % code)
         else:
             out.append(ch)
     return '"' + "".join(out) + '"'
@@ -283,6 +299,10 @@ def lua_value(v, indent=0):
     if isinstance(v, bool):
         return "true" if v else "false"
     if isinstance(v, float):
+        if v != v:
+            return "(0/0)"
+        if v in (float("inf"), float("-inf")):
+            return "math.huge" if v > 0 else "-math.huge"
         return repr(v) if v != int(v) else str(int(v))
     if isinstance(v, int):
         return str(v)
@@ -369,14 +389,19 @@ class Trimmer:
     def trim(self, v):
         if not isinstance(v, dict):
             return v
-        if is_list(v) and len(v) > self.keep:
-            picked = [x for x in v.values() if mentions(x, self.ids, self.names)][:self.keep]
-            for x in v.values():
-                if len(picked) >= self.keep:
+        # Only lists of records (logs, sessions) are cut. Lists of plain values
+        # are tuples such as {itemID, qty} or a recipe's reagents: keep them whole.
+        records = is_list(v) and all(isinstance(x, dict) for x in v.values())
+        if records and len(v) > self.keep:
+            entries = [v[i] for i in sorted(v)]
+            chosen = {i for i, x in enumerate(entries) if mentions(x, self.ids, self.names)}
+            chosen = set(sorted(chosen)[:self.keep])
+            for i in range(len(entries)):
+                if len(chosen) >= self.keep:
                     break
-                if not any(x is p for p in picked):
-                    picked.append(x)
-            return {i + 1: self.trim(x) for i, x in enumerate(picked)}
+                chosen.add(i)
+            # Original order is kept, so time-ordered logs stay in order.
+            return {n + 1: self.trim(entries[i]) for n, i in enumerate(sorted(chosen))}
         keyed_by_item = all(item_id(k) is not None for k in v)
         if (keyed_by_item and len(v) > self.BIG) or len(v) > self.BIG_NAMED:
             keys = [k for k in v if item_id(k) in self.ids or (isinstance(k, str) and k.lower() in self.names)]
@@ -388,15 +413,25 @@ class Trimmer:
 
 # ---------------------------------------------------------------- anonymizing
 
+# Fields known to hold another player's name, and fields holding free text.
+OTHER_PLAYER_KEYS = ("who", "b", "buyer", "seller", "sender", "owner", "otherPlayer")
+FREE_TEXT_KEYS = ("msg", "note", "body", "text", "subject")
+
+
 class Anonymizer:
-    GUID = re.compile(r"Player-\d+-[0-9A-F]{8}")
+    GUID = re.compile(r"Player-\d+-[0-9A-Fa-f]{8}")
+    BNET = re.compile(r"[^\s#]+#\d{4,5}\b")
 
     def __init__(self, own_names):
-        # Longest first so "Mrs Poppy" is replaced before "Poppy".
         self.own = {}
         for i, name in enumerate(sorted(set(own_names))):
             self.own[name] = "Alt%d" % (i + 1)
-        self.order = sorted(self.own, key=len, reverse=True)
+        # Longest first, so a full name is replaced before a shorter one inside it.
+        patterns = []
+        for name in sorted(self.own, key=len, reverse=True):
+            for form in sorted({name, name.replace(" ", "-"), name.replace(" ", "")}, key=len, reverse=True):
+                patterns.append((re.compile(r"(?<![A-Za-z])%s(?![a-z])" % re.escape(form)), self.own[name]))
+        self.patterns = patterns
         self.others = {}
 
     def other(self, name):
@@ -410,13 +445,12 @@ class Anonymizer:
 
     def text(self, s):
         s = self.GUID.sub("Player-0000-00000000", s)
-        for name in self.order:
-            alias = self.own[name]
-            for form in {name, name.replace(" ", "-"), name.replace(" ", "")}:
-                s = s.replace(form, alias)
+        s = self.BNET.sub("Player#0000", s)
+        for pattern, alias in self.patterns:
+            s = pattern.sub(alias, s)
         return s
 
-    def walk(self, v, other_keys=(), drop_keys=()):
+    def walk(self, v, other_keys=OTHER_PLAYER_KEYS, drop_keys=FREE_TEXT_KEYS):
         if isinstance(v, str):
             return self.text(v)
         if not isinstance(v, dict):
@@ -449,9 +483,14 @@ class Anonymizer:
 
     def assert_clean(self, path):
         with open(path, encoding="latin-1") as f:
-            body = f.read().lower()
-        leaked = [n for n in list(self.own) + list(self.others)
-                  if len(n) > 3 and n.lower() in body]
+            body = f.read()
+        # Full names, plus each part of the owner's character names on its own,
+        # matched as whole words so "Ash" does not trip on "Ashen".
+        words = set(self.own) | set(self.others)
+        for name in self.own:
+            words.update(p for p in re.split(r"[ -]", name) if len(p) > 2)
+        leaked = [w for w in words
+                  if re.search(r"(?<![A-Za-z])%s(?![A-Za-z])" % re.escape(w), body, re.I)]
         if leaked:
             raise SystemExit("refusing to keep %s: it still contains %s" % (path, ", ".join(sorted(leaked))))
 
@@ -595,7 +634,8 @@ def main():
                                                 main_realm: sample_prices}),
         ("AUCTIONATOR_VENDOR_PRICE_CACHE", {k: v for k, v in (auctionator.get("AUCTIONATOR_VENDOR_PRICE_CACHE") or {}).items()
                                             if item_id(k) in item_ids}),
-        ("AUCTIONATOR_POSTING_HISTORY", trim.trim(auctionator.get("AUCTIONATOR_POSTING_HISTORY") or {})),
+        ("AUCTIONATOR_POSTING_HISTORY", {k: v for k, v in (auctionator.get("AUCTIONATOR_POSTING_HISTORY") or {}).items()
+                                         if item_id(k) in item_ids}),
         ("AUCTIONATOR_SHOPPING_LISTS", trim.trim(auctionator.get("AUCTIONATOR_SHOPPING_LISTS") or {})),
         ("AUCTIONATOR_CONFIG", trim.trim(auctionator.get("AUCTIONATOR_CONFIG") or {})),
     ]
@@ -606,7 +646,7 @@ def main():
     anon.assert_clean(path)
 
     # ---- ForeverLedger
-    ledger_out = anon.walk(trim.trim(ledger), other_keys=("who", "b"), drop_keys=("msg",))
+    ledger_out = anon.walk(trim.trim(ledger))
     path = os.path.join(out_dir, "foreverledger.lua")
     write_lua(path, "ForeverLedger saved variables (SavedVariables/ForeverLedger.lua).\n" + common,
               [("ForeverLedgerDB", ledger_out)])

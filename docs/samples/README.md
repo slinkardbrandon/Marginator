@@ -16,14 +16,14 @@ Python 3.8+, no packages. It finds the `_forever_` folder and the account with t
 
 Every file is trimmed to one item set: about 10 learned recipes (the priciest craft in each profession), their crafted items and their reagents. Each file's header lists the recipes. So one recipe can be priced end to end across all four files.
 
-Names are swapped out: the owner's characters are `Alt1`, `Alt2` and so on, other players are `Player1`, `Player2`, chat messages are removed and player GUIDs are zeroed.
+Names are swapped out: the owner's characters are `Alt1`, `Alt2` and so on, other players are `Player1`, `Player2`, chat messages are removed and player GUIDs are zeroed. The script only knows the name fields listed in `OTHER_PLAYER_KEYS`; when a source adds a new one, add it there.
 
 | File | Source on disk | Marginator reads it through |
 | --- | --- | --- |
 | `auctionator.lua` | `WTF/Account/<account>/SavedVariables/Auctionator.lua` | `Auctionator.API.v1`, `Auctionator.Database` (`Data/Market.lua`) |
 | `tsm-appdata.lua` | `Interface/AddOns/TradeSkillMaster_AppHelper/AppData.lua` | `TSM_API.GetCustomPriceValue` (`DBMarket`, `DBRegionSaleRate`, ...) |
 | `tsm-savedvars.lua` | `SavedVariables/TradeSkillMaster.lua` | `AvgSell`, `SaleRate` (the player's own sales) |
-| `foreverledger.lua` | `SavedVariables/ForeverLedger.lua` | nothing yet; another addon's data, kept as a reference |
+| `foreverledger.lua` | `SavedVariables/ForeverLedger.lua` | nothing; another addon's data. It's the only sample with recipes, reagents and items per craft, which Marginator gets live from `C_TradeSkillUI` |
 
 ## Decoding notes
 
@@ -34,11 +34,22 @@ Names are swapped out: the owner's characters are `Alt1`, `Alt2` and so on, othe
 - `a`: how many were up per day.
 - Day keys are strings counting days since 2020-01-01 (`Auctionator.Constants.SCAN_DAY_0`).
 
-**TSM AppData.** Each block on disk is one call: `LoadData(kind, realm, [[return {downloadTime=..., fields={...}, data={{item, v1, v2}, ...}}]])`. `TSM_APPDATA_BLOCKS` keeps the values as stored, base 32 (`"QS"`). `TSM_APPDATA_DECODED` has them as integers, decoded the way `LibTSMService/Source/AuctionDB/AuctionDB.lua` does it. Money fields are copper. `regionSalePercent` and `regionSoldPerDay` are stored times 1000: `833` means a 0.833 sale rate.
+**TSM AppData.** Each block on disk is one call: `LoadData(kind, realm, [[return {downloadTime=..., fields={...}, data={{item, v1, v2}, ...}}]])`. `TSM_APPDATA_BLOCKS` keeps the values as stored, base 32 (`"QS"`). `TSM_APPDATA_DECODED` has them as integers, decoded the way `LibTSMService/Source/AuctionDB/AuctionDB.lua` does it. Money fields are copper. `regionSalePercent` and `regionSoldPerDay` are stored times 1000: `833` means a 0.833 sale rate. TSM divides by 1000 before `TSM_API` returns them.
+
+Which field each TSM price source reads (from `LibTSMApp/Source/Config/AuctionDBConfig.lua`):
+
+| Source | Field | Block |
+| --- | --- | --- |
+| `DBMarket` | `marketValue` | `AUCTIONDB_NON_COMMODITY_SCAN_STAT` |
+| `DBMinBuyout`, `DBRecent`, `DBNumAuctions` | `minBuyout`, `marketValueRecent`, `numAuctions` | `AUCTIONDB_NON_COMMODITY_DATA` |
+| `DBHistorical` | `historical` | `AUCTIONDB_NON_COMMODITY_HISTORICAL` |
+| `DBRegionMarketAvg` | `regionMarketValue` | `AUCTIONDB_REGION_STAT` |
+| `DBRegionHistorical` | `regionHistorical` | `AUCTIONDB_REGION_HISTORICAL` |
+| `DBRegionSaleAvg`, `DBRegionSaleRate`, `DBRegionSoldPerDay` | `regionSale`, `regionSalePercent`, `regionSoldPerDay` | `AUCTIONDB_REGION_SALE` |
 
 **TSM saved variables.** Keys look like `scope@name@section@field`: `g` global, `r` realm, `f` faction, `s`/`c` character, `p` profile. Only the accounting CSVs are kept (`TSM_ACCOUNTING_CSV`, filtered to the item set), plus `TSM_DB_KEYS` listing every key and its type. `TSMItemInfoDB`, an encoded item cache, is left out.
 
-**ForeverLedger.** Table shape is kept, but long lists are cut to 5 entries and item-keyed tables to the item set. Some formats, as observed:
+**ForeverLedger.** Table shape is kept, but long lists of records are cut to 5 entries, in their original order, and item-keyed tables to the item set. Some formats, as observed:
 
 - `history`: `"day:low:high|..."`, with days since 1970-01-01.
 - `historyHourly`: the same, but hours since 1970-01-01, with a quantity on the end.

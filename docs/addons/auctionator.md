@@ -44,4 +44,13 @@ File: `WTF/Account/<account>/SavedVariables/Auctionator.lua`.
 
 ## Sample
 
-Real data, trimmed and anonymized: `docs/samples/auctionator.lua`. `docs/samples/README.md` explains the encodings.
+Real data, trimmed and anonymized: `auctionator.sample.lua`, next to this file. It holds `WTF/Account/<account>/SavedVariables/Auctionator.lua`, cut to the sample item set listed in its header. The price database keeps only the realm with the most data, so there's no example of the bare CBOR string form below. `AUCTIONATOR_RECENT_SEARCHES` and `AUCTIONATOR_SELLING_GROUPS` are left out.
+
+`AUCTIONATOR_PRICE_DATABASE` is CBOR on disk: the current realm is `{serialized = true, [1..n] = <binary part>}`, and other realms can be a bare CBOR string. Each part is its own CBOR map, decoded separately and merged, the way Auctionator does it (`Source/Variables/Main.lua:205-223`). The sample stores it decoded as `AUCTIONATOR_PRICE_DATABASE_DECODED`. Per item key (`"2842"` for a plain item, `"gr:<id>:<suffix>"` for gear with a random suffix):
+
+- `m`: lowest buyout at the last scan, in copper. This is what `GetAuctionPriceByItemID` returns.
+- `h` / `l`: per day, the highest and lowest of each scan's cheapest price.
+- `a`: how many were up per day.
+- Day keys are strings counting days since 2020-01-01 (`Auctionator.Constants.SCAN_DAY_0`), at local midnight, not UTC.
+- `l` is only stored when it differs from `h` for that day.
+- `AUCTIONATOR_VENDOR_PRICE_CACHE` can hold fractional copper (`4.6`).

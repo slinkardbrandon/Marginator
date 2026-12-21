@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Write trimmed, anonymized samples of Auctionator, TSM and ForeverLedger data.
 
-The samples land in docs/samples/ so an agent without the game (for example a
-cloud session) can see the real shape of the data Marginator reads.
+The samples land in docs/addons/<source>.sample.lua, next to the doc that
+explains them, so an agent without the game (for example a cloud session) can
+see the real shape of the data Marginator reads.
 
 Usage:
   python3 tools/snapshot-samples.py [--wow DIR] [--account NAME] [--out DIR]
@@ -10,17 +11,21 @@ Usage:
 
 --wow      the _forever_ folder (default: the usual Windows, WSL or macOS path)
 --account  the WTF/Account folder to read (default: the one with the most data)
---out      where to write (default: docs/samples next to this script's repo)
+--out      where to write (default: docs/addons next to this script's repo)
 --recipes  how many learned recipes seed the sample item set (default 10)
---keep     entries kept from a long list or a table not keyed by item (default 5)
+--keep     entries kept from a long list, a table not keyed by item, or a CSV
+           with no item column such as csvExpense (default 5)
 
 Runs on Python 3.8+ with no packages. The game does not need to be running, but
 saved variables are only written at logout or /reload, so do one first.
 
 Item set: the script picks learned recipes from ForeverLedger whose crafted
-item has both an Auctionator price and a TSM region sale row. Their crafted
-items and reagents form one item set, and every source is trimmed to it, so a
-sample recipe can be priced end to end from the files.
+item has both an Auctionator price and a TSM region sale row. With TSM saved
+variables present, the crafted item must also have at least one csvSales row
+and at least one csvExpired or csvCancelled row, so its sale rate can be
+worked out by hand from the sample. Their crafted items and reagents form one
+item set, and every source is trimmed to it, so a sample recipe can be priced
+end to end from the files. Item CSVs keep every row for the item set.
 
 Anonymizing: the owner's characters become Alt1, Alt2 and so on. Other
 players' names become Player1, Player2. Chat messages are dropped. Player GUIDs
@@ -437,8 +442,12 @@ class Anonymizer:
         self.patterns = patterns
         self.others = {}
 
+    # TSM writes these in otherPlayer for vendor rows (LibTSMService Ledger/Transactions.lua). They are
+    # not players, and a game word like "Merchant's Favor" would trip the leak check on them.
+    NOT_PLAYERS = {"Merchant"}
+
     def other(self, name):
-        if not name:
+        if not name or name in self.NOT_PLAYERS:
             return name
         if name in self.own:
             return self.own[name]
@@ -537,9 +546,42 @@ def pick_account(wow, wanted):
 
 # ---------------------------------------------------------------- sample set
 
-def pick_recipes(ledger, auction_prices, region_sale, count):
+def tsm_csvs(tsm):
+    """{field: [csv text, ...]} for every accounting CSV in TSM saved variables, e.g. "csvSales"."""
+    found = {}
+    for key, v in ((tsm or {}).get("TradeSkillMasterDB") or {}).items():
+        if "@internalData@csv" in key and isinstance(v, str):
+            found.setdefault(key.rsplit("@", 1)[-1], []).append(v)
+    return found
+
+
+def csv_items(texts):
+    """Item IDs in the first column of CSVs keyed by itemString."""
+    ids = set()
+    for text in texts:
+        lines = text.split("\n")
+        if not lines or lines[0].split(",")[0] != "itemString":
+            continue
+        for ln in lines[1:]:
+            i = item_id(ln.split(",")[0])
+            if i is not None:
+                ids.add(i)
+    return ids
+
+
+def sold_items(tsm):
+    """Items with real sale history: a sale plus an expiry or cancel. None without TSM."""
+    if tsm is None:
+        return None
+    csvs = tsm_csvs(tsm)
+    unsold = csv_items(csvs.get("csvExpired", [])) | csv_items(csvs.get("csvCancelled", []))
+    return csv_items(csvs.get("csvSales", [])) & unsold
+
+
+def pick_recipes(ledger, auction_prices, region_sale, count, sold=None):
     """Learned recipes whose crafted item is priced by both Auctionator and TSM.
 
+    With sold (a set of item IDs), the crafted item must also be in it.
     Takes the priciest crafted item in each profession in turn, so the sample
     looks like what the Craft today tab would rank, not starter recipes.
     """
@@ -551,7 +593,9 @@ def pick_recipes(ledger, auction_prices, region_sale, count):
                 continue
             for spell, r in recipes.items():
                 out = r.get("out") if isinstance(r, dict) else None
-                if out and str(out) in auction_prices and (region_sale is None or str(out) in region_sale) and r.get("r"):
+                if (out and str(out) in auction_prices and r.get("r")
+                        and (region_sale is None or str(out) in region_sale)
+                        and (sold is None or item_id(out) in sold)):
                     found.setdefault(prof, {})[spell] = r
     def price(item):
         entry = auction_prices.get(str(item))
@@ -582,9 +626,8 @@ def main():
     wow = args.wow or default_wow()
     account = pick_account(wow, args.account)
     sv = os.path.join(account, "SavedVariables")
-    out_dir = args.out or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "samples")
+    out_dir = args.out or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "addons")
     os.makedirs(out_dir, exist_ok=True)
-    stamp = time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(os.path.join(sv, "Auctionator.lua"))))
 
     def step(msg):
         print(msg, file=sys.stderr, flush=True)
@@ -607,7 +650,8 @@ def main():
     ledger = read_saved_variables(required(os.path.join(sv, "ForeverLedger.lua"), "ForeverLedger saved variables"
                                            " (it picks the sample recipes)")).get("ForeverLedgerDB", {})
     tsm_path = optional(os.path.join(sv, "TradeSkillMaster.lua"), "TSM saved variables")
-    step("reading TradeSkillMaster")
+    if tsm_path:
+        step("reading TradeSkillMaster")
     tsm = read_saved_variables(tsm_path) if tsm_path else None
     appdata_path = optional(os.path.join(wow, "Interface", "AddOns", "TradeSkillMaster_AppHelper", "AppData.lua"),
                             "TSM AppData")
@@ -622,7 +666,10 @@ def main():
     prices = realms[main_realm]
     region_sale = next((b["rows"] for b in appdata or [] if b["kind"] == "AUCTIONDB_REGION_SALE"), None)
 
-    recipes = pick_recipes(ledger, prices, region_sale, args.recipes)
+    sold = sold_items(tsm)
+    if sold is not None:
+        step("%d items have TSM sales plus an expiry or cancel" % len(sold))
+    recipes = pick_recipes(ledger, prices, region_sale, args.recipes, sold)
     ids, names = set(), set()
     for spell, (_, r) in recipes.items():
         ids.update([spell, r["out"]])
@@ -663,9 +710,12 @@ def main():
 
     recipe_lines = "\n".join(
         "  %d %s (%s) -> item %d" % (s, r.get("n", "?"), p, r["out"]) for s, (p, r) in sorted(recipes.items()))
-    common = ("Generated by tools/snapshot-samples.py from data saved %s. Do not edit by hand.\n"
-              "Trimmed to the sample recipes below and their reagents. Names are anonymized.\n"
-              "Sample recipes (spell ID, name, profession, crafted item):\n%s\n" % (stamp, recipe_lines))
+    def common(source):
+        # Each file is stamped with its own source's save date: TSM can lag the others.
+        stamp = time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(source)))
+        return ("Generated by tools/snapshot-samples.py from data saved %s. Do not edit by hand.\n"
+                "Trimmed to the sample recipes below and their reagents. Names are anonymized.\n"
+                "Sample recipes (spell ID, name, profession, crafted item):\n%s\n" % (stamp, recipe_lines))
 
     # ---- Auctionator
     sample_prices = {k: v for k, v in prices.items() if item_id(k) in item_ids}
@@ -680,13 +730,15 @@ def main():
         ("AUCTIONATOR_SHOPPING_LISTS", trim.trim(auctionator.get("AUCTIONATOR_SHOPPING_LISTS") or {})),
         ("AUCTIONATOR_CONFIG", trim.trim(auctionator.get("AUCTIONATOR_CONFIG") or {})),
     ]
-    outputs.append(("auctionator.lua", render_lua("Auctionator saved variables (WTF/Account/<account>/SavedVariables/Auctionator.lua).\n" + common +
+    outputs.append(("auctionator.sample.lua", render_lua("Auctionator saved variables (WTF/Account/<account>/SavedVariables/Auctionator.lua).\n"
+              "Encodings: docs/addons/auctionator.md.\n" + common(os.path.join(sv, "Auctionator.lua")) +
               "AUCTIONATOR_PRICE_DATABASE is CBOR on disk; it is decoded here and renamed *_DECODED.",
               [(k, anon.walk(v)) for k, v in auc_out])))
 
     # ---- ForeverLedger
     ledger_out = anon.walk(trim.trim(ledger))
-    outputs.append(("foreverledger.lua", render_lua("ForeverLedger saved variables (SavedVariables/ForeverLedger.lua).\n" + common,
+    outputs.append(("foreverledger.sample.lua", render_lua("ForeverLedger saved variables (SavedVariables/ForeverLedger.lua).\n"
+              "Encodings: docs/addons/foreverledger.md.\n" + common(os.path.join(sv, "ForeverLedger.lua")),
               [("ForeverLedgerDB", ledger_out)])))
 
     # ---- TSM AppData (the desktop app's market data), when installed
@@ -703,7 +755,8 @@ def main():
                                "fields": fields, "rawRows": {k: ",".join(v) for k, v in rows.items()}})
             decoded["%s|%s" % (b["kind"], b["realm"])] = {
                 k: {fields[i + 2]: tsm_base32(x) for i, x in enumerate(v)} for k, v in rows.items()}
-        outputs.append(("tsm-appdata.lua", render_lua("TSM desktop app market data (Interface/AddOns/TradeSkillMaster_AppHelper/AppData.lua).\n" + common +
+        outputs.append(("tsm-appdata.sample.lua", render_lua("TSM desktop app market data (Interface/AddOns/TradeSkillMaster_AppHelper/AppData.lua).\n"
+                  "Encodings: docs/addons/tsm.md.\n" + common(appdata_path) +
                   "On disk each block is one LoadData(kind, realm, [[return {downloadTime=..., fields={...}, data={{item,v,...},...}}]]) call.\n"
                   "rawRows keep the base-32 values as stored; TSM_APPDATA_DECODED has them as integers.",
                   [("TSM_APPDATA_BLOCKS", {i + 1: b for i, b in enumerate(raw_blocks)}),
@@ -717,11 +770,13 @@ def main():
             layout[anon.text(key)] = type(v).__name__ if not isinstance(v, dict) else "table(%d)" % len(v)
             if "@internalData@csv" in key and isinstance(v, str):
                 lines = v.split("\n")
-                keep = [lines[0]] + [ln for ln in lines[1:] if item_id(ln.split(",")[0]) in item_ids][:10]
-                if len(keep) == 1:
-                    keep += lines[1:4]
+                if lines[0].split(",")[0] == "itemString":
+                    keep = [lines[0]] + [ln for ln in lines[1:] if item_id(ln.split(",")[0]) in item_ids]
+                else:
+                    keep = lines[:args.keep + 1]  # no item column: a few rows show the shape
                 csvs[anon.text(key)] = anon.csv("\n".join(keep), ("otherPlayer",))
-        outputs.append(("tsm-savedvars.lua", render_lua("TSM saved variables (SavedVariables/TradeSkillMaster.lua), accounting only.\n" + common +
+        outputs.append(("tsm-savedvars.sample.lua", render_lua("TSM saved variables (SavedVariables/TradeSkillMaster.lua), accounting only.\n"
+                  "Encodings: docs/addons/tsm.md.\n" + common(tsm_path) +
                   "Keys are scope@name@section@field: g global, r realm, f faction, s/c character, p profile.\n"
                   "TSMItemInfoDB (an encoded item cache) is left out.",
                   [("TSM_ACCOUNTING_CSV", csvs), ("TSM_DB_KEYS", layout)])))

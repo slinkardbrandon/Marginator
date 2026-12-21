@@ -63,4 +63,23 @@ File: `WTF/Account/<account>/SavedVariables/TradeSkillMaster.lua`, keys `r@<real
 
 ## Sample
 
-Real data, trimmed and anonymized: `docs/samples/tsm-appdata.lua` and `docs/samples/tsm-savedvars.lua`. `docs/samples/README.md` explains the encodings.
+Real data, trimmed and anonymized, in two files next to this one because they come from two files on disk.
+
+`tsm-appdata.sample.lua` holds the desktop app's market data, `Interface/AddOns/TradeSkillMaster_AppHelper/AppData.lua`. Marginator reads it through `TSM_API.GetCustomPriceValue`. Each block on disk is one call: `LoadData(kind, realm, [[return {downloadTime=..., fields={...}, data={{item, v1, v2}, ...}}]])`. `TSM_APPDATA_BLOCKS` keeps the values as stored, base 32 (`"QS"`). `TSM_APPDATA_DECODED` has them as integers, decoded the way `LibTSMService/Source/AuctionDB/AuctionDB.lua` does it. Money fields are copper. `regionSalePercent` and `regionSoldPerDay` are stored times 1000: `833` means a 0.833 sale rate. TSM divides by 1000 before `TSM_API` returns them.
+
+Which field each price source reads (from `LibTSMApp/Source/Config/AuctionDBConfig.lua`):
+
+| Source | Field | Block |
+| --- | --- | --- |
+| `DBMarket` | `marketValue` | `AUCTIONDB_NON_COMMODITY_SCAN_STAT` |
+| `DBMinBuyout`, `DBRecent`, `DBNumAuctions` | `minBuyout`, `marketValueRecent`, `numAuctions` | `AUCTIONDB_NON_COMMODITY_DATA` |
+| `DBHistorical` | `historical` | `AUCTIONDB_NON_COMMODITY_HISTORICAL` |
+| `DBRegionMarketAvg` | `regionMarketValue` | `AUCTIONDB_REGION_STAT` |
+| `DBRegionHistorical` | `regionHistorical` | `AUCTIONDB_REGION_HISTORICAL` |
+| `DBRegionSaleAvg`, `DBRegionSaleRate`, `DBRegionSoldPerDay` | `regionSale`, `regionSalePercent`, `regionSoldPerDay` | `AUCTIONDB_REGION_SALE` |
+
+`tsm-savedvars.sample.lua` holds the accounting part of `SavedVariables/TradeSkillMaster.lua`. Keys look like `scope@name@section@field`: `g` global, `r` realm, `f` faction, `s`/`c` character, `p` profile. `TSM_DB_KEYS` lists every key and its type. `TSMItemInfoDB`, an encoded item cache, is left out.
+
+- `TSM_ACCOUNTING_CSV` keeps every row of `csvSales`, `csvBuys`, `csvExpired` and `csvCancelled` for the sample item set. Every sample recipe's crafted item has at least one sale and at least one expired or cancelled row, so `SaleRate` and `AvgSell` can be worked out by hand.
+- `csvExpense` and `csvIncome` have no item column, so they keep their first 5 rows as a shape example.
+- `Merchant` in `otherPlayer` is TSM's placeholder for vendor rows (`LibTSMService/Source/Ledger/Transactions.lua:250`), not a player. It's left as is.

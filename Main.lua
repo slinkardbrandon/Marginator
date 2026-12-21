@@ -43,7 +43,7 @@ ns.pickEdits = {
 -- Queues and snapshots are saved per character: bags, bank, mailbox and
 -- recipes are per character. Computed on each call, not cached at load.
 function ns.CharKey()
-  return UnitName("player") .. "-" .. GetRealmName()
+  return ns.Integrations.Blizzard.Name() .. "-" .. ns.Integrations.Blizzard.Realm()
 end
 local queueKey = ns.CharKey
 
@@ -117,7 +117,7 @@ function ns.Refresh()
     getRecentPrice = ns.Market.Recent,
     dismissed = ns.pickEdits.dismissed,
     overrides = ns.pickEdits.overrides,
-    money = GetMoney and GetMoney() or nil,
+    money = ns.Integrations.Blizzard.Money(),
     cooldowns = ns.cooldowns,
   }
   local results = ns.Profit.EvaluateAll(recipes, ctx)
@@ -164,7 +164,7 @@ function ns.RequestRefresh()
   refreshPending = true
   C_Timer.After(REFRESH_DELAY, function()
     refreshPending = false
-    if not uiReady or not ProfessionsFrame or not ProfessionsFrame:IsShown() then
+    if not uiReady or not ns.Integrations.Blizzard.IsShown() then
       return
     end
     ns.Refresh()
@@ -173,11 +173,11 @@ end
 
 -- The profession UI loads on demand, so this runs once it exists.
 local function initUI()
-  if uiReady or not ProfessionsFrame or not ProfessionsFrame.CraftingPage then
+  if uiReady or not ns.Integrations.Blizzard.CraftingPage() then
     return
   end
   uiReady = true
-  ns.Debug.Log("ui init, CraftingPage", tostring(ProfessionsFrame.CraftingPage))
+  ns.Debug.Log("ui init, CraftingPage", tostring(ns.Integrations.Blizzard.CraftingPage()))
   ns.Panel.Init()
   ns.SideTab.Init()
   if ns.RowTint then

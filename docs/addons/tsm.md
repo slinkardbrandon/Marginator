@@ -1,6 +1,6 @@
 # TradeSkillMaster (TSM)
 
-TSM is a large auction and crafting addon. Marginator treats it as optional: with it, the panel knows how well things sell. Read this before changing `Integrations/TSM/`, `Data/SaleRate.lua`, `Data/Market/` or `Data/DataAge.lua`. `Data/Recipes.lua` copies one of TSM's Blizzard calls but doesn't call TSM.
+TSM is a large auction and crafting addon. Marginator treats it as optional: with it, the panel knows how well things sell. Read this before changing `Integrations/TSM/`, `Data/SaleRate.lua`, `Data/Market/` or `Data/DataAge.lua`. `Integrations/Blizzard/Forever/Spells.lua` copies one of TSM's Blizzard calls but doesn't call TSM.
 
 Source paths below are relative to `<WoW>/_forever_/Interface/AddOns/TradeSkillMaster/`. It is also the best reference for how to call Blizzard APIs on Forever; look under `LibTSMWoW/Source/API`.
 

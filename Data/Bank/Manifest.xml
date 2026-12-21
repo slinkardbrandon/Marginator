@@ -1,0 +1,4 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Script file="Init.lua"/>
+  <Script file="Withdraw.lua"/>
+</Ui>

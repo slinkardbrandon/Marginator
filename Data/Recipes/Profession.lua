@@ -1,0 +1,38 @@
+local _, ns = ...
+
+-- Which profession the window shows, and whether it shows one.
+local Recipes = ns.Recipes
+local blizzard = ns.Integrations.Blizzard
+
+-- Returns professionID, name, rank, maxRank of the open window, or nil when
+-- the client cannot say. The parent is preferred, which keeps the ID stable
+-- when the client reports a child skill line.
+function Recipes.OpenProfession()
+  local info = blizzard.BaseProfession()
+  if not info then
+    return nil
+  end
+  return info.parentProfessionID or info.professionID, info.parentProfessionName or info.professionName,
+    info.skillLevel, info.maxSkillLevel
+end
+
+-- True when the profession window is showing this profession's recipes. A
+-- nil ID on either side cannot be compared, so any open crafting page counts.
+-- The book page shows no recipes to craft from.
+function Recipes.IsProfessionOpen(professionID)
+  if not blizzard.IsShown() then
+    return false
+  end
+  local page = blizzard.CraftingPage()
+  if page and not page:IsVisible() then
+    return false
+  end
+  if professionID == nil then
+    return true
+  end
+  local openID = Recipes.OpenProfession()
+  if openID == nil then
+    return true
+  end
+  return openID == professionID
+end

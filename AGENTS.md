@@ -74,7 +74,7 @@ Each addon Marginator reads, or learns from, has its own reference in `docs/addo
 
 | Addon | Role | Read before changing | Reference |
 | --- | --- | --- | --- |
-| Auctionator | the one hard dependency: auction prices, vendor prices, price history, shopping lists | `Integrations/Auctionator/`, `Data/Prices.lua`, `Data/Market/`, `Data/Cart.lua`, `Data/DataAge.lua`, `Data/API.lua` | `docs/addons/auctionator.md` |
+| Auctionator | the one hard dependency: auction prices, vendor prices, price history, shopping lists | `Integrations/Auctionator/`, `Data/Prices.lua`, `Data/Market/`, `Data/Cart/`, `Data/DataAge.lua`, `Data/API.lua` | `docs/addons/auctionator.md` |
 | TradeSkillMaster (TSM) | optional: realm market value, region sale rate, the player's own sales | `Integrations/TSM/`, `Data/SaleRate.lua`, `Data/Market/`, `Data/DataAge.lua` | `docs/addons/tsm.md` |
 | ForeverLedger | not used at runtime; its source proves which Blizzard patterns work on Forever | any `UI/` or `Data/` code that copies one of its patterns | `docs/addons/foreverledger.md` |
 
@@ -102,10 +102,11 @@ The short version:
 | Folder | Role | Rule |
 | --- | --- | --- |
 | `Core/` | pure logic: profit, ranking, picks, shopping, queue | no WoW globals; everything arrives through a context table |
-| `Data/` | thin adapters over Auctionator, TSM and Blizzard | guard every external call; return nil when a source has nothing |
-| `UI/` | frames | no business rules; call into `Core/` |
+| `Integrations/` | one guarded call per upstream function: `<Upstream>/<Variant>/`, only `Forever/` today, picked by `.toc` load conditions | the only place an upstream global is read; return the contract's failure value, never throw |
+| `Data/` | reshapes what `Integrations/` returns for `Core/` and `UI/` | no upstream globals; call `ns.Integrations`; return nil when a source has nothing |
+| `UI/` | frames | no business rules; call into `Core/`; reach Blizzard's frames and APIs through `ns.Integrations.Blizzard` |
 | `Main.lua` | saved variables, events, slash commands | |
-| `spec/` | busted tests for `Core/` | |
+| `spec/` | busted tests: `Core/`, golden tests for `Data/` in `spec/data/`, adapter contracts in `spec/integrations/`, lint fences | |
 
 - Each file starts with `local _, ns = ...` and attaches one module to `ns`. `Main.lua` uses `local ADDON, ns = ...`.
 - New logic that can be pure goes in `Core/` with tests written first.
@@ -176,7 +177,7 @@ These were decided with the owner. Do not reopen them without asking.
 
 Not confirmed in-game as of 2026-12-01. Guard these and ask the owner before building on them:
 
-- `Data/Bank.lua` Withdraw actually moves reagents.
+- `Data/Bank/` Withdraw actually moves reagents.
 - `C_TradeSkillUI.CraftRecipe(recipeID, n)` crafts n and not one. TSM clamps it to 1.
 - Profession detection for the `open <profession>` state.
 - `C_TradeSkillUI.GetRecipeRequirements` behaves on Forever as described above.

@@ -97,13 +97,12 @@ end
 -- Selects a recipe in Blizzard's own list, which shows its schematic.
 -- C_TradeSkillUI.OpenRecipe is protected, so the list does it instead.
 local function selectRecipe(recipeID, name)
-  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
-  local list = page and page.RecipeList
-  local ok, info = false, nil
+  local list = ns.Integrations.Blizzard.RecipeList()
+  local info
   if list and type(list.SelectRecipe) == "function" then
-    ok, info = pcall(C_TradeSkillUI.GetRecipeInfo, recipeID)
+    info = ns.Integrations.Blizzard.RecipeInfo(recipeID)
   end
-  if not ok or type(info) ~= "table" or not pcall(list.SelectRecipe, list, info, true) then
+  if type(info) ~= "table" or not pcall(list.SelectRecipe, list, info, true) then
     Style.Chat("pick " .. (name or "it") .. " in the list.")
   end
 end
@@ -1326,13 +1325,11 @@ end
 
 -- "Recipe: Flask of the Titans", as a coloured link once the item loads.
 local function recipeItemText(itemID)
-  if C_Item.GetItemInfo then
-    local _, link = C_Item.GetItemInfo(itemID)
-    if link then
-      return link
-    end
+  local _, link = ns.Integrations.Blizzard.ItemInfo(itemID)
+  if link then
+    return link
   end
-  return C_Item.GetItemNameByID(itemID) or ("Recipe item " .. itemID)
+  return ns.Integrations.Blizzard.ItemName(itemID) or ("Recipe item " .. itemID)
 end
 
 local VIA_TEXT = { auction = "lowest auction listing", vendor = "vendor price" }
@@ -1687,12 +1684,12 @@ end
 ---------------------------------------------------------------------------
 
 local function craftingPage()
-  return ProfessionsFrame and ProfessionsFrame.CraftingPage
+  return ns.Integrations.Blizzard.CraftingPage()
 end
 
 -- Forever's profession overview. TSM reads it unguarded; guarded anyway.
 local function bookPage()
-  return ProfessionsFrame and ProfessionsFrame.BookPage
+  return ns.Integrations.Blizzard.BookPage()
 end
 
 local function visible(page)
@@ -1780,7 +1777,7 @@ local function raiseAbove(panel, page)
   if not ok then
     return
   end
-  strata = higherStrata(ProfessionsFrame:GetFrameStrata(), strata)
+  strata = higherStrata(ns.Integrations.Blizzard.Frame():GetFrameStrata(), strata)
   if panel:GetFrameStrata() ~= strata then
     ns.Debug.Log("overlay strata", panel:GetFrameStrata(), "to", strata)
     panel:SetFrameStrata(strata)
@@ -1900,7 +1897,7 @@ function Panel.Init()
   -- Our own frame, on the window so it can follow either page. Blizzard's
   -- frames are only ever hooked.
   local book = bookPage()
-  local panel = CreateFrame("Frame", "MarginatorPanel", ProfessionsFrame, "BackdropTemplate")
+  local panel = CreateFrame("Frame", "MarginatorPanel", ns.Integrations.Blizzard.Frame(), "BackdropTemplate")
   Panel.frame = panel
   local pageLevel = math.max(page:GetFrameLevel(), book and book:GetFrameLevel() or 0)
   ns.Debug.Log("overlay built, page level", pageLevel, "book page", book ~= nil)

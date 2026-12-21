@@ -209,7 +209,7 @@ local function startCraft(recipeID, n, name)
   if countdown or ns.Recipes.IsCasting() then
     return false
   end
-  C_TradeSkillUI.CraftRecipe(recipeID, n)
+  ns.Integrations.Blizzard.Craft(recipeID, n)
   countdown = CraftTime.Start(recipeID, n, ns.Recipes.CastTime(recipeID), nowMs())
   countdownName = name
   idleTicks = 0

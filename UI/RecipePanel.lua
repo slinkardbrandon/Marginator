@@ -21,15 +21,16 @@ local fontSize
 local lineStep
 local lines = {}
 
+local blizzard = ns.Integrations.Blizzard
+
 local function page()
-  return ProfessionsFrame and ProfessionsFrame.CraftingPage
+  return blizzard.CraftingPage()
 end
 
 -- The recipe selected in Blizzard's list, read the way ForeverLedger reads
 -- it on Forever. Returns its recipe info table, or nil.
 local function selectedInfo()
-  local crafting = page()
-  local form = crafting and crafting.SchematicForm
+  local form = blizzard.SchematicForm()
   if not form then
     return nil
   end
@@ -165,8 +166,8 @@ end
 local function dock()
   local x = ns.SideTab.StripWidth() + GAP
   frame:ClearAllPoints()
-  frame:SetPoint("TOPLEFT", ProfessionsFrame, "TOPRIGHT", x, 0)
-  frame:SetPoint("BOTTOMLEFT", ProfessionsFrame, "BOTTOMRIGHT", x, 0)
+  frame:SetPoint("TOPLEFT", blizzard.Frame(), "TOPRIGHT", x, 0)
+  frame:SetPoint("BOTTOMLEFT", blizzard.Frame(), "BOTTOMRIGHT", x, 0)
 end
 
 local function build()
@@ -174,7 +175,7 @@ local function build()
   lineStep = Style.Scaled(BASE_LINE_STEP, fontSize)
   local iconSize = fontSize * 2 + GAP
 
-  frame = CreateFrame("Frame", "MarginatorRecipePanel", ProfessionsFrame, "BackdropTemplate")
+  frame = CreateFrame("Frame", "MarginatorRecipePanel", blizzard.Frame(), "BackdropTemplate")
   Style.ApplyBackdrop(frame)
   frame:SetWidth(Style.Scaled(BASE_WIDTH, fontSize))
   frame:EnableMouse(true)
@@ -229,7 +230,7 @@ local function build()
 
   -- Follows Blizzard's selection, a frame after its form redraws.
   local crafting = page()
-  local form = crafting.SchematicForm
+  local form = blizzard.SchematicForm()
   if form and form.Init then
     hooksecurefunc(form, "Init", function()
       C_Timer.After(0, RecipePanel.Refresh)

@@ -13,6 +13,7 @@ Core\Manifest.xml
 Integrations\Manifest.xml
 Integrations\Auctionator\Forever\Manifest.xml [AllowLoadGameType camelot][ExcludeLoadGameType classic, standard]
 Integrations\TSM\Forever\Manifest.xml [AllowLoadGameType camelot][ExcludeLoadGameType classic, standard]
+Integrations\Blizzard\Forever\Manifest.xml [AllowLoadGameType camelot][ExcludeLoadGameType classic, standard]
 Data\Manifest.xml
 UI\Manifest.xml
 Main.lua

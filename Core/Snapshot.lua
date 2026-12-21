@@ -3,7 +3,7 @@ local _, ns = ...
 -- Snapshots: one profession's recipes for one character, learned or not,
 -- saved when its window was last open. They let the book page rank every
 -- profession and the Learn tab list recipes not yet learned. Pure; the
--- capture in Data/Snapshot.lua passes in what the client reports.
+-- capture in Data/Snapshot/ passes in what the client reports.
 --
 -- Snapshot = { name, rank, maxRank, syncedAt, signature,
 --              recipes = { [recipeID] = { id, name, icon, outputItemID, yield,

@@ -55,7 +55,7 @@ function Style.InlineIcon(texture, size)
 end
 
 function Style.ItemName(itemID)
-  return C_Item.GetItemNameByID(itemID) or ("item:" .. itemID)
+  return ns.Integrations.Blizzard.ItemName(itemID) or ("item:" .. itemID)
 end
 
 function Style.Chat(message)

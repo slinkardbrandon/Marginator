@@ -39,6 +39,51 @@ contracts.TSM = {
   DownloadTime = { returns = "value" },
 }
 
+contracts.RECIPE_ID = 17635
+
+-- existence: returns the client's frame, so it is a table whenever that
+-- global is one, even when everything on it is broken.
+contracts.Blizzard = {
+  -- TradeSkill
+  AllRecipeIDs = { returns = "list" },
+  RecipeInfo = { returns = "value", args = { contracts.RECIPE_ID } },
+  RecipeSchematic = { returns = "value", args = { contracts.RECIPE_ID } },
+  OutputItemData = { returns = "value", args = { contracts.RECIPE_ID } },
+  RecipeCooldown = { returns = "value", args = { contracts.RECIPE_ID } },
+  Requirements = { returns = "list", args = { contracts.RECIPE_ID } },
+  BaseProfession = { returns = "value" },
+  LineForRecipe = { returns = "value", args = { contracts.RECIPE_ID } },
+  IsForeignWindow = { returns = "boolean" },
+  Craft = { returns = "none", args = { contracts.RECIPE_ID, 1 } },
+  -- Bank
+  IsBankOpen = { returns = "boolean" },
+  BankContainers = { returns = "list" },
+  ContainerSlots = { returns = "value", args = { 6 } },
+  ContainerItem = { returns = "value", args = { 6, 1 } },
+  UseContainerItem = { returns = "none", args = { 6, 1 } },
+  ItemCount = { returns = "value", itemArg = true, args = { true } },
+  -- Items
+  ItemName = { returns = "value", itemArg = true },
+  ItemInfo = { returns = "value", itemArg = true },
+  -- Spells
+  BaseCooldown = { returns = "value", args = { contracts.RECIPE_ID } },
+  SpellInfo = { returns = "value", args = { contracts.RECIPE_ID } },
+  IsCasting = { returns = "boolean" },
+  -- Player
+  Name = { returns = "value" },
+  Realm = { returns = "value" },
+  Money = { returns = "value" },
+  Professions = { returns = "list" },
+  -- ProfessionsFrame
+  Frame = { returns = "value", existence = true },
+  IsShown = { returns = "boolean" },
+  CraftingPage = { returns = "value" },
+  BookPage = { returns = "value" },
+  RecipeList = { returns = "value" },
+  SchematicForm = { returns = "value" },
+  TabSideBar = { returns = "value" },
+}
+
 -- The arguments for one call: the item ID first when the function takes one.
 function contracts.argsFor(spec, itemID)
   local args = {}

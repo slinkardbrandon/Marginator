@@ -381,9 +381,9 @@ local function profitText(queue, planned)
   local live = Style.SignedMoney(ns.Queue.LiveProfit(queue, ns.Market.Sale, ns.Prices.AfterCut()))
   local was = Style.SignedMoney(planned)
   if live == was then
-    return "profit " .. live
+    return "Profit " .. live
   end
-  return "profit " .. live .. " (was " .. was .. ")"
+  return "Profit " .. live .. " (was " .. was .. ")"
 end
 
 -- One line per entry, sized so the countdown and list below follow it.
@@ -404,7 +404,8 @@ function View:ShowQueue(queue)
     local total = CraftTime.TotalTime(queue, self.currentByItem, ns.Recipes.CastTime)
     lines[#lines + 1] = "~" .. CraftTime.Format(total) .. " of crafting"
   end
-  lines[#lines + 1] = "Spend " .. GetMoneyString(totals.spend) .. ", " .. profitText(queue, totals.profit)
+  lines[#lines + 1] = "Spend " .. GetMoneyString(totals.spend)
+  lines[#lines + 1] = profitText(queue, totals.profit)
   self:SetSummary(lines)
   frame.EmptyLabel:Hide()
 

@@ -51,7 +51,7 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Changed
 
-- Build queue: the summary now spans up to three lines (ready and crafts, time left, spend and profit), so the craft time no longer runs off the edge. Planned profit only shows, as "(was X)", when today's listings have moved it.
+- Build queue: the summary now spans up to four lines (ready and crafts, time left, spend, profit), so the craft time no longer runs off the edge. Planned profit only shows, as "(was X)", when today's listings have moved it.
 - Prices are today-first everywhere: with nothing listed, an item or reagent is priced at the median daily low of your last 5 days of scans instead of showing as unknown. The craft log's "Now" uses the same rule.
 - A listing far under its usual price is still flagged as likely bait, but profit, Craft today and the queue now price at the listing, not the usual price. A patch can drop a whole market for real, and the old rule kept recommending crafts that lose money. Tooltips show the usual price next to it, and ready items show profit at the usual price too.
 - A listing up to 50% above its usual price now sells at the listing instead of being capped, so pre-raid spikes show up. "Craft today" shows those totals in gold. `/marginator spike <0-1000>` sets the limit; `0` restores the old cap.

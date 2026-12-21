@@ -47,16 +47,25 @@ describe("Auctionator adapter contract", function()
     _G.Auctionator = nil
   end)
 
+  -- rawget: the fallbacks in Integrations/Init.lua must not count as defined.
   it("defines every contract function", function()
     local adapter = helper.loadAddon().Integrations.Auctionator
     for name in pairs(CONTRACT) do
-      assert.is_function(adapter[name], name)
+      assert.is_function(rawget(adapter, name), name)
     end
   end)
 
   it("is absent on another game type", function()
     local ns = helper.loadAddon({ gameType = "mainline" })
-    assert.is_nil(ns.Integrations.Auctionator.AuctionPrice)
+    assert.is_nil(rawget(ns.Integrations.Auctionator, "AuctionPrice"))
+  end)
+
+  it("falls back to failure values when no variant loads", function()
+    local adapter = helper.loadAddon({ gameType = "mainline" }).Integrations.Auctionator
+    for name, spec in pairs(CONTRACT) do
+      local results = contracts.pack(adapter[name](unpack(contracts.argsFor(spec, contracts.ITEM_ID))))
+      contracts.assertFailure(spec, results, "fallback " .. name)
+    end
   end)
 
   for scenario, setup in pairs(SCENARIOS) do

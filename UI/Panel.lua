@@ -869,9 +869,11 @@ local function buildFooter(panel)
 
   -- Brings back every recipe hidden with x. updateFooter sizes and shows it.
   footer.Unhide = Style.TextButton(footer, "", 1, Panel.fontSize, function()
-    -- Cleared in place: Panel.ctx holds this same table.
-    for recipeID in pairs(ns.pickEdits.dismissed) do
-      ns.pickEdits.dismissed[recipeID] = nil
+    -- Only this list's recipes, to match the count; another profession's
+    -- hidden recipes stay hidden. Cleared in place: Panel.ctx holds this
+    -- same table.
+    for _, result in ipairs(Panel.results or {}) do
+      ns.pickEdits.dismissed[result.recipe.id] = nil
     end
     Panel.Reselect()
   end)

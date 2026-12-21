@@ -6,6 +6,7 @@ local internal = Panel.internal
 local Style = ns.Style
 local COLORS = Style.COLORS
 
+-- Tuned for a 10px font and scaled with the font size.
 local BASE_START_BUTTON_WIDTH = 80
 
 local FOOTER_LINES = 2

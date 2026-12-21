@@ -8,17 +8,27 @@ describe("whole addon", function()
 
   before_each(function()
     before = {}
-    for key in pairs(_G) do
-      before[key] = true
+    for key, value in pairs(_G) do
+      before[key] = value
     end
     previous = getmetatable(_G)
   end)
 
   after_each(function()
     setmetatable(_G, previous)
+    -- Drop globals loading created and put back any it overwrote.
+    local created = {}
     for key in pairs(_G) do
-      if not before[key] then
-        _G[key] = nil
+      if before[key] == nil then
+        created[#created + 1] = key
+      end
+    end
+    for _, key in ipairs(created) do
+      _G[key] = nil
+    end
+    for key, value in pairs(before) do
+      if rawget(_G, key) ~= value then
+        rawset(_G, key, value)
       end
     end
   end)

@@ -40,6 +40,10 @@ What does not come with the repo:
 - To see Lua errors in-game: `/console scriptErrors 1`.
 - To probe an API in-game, give the owner a `/dump <expression>` line to paste into chat.
 
+## Sample data
+
+`docs/samples/` holds real Auctionator, TSM and ForeverLedger data, trimmed to about 10 recipes and anonymized. Read it before guessing at a data shape, especially when you can't reach the game. Its `README.md` explains the encodings. Refresh it with `python3 tools/snapshot-samples.py` on a machine with the game installed.
+
 ## WoW Forever is newer than your training data
 
 - Forever is a real Blizzard client: interface version `16001`, installed under `_forever_` in the WoW folder.

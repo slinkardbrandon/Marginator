@@ -771,7 +771,7 @@ end
 
 -- How many recipes in the current results the player hid with x. Hidden
 -- recipes from another profession's list do not count here.
-local function hiddenCount()
+local function dismissedCount()
   local count = 0
   for _, result in ipairs(Panel.results or {}) do
     if ns.pickEdits.dismissed[result.recipe.id] then
@@ -784,7 +784,7 @@ end
 -- Shows "Unhide N" left of Start batch when anything is hidden, and lets
 -- the totals use that space otherwise.
 local function updateUnhide(footer)
-  local count = hiddenCount()
+  local count = dismissedCount()
   footer.Totals:ClearAllPoints()
   footer.Totals:SetPoint("LEFT", footer, "TOPLEFT", 2, -5 - footer.actionHeight / 2)
   if count > 0 then

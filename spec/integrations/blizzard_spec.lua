@@ -229,7 +229,7 @@ describe("Blizzard adapter contract", function()
       assert.same({ 6, 7 }, adapter.BankContainers())
       assert.equal(3, adapter.ContainerSlots(6))
       assert.equal(w.containers[6][3], adapter.ContainerItem(6, 3))
-      adapter.UseContainerItem(7, 2)
+      assert.is_true(adapter.UseContainerItem(7, 2))
       assert.same({ { 7, 2 } }, w.used)
     end)
 

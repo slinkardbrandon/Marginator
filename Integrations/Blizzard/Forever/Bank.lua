@@ -25,7 +25,7 @@ function Adapter.IsBankOpen()
     return false
   end
   local ok, shown = pcall(frame.IsShown, frame)
-  return ok and shown == true
+  return ok and shown and true or false
 end
 
 -- Container IDs of the character bank. On the modern client the bank is a
@@ -55,8 +55,14 @@ function Adapter.ContainerItem(bag, slot)
 end
 
 -- With the bank open, moves the stack to the bags. Needs a hardware event.
+-- True when the call ran; false when the API is missing or it errored.
 function Adapter.UseContainerItem(bag, slot)
-  container("UseContainerItem", bag, slot)
+  local api = C_Container
+  local fn = type(api) == "table" and api.UseContainerItem
+  if type(fn) ~= "function" then
+    return false
+  end
+  return (pcall(fn, bag, slot))
 end
 
 -- How many of an item the player has; `includeBank` counts the bank too.

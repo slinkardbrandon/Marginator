@@ -112,7 +112,8 @@ Main.lua
 | a list | `{}` |
 | a boolean | `false` |
 | `ReplaceShoppingList` | `0, skipped`, where `skipped` counts failed converts; `0, 0` when the API is missing |
-| no return (`OnScan`, `UseContainerItem`, `Craft`) | nothing; must not throw |
+| no return (`OnScan`, `Craft`) | nothing; must not throw |
+| `UseContainerItem` | `false`; `true` when the call ran, so `Bank.Withdraw` counts only real moves |
 
 ### Contract: Auctionator (PR 1)
 
@@ -166,7 +167,7 @@ Adapters pass arguments through and return the wrapped call's values unchanged. 
 | | `BankContainers()` | today's `bankContainers` from `Data/Bank.lua`, moved whole (list) |
 | | `ContainerSlots(bag)` | `C_Container.GetContainerNumSlots` |
 | | `ContainerItem(bag, slot)` | `C_Container.GetContainerItemInfo` |
-| | `UseContainerItem(bag, slot)` | `C_Container.UseContainerItem` |
+| | `UseContainerItem(bag, slot)` | `C_Container.UseContainerItem` (boolean: whether the call ran) |
 | | `ItemCount(itemID, includeBank)` | `C_Item.GetItemCount`, else global `GetItemCount` |
 | `Items` | `ItemName(itemID)` | `C_Item.GetItemNameByID` |
 | | `ItemInfo(itemID)` | `C_Item.GetItemInfo` |

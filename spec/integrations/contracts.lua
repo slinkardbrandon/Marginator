@@ -60,7 +60,7 @@ contracts.Blizzard = {
   BankContainers = { returns = "list" },
   ContainerSlots = { returns = "value", args = { 6 } },
   ContainerItem = { returns = "value", args = { 6, 1 } },
-  UseContainerItem = { returns = "none", args = { 6, 1 } },
+  UseContainerItem = { returns = "boolean", args = { 6, 1 } },
   ItemCount = { returns = "value", itemArg = true, args = { true } },
   -- Items
   ItemName = { returns = "value", itemArg = true },

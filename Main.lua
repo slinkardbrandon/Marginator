@@ -43,7 +43,8 @@ ns.pickEdits = {
 -- Queues and snapshots are saved per character: bags, bank, mailbox and
 -- recipes are per character. Computed on each call, not cached at load.
 function ns.CharKey()
-  return ns.Integrations.Blizzard.Name() .. "-" .. ns.Integrations.Blizzard.Realm()
+  local blizzard = ns.Integrations.Blizzard
+  return (blizzard.Name() or "?") .. "-" .. (blizzard.Realm() or "?")
 end
 local queueKey = ns.CharKey
 

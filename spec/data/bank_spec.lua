@@ -38,6 +38,21 @@ describe("Bank (golden)", function()
     assert.same({}, w.used)
   end)
 
+  it("IsOpen counts a truthy IsShown as open", function()
+    _G.BankFrame = { IsShown = function() return 1 end }
+    assert.is_true(ns.Bank.IsOpen())
+  end)
+
+  it("Withdraw moves nothing when the client cannot use container items", function()
+    _G.C_Container.UseContainerItem = nil
+    assert.equal(0, ns.Bank.Withdraw({ [8846] = 25 }))
+  end)
+
+  it("Withdraw counts only stacks whose move did not error", function()
+    _G.C_Container.UseContainerItem = function() error("protected") end
+    assert.equal(0, ns.Bank.Withdraw({ [8846] = 25 }))
+  end)
+
   it("Withdraw finds no bank tabs without the inventory constants", function()
     _G.Constants = nil
     assert.equal(0, ns.Bank.Withdraw({ [8846] = 25 }))

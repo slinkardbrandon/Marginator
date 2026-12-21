@@ -23,9 +23,10 @@ function Bank.Withdraw(wanted)
       local info = blizzard.ContainerItem(bag, slot)
       local need = info and remaining[info.itemID]
       if need and need > 0 and not info.isLocked then
-        blizzard.UseContainerItem(bag, slot)
-        remaining[info.itemID] = need - (info.stackCount or 1)
-        moved = moved + 1
+        if blizzard.UseContainerItem(bag, slot) then
+          remaining[info.itemID] = need - (info.stackCount or 1)
+          moved = moved + 1
+        end
       end
     end
   end

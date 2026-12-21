@@ -19,7 +19,7 @@ local function returnEmptyList()
 end
 
 -- Failure values for a client no variant matched, so callers get nil and
--- unknown prices instead of "attempt to call a nil value". Main.lua checks
+-- unknown prices instead of "attempt to call a nil value". Main/Handlers.lua checks
 -- with rawget, so these never count as a loaded integration.
 local FALLBACKS = {
   Auctionator = {

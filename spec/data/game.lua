@@ -247,7 +247,7 @@ function game.install()
   return w
 end
 
--- What a test sets on the namespace for the parts Main.lua and UI/ supply.
+-- What a test sets on the namespace for the parts Main/ and UI/ supply.
 function game.wire(ns)
   local refreshes = { count = 0 }
   ns.CharKey = function() return game.CHAR_KEY end

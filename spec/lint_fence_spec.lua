@@ -24,7 +24,7 @@ local FENCES = {
   ProfessionsFrame = "Integrations/Blizzard/",
 }
 
-local SCANNED = { "Static", "Core", "Data", "Integrations", "UI" }
+local SCANNED = { "Static", "Core", "Data", "Integrations", "UI", "Main" }
 
 local function fence()
   return dofile("spec/fence.lua")
@@ -58,7 +58,7 @@ local function readAll(path)
 end
 
 local function luaFiles()
-  local found = { "Main.lua" }
+  local found = {}
   local pipe = assert(io.popen("find " .. table.concat(SCANNED, " ") .. " -type f -name '*.lua'"))
   for line in pipe:lines() do
     found[#found + 1] = line
@@ -131,7 +131,7 @@ describe("lint fences", function()
     for name, folder in pairs(FENCES) do
       local other = folder == "Integrations/TSM/" and "Integrations/Auctionator/Forever/Leak.lua"
         or "Integrations/TSM/Forever/Leak.lua"
-      for _, path in ipairs({ "Core/Leak.lua", "Data/Leak.lua", "UI/Leak.lua", "Main.lua", other }) do
+      for _, path in ipairs({ "Core/Leak.lua", "Data/Leak.lua", "UI/Leak.lua", "Main/Leak.lua", other }) do
         it("flags " .. name .. " in " .. path, function()
           local hit, output = flagged(name, path)
           assert.is_true(hit, output)
@@ -228,11 +228,11 @@ describe("lint fences", function()
     end)
 
     it("flags rawget(_G, \"Name\")", function()
-      assert.equal(1, problems("Main.lua", "local a = rawget(_G, \"TSM_APPHELPER_LOAD_DATA\")"))
+      assert.equal(1, problems("Main/X.lua", "local a = rawget(_G, \"TSM_APPHELPER_LOAD_DATA\")"))
     end)
 
     it("flags rawget(_G, 'Name')", function()
-      assert.equal(1, problems("Main.lua", "local a = rawget( _G , 'Auctionator' )"))
+      assert.equal(1, problems("Main/X.lua", "local a = rawget( _G , 'Auctionator' )"))
     end)
 
     it("flags getfenv().Name", function()

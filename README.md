@@ -190,7 +190,7 @@ Every craft from the last 7 days, per character, with its break-even when you ma
 ## Development
 
 ```
-luacheck Core Data UI Main.lua spec
+luacheck Core Data Integrations UI Main.lua spec
 busted
 ```
 

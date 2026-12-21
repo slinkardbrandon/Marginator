@@ -1,0 +1,5 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Script file="First.lua"/>
+  <Include file="Deeper\Manifest.xml" />
+  <Script file="Last.lua" />
+</Ui>

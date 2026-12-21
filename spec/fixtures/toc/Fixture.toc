@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Loader fixture
+
+# A comment line, not a path.
+A.lua
+Nested\Manifest.xml
+Camelot.lua [AllowLoadGameType camelot]
+Mainline.lua [AllowLoadGameType mainline, cata]
+ExcludeOnly.lua [ExcludeLoadGameType mainline]
+Both.lua [AllowLoadGameType camelot, classic][ExcludeLoadGameType classic]
+UI\Manifest.xml
+Last.lua

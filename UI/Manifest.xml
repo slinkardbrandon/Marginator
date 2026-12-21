@@ -1,0 +1,12 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Script file="Style.lua"/>
+  <Script file="Debug.lua"/>
+  <Script file="Batch.lua"/>
+  <Script file="QueueView.lua"/>
+  <Script file="Tracker.lua"/>
+  <Script file="Panel.lua"/>
+  <Script file="RecipePanel.lua"/>
+  <Script file="CraftLogWindow.lua"/>
+  <Script file="SideTab.lua"/>
+  <Script file="RowTint.lua"/>
+</Ui>

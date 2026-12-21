@@ -6,6 +6,7 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Added
 
+- Craft today: "Unhide N" in the footer brings back recipes hidden with `x`, without a `/reload`.
 - The build queue tracker resizes from its bottom-right corner and remembers its size.
 - The craft log resizes from its bottom-right corner and remembers its size.
 - Recipe panel beside the profession window: the selected recipe's cost, AH cut, profit and break-even per item at today's prices. `/marginator panel` turns it on or off.

@@ -769,6 +769,35 @@ local function syncLines(now)
   return lines
 end
 
+-- How many recipes in the current results the player hid with x. Hidden
+-- recipes from another profession's list do not count here.
+local function hiddenCount()
+  local count = 0
+  for _, result in ipairs(Panel.results or {}) do
+    if ns.pickEdits.dismissed[result.recipe.id] then
+      count = count + 1
+    end
+  end
+  return count
+end
+
+-- Shows "Unhide N" left of Start batch when anything is hidden, and lets
+-- the totals use that space otherwise.
+local function updateUnhide(footer)
+  local count = hiddenCount()
+  footer.Totals:ClearAllPoints()
+  footer.Totals:SetPoint("LEFT", footer, "TOPLEFT", 2, -5 - footer.actionHeight / 2)
+  if count > 0 then
+    footer.Unhide.Text:SetText("Unhide " .. count)
+    footer.Unhide:SetWidth(footer.Unhide.Text:GetStringWidth() + 8)
+    footer.Unhide:Show()
+    footer.Totals:SetPoint("RIGHT", footer.Unhide, "LEFT", -6, 0)
+  else
+    footer.Unhide:Hide()
+    footer.Totals:SetPoint("RIGHT", footer.StartButton, "LEFT", -6, 0)
+  end
+end
+
 local function updateFooter()
   local footer = Panel.footer
   if not footer then
@@ -799,6 +828,7 @@ local function updateFooter()
     )
   end
   footer.StartButton:SetEnabled(#picks > 0)
+  updateUnhide(footer)
 end
 
 local function buildFooter(panel)
@@ -806,6 +836,7 @@ local function buildFooter(panel)
   local actionHeight = Panel.fontSize + 12
   local footer = CreateFrame("Frame", nil, panel)
   footer.lineHeight = lineHeight
+  footer.actionHeight = actionHeight
   footer.baseHeight = actionHeight + lineHeight * FOOTER_LINES + 12
   footer:SetHeight(footer.baseHeight)
   footer:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 8, 8)
@@ -835,6 +866,24 @@ local function buildFooter(panel)
     GameTooltip:Show()
   end)
   footer.StartButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+  -- Brings back every recipe hidden with x. updateFooter sizes and shows it.
+  footer.Unhide = Style.TextButton(footer, "", 1, Panel.fontSize, function()
+    -- Cleared in place: Panel.ctx holds this same table.
+    for recipeID in pairs(ns.pickEdits.dismissed) do
+      ns.pickEdits.dismissed[recipeID] = nil
+    end
+    Panel.Reselect()
+  end)
+  footer.Unhide:SetPoint("RIGHT", footer.StartButton, "LEFT", -6, 0)
+  footer.Unhide:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText("Unhide")
+    GameTooltip:AddLine("Puts back every recipe you hid with x.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  footer.Unhide:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  footer.Unhide:Hide()
 
   footer.Totals = Style.CreateText(footer, "GameFontHighlight", "LEFT", Panel.fontSize)
   footer.Totals:SetPoint("LEFT", footer, "TOPLEFT", 2, -5 - actionHeight / 2)

@@ -50,6 +50,7 @@ A short list of what to make and how many. For each recipe it shows the suggeste
 - Hover a row to see why it is on the list: spend, profit, the price it assumes and how many sell per day.
 - Click a row to select that recipe in the profession window.
 - `x` hides a recipe and the next-best one takes its slot.
+- "Unhide N" in the footer, left of "Start batch", brings back every recipe you hid in this list.
 - Click the Make number to type your own quantity, from 1 to 999. Spend, profit, the footer and "Start batch" all use it. Right-click the number to go back to the suggestion. Cooldown recipes stay at one craft.
 - Hidden recipes and typed quantities last until `/reload` or logout. A rescan keeps them.
 - The footer totals the spend and profit for the whole list.

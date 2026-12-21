@@ -9,16 +9,13 @@ Read this file before changing code. Most of it is context you cannot get from t
 The owner works on this from several machines. On one that has not been set up, do these in order and say which you could not do.
 
 1. **Clone** the repo anywhere outside the WoW install.
-2. **Link it into the game** so the client loads the working tree directly. There are two links: one per addon.
+2. **Link it into the game** so the client loads the working tree directly.
    - Windows (PowerShell; elevate only if refused):
      `New-Item -ItemType Junction -Path "<WoW>\_forever_\Interface\AddOns\Marginator" -Target "<repo>"`
-     `New-Item -ItemType Junction -Path "<WoW>\_forever_\Interface\AddOns\Farminator" -Target "<repo>\Farminator"`
    - macOS:
      `ln -s "<repo>" "<WoW>/_forever_/Interface/AddOns/Marginator"`
-     `ln -s "<repo>/Farminator" "<WoW>/_forever_/Interface/AddOns/Farminator"`
-   - Without the second link the game never sees Farminator. It sits inside the Marginator folder, and WoW only loads addons from the top level of `AddOns`.
    - `<WoW>` is usually `C:\Program Files (x86)\World of Warcraft` on Windows and `/Applications/World of Warcraft` on macOS. Ask the owner if it is not there.
-   - If `AddOns\Marginator` or `AddOns\Farminator` already exists as a real folder, stop and ask. Do not delete it.
+   - If `AddOns\Marginator` already exists as a real folder, stop and ask. Do not delete it.
 3. **Check the other addons** in the same `AddOns` folder:
    - `Auctionator` is required. Without it Marginator will not load.
    - `TradeSkillMaster` and `TradeSkillMaster_AppHelper` are optional. They need the TSM desktop app running to have data.
@@ -108,8 +105,7 @@ The short version:
 | `Data/` | thin adapters over Auctionator, TSM and Blizzard | guard every external call; return nil when a source has nothing |
 | `UI/` | frames | no business rules; call into `Core/` |
 | `Main.lua` | saved variables, events, slash commands | |
-| `spec/` | busted tests for `Core/` and `Farminator/Core/` | |
-| `Farminator/` | second addon: zones ranked by gather and fish value | same `Static/`, `Core/`, `Data/`, `UI/` split; prices only through `MarginatorAPI` |
+| `spec/` | busted tests for `Core/` | |
 
 - Each file starts with `local _, ns = ...` and attaches one module to `ns`. `Main.lua` uses `local ADDON, ns = ...`.
 - New logic that can be pure goes in `Core/` with tests written first.
@@ -119,7 +115,7 @@ The short version:
 ## Lint and tests
 
 ```
-luacheck Core Data UI Main.lua spec Farminator
+luacheck Core Data UI Main.lua spec
 busted
 ```
 

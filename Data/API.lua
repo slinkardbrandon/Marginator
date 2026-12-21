@@ -1,7 +1,7 @@
 local _, ns = ...
 
--- The one global Marginator exposes, so other addons (Farminator) price an
--- item exactly the way Marginator does. Never throws.
+-- The one global Marginator exposes, so other addons price an item exactly
+-- the way Marginator does. Never throws.
 local API = {}
 MarginatorAPI = API
 

@@ -7,7 +7,7 @@ describe("Snapshot", function()
     Snapshot = helper.load().Snapshot
   end)
 
-  -- A recipe as Data/Recipes.lua ReadOne returns it.
+  -- A recipe as Data/Recipes/ ReadOne returns it.
   local function read(id, outputItemID, learned, extra)
     local recipe = {
       id = id,

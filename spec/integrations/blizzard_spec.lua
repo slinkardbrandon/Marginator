@@ -1,0 +1,255 @@
+local helper = require("spec.helper")
+local contracts = require("spec.integrations.contracts")
+local game = require("spec.data.game")
+
+-- Contract: every Blizzard adapter exists, never throws, and returns its
+-- failure value when the game API is missing, half there, or throwing.
+local CONTRACT = contracts.Blizzard
+
+-- Globals the adapters read, on top of the ones spec/data/game.lua stubs.
+local EXTRA = {
+  "UnitName", "GetRealmName", "GetMoney", "ProfessionsFrameTabSideBar",
+}
+
+local FUNCTIONS = {
+  "GetSpellBaseCooldown", "UnitCastingInfo", "GetProfessions", "GetProfessionInfo", "GetItemCount",
+  "UnitName", "GetRealmName", "GetMoney",
+}
+local NAMESPACES = { "C_TradeSkillUI", "C_Container", "C_Item", "C_Spell" }
+local FRAMES = { "ProfessionsFrame", "BankFrame", "ProfessionsFrameTabSideBar" }
+
+local function boom()
+  error("upstream failed")
+end
+
+local function clearAll()
+  game.clear()
+  for _, name in ipairs(EXTRA) do
+    _G[name] = nil
+  end
+end
+
+local function setEach(names, value)
+  for _, name in ipairs(names) do
+    _G[name] = value
+  end
+end
+
+-- Every function the adapters call, throwing.
+local function throwingNamespace()
+  local functionNames = {
+    "GetAllRecipeIDs", "GetRecipeInfo", "GetRecipeSchematic", "GetRecipeOutputItemData", "GetRecipeCooldown",
+    "GetRecipeRequirements", "GetBaseProfessionInfo", "GetTradeSkillLineForRecipe", "IsTradeSkillLinked",
+    "IsTradeSkillGuild", "IsNPCCrafting", "CraftRecipe", "GetContainerNumSlots", "GetContainerItemInfo",
+    "UseContainerItem", "GetItemCount", "GetItemNameByID", "GetItemInfo", "GetSpellInfo",
+  }
+  local namespace = {}
+  for _, name in ipairs(functionNames) do
+    namespace[name] = boom
+  end
+  return namespace
+end
+
+-- Each scenario sets the globals; `framePresent` means ProfessionsFrame is
+-- a table, so Frame() returns it.
+local SCENARIOS = {
+  missing = { install = function() clearAll() end },
+  empty = {
+    framePresent = true,
+    install = function()
+      setEach(NAMESPACES, {})
+      _G.ProfessionsFrame = {}
+      _G.BankFrame = {}
+      _G.Constants = {}
+    end,
+  },
+  wrongTypes = {
+    install = function()
+      setEach(NAMESPACES, 42)
+      setEach(FUNCTIONS, 42)
+      setEach(FRAMES, 42)
+      _G.Constants = 42
+      _G.NUM_BAG_SLOTS = "4"
+    end,
+  },
+  wrongFields = {
+    framePresent = true,
+    install = function()
+      _G.ProfessionsFrame = { IsShown = 42, CraftingPage = 42, BookPage = 42 }
+      _G.BankFrame = { IsShown = 42 }
+      _G.Constants = { InventoryConstants = 42 }
+    end,
+  },
+  throwing = {
+    framePresent = true,
+    install = function()
+      for _, name in ipairs(NAMESPACES) do
+        _G[name] = throwingNamespace()
+      end
+      setEach(FUNCTIONS, boom)
+      _G.ProfessionsFrame = { IsShown = boom }
+      _G.BankFrame = { IsShown = boom }
+      _G.Constants = { InventoryConstants = { NumCharacterBankSlots = 2 } }
+    end,
+  },
+}
+
+describe("Blizzard adapter contract", function()
+  after_each(clearAll)
+
+  -- rawget: the fallbacks in Integrations/Init.lua must not count as defined.
+  it("defines every contract function", function()
+    local adapter = helper.loadAddon().Integrations.Blizzard
+    for name in pairs(CONTRACT) do
+      assert.is_function(rawget(adapter, name), name)
+    end
+  end)
+
+  it("is absent on another game type", function()
+    local ns = helper.loadAddon({ gameType = "mainline" })
+    assert.is_nil(rawget(ns.Integrations.Blizzard, "RecipeInfo"))
+  end)
+
+  it("falls back to failure values when no variant loads", function()
+    local adapter = helper.loadAddon({ gameType = "mainline" }).Integrations.Blizzard
+    for name, spec in pairs(CONTRACT) do
+      local results = contracts.pack(adapter[name](unpack(contracts.argsFor(spec, contracts.ITEM_ID))))
+      contracts.assertFailure(spec, results, "fallback " .. name)
+    end
+  end)
+
+  for scenario, setup in pairs(SCENARIOS) do
+    it("returns failure values without throwing when the game API is " .. scenario, function()
+      setup.install()
+      local adapter = helper.loadAddon().Integrations.Blizzard
+      for name, spec in pairs(CONTRACT) do
+        local label = scenario .. " " .. name
+        local results = contracts.pack(adapter[name](unpack(contracts.argsFor(spec, contracts.ITEM_ID))))
+        if spec.existence and setup.framePresent then
+          assert.is_table(results[1], label)
+        else
+          contracts.assertFailure(spec, results, label)
+        end
+      end
+    end)
+  end
+
+  it("fails a non-number item ID without calling the client", function()
+    local calls = 0
+    local function counted()
+      calls = calls + 1
+      return 1
+    end
+    _G.C_Item = { GetItemCount = counted, GetItemNameByID = counted, GetItemInfo = counted }
+    _G.GetItemCount = counted
+    local adapter = helper.loadAddon().Integrations.Blizzard
+    for name, spec in pairs(CONTRACT) do
+      if spec.itemArg then
+        local results = contracts.pack(adapter[name](unpack(contracts.argsFor(spec, "13510"))))
+        contracts.assertFailure(spec, results, "non-number " .. name)
+      end
+    end
+    assert.are.equal(0, calls)
+  end)
+
+  describe("with the game API present", function()
+    local adapter, w, crafted
+
+    before_each(function()
+      w = game.install()
+      crafted = {}
+      _G.C_TradeSkillUI.CraftRecipe = function(...)
+        crafted[#crafted + 1] = { ... }
+      end
+      _G.C_Item.GetItemNameByID = function(itemID) return itemID == 13510 and "Flask of the Titans" or nil end
+      _G.C_Item.GetItemInfo = function(itemID)
+        if itemID == 13510 then
+          return "Flask of the Titans", "|Hitem:13510|h[Flask of the Titans]|h", 1
+        end
+      end
+      _G.UnitName = function(unit) return unit == "player" and "Alt1" or nil end
+      _G.GetRealmName = function() return "Realm" end
+      _G.GetMoney = function() return 1234567 end
+      _G.ProfessionsFrame.BookPage = { book = true }
+      _G.ProfessionsFrame.CraftingPage.RecipeList = { list = true }
+      _G.ProfessionsFrame.CraftingPage.SchematicForm = { form = true }
+      _G.ProfessionsFrameTabSideBar = { bar = true }
+      adapter = helper.loadAddon().Integrations.Blizzard
+    end)
+
+    it("passes every return value through", function()
+      assert.same({ 3600, true, 0, 0 }, { adapter.RecipeCooldown(17187) })
+      assert.same({ 9999, "Line", 171 }, { adapter.LineForRecipe(17635) })
+      assert.same({ 86400000, 0 }, { adapter.BaseCooldown(11479) })
+      assert.same({ "Flask of the Titans", "|Hitem:13510|h[Flask of the Titans]|h", 1 }, { adapter.ItemInfo(13510) })
+      assert.equal(w.recipes[17635].info, adapter.RecipeInfo(17635))
+      assert.equal(w.recipes[17635].schematic, adapter.RecipeSchematic(17635))
+      assert.equal(w.recipes[17635].output, adapter.OutputItemData(17635))
+      assert.equal(w.recipes[17635].requirements, adapter.Requirements(17635))
+      assert.equal(w.base, adapter.BaseProfession())
+      assert.equal(w.order, adapter.AllRecipeIDs())
+      assert.equal("Flask of the Titans", adapter.ItemName(13510))
+      assert.equal(3000, adapter.SpellInfo(17635).castTime)
+    end)
+
+    it("reports the player", function()
+      assert.equal("Alt1", adapter.Name())
+      assert.equal("Realm", adapter.Realm())
+      assert.equal(1234567, adapter.Money())
+      assert.is_false(adapter.IsCasting())
+      w.casting = "Flask of the Titans"
+      assert.is_true(adapter.IsCasting())
+    end)
+
+    it("lists professions by index with GetProfessionInfo's values, skipping ones that fail", function()
+      local professions = adapter.Professions()
+      assert.equal(3, #professions)
+      assert.equal(1, professions[1].index)
+      assert.same({ n = 8, "Alchemy", 136240, 300, 300, 2, 0, 171, 0 }, professions[1].info)
+      assert.equal(2, professions[2].index)
+      assert.equal(4, professions[3].index)
+      assert.equal("Cooking", professions[3].info[1])
+    end)
+
+    it("IsForeignWindow is true when any of its three calls is", function()
+      assert.is_false(adapter.IsForeignWindow())
+      for _, key in ipairs({ "linked", "guild", "npc" }) do
+        w.foreign = { [key] = true }
+        assert.is_true(adapter.IsForeignWindow(), key)
+      end
+    end)
+
+    it("Craft passes the recipe and count", function()
+      assert.equal(0, select("#", adapter.Craft(17635, 3)))
+      assert.same({ { 17635, 3 } }, crafted)
+    end)
+
+    it("reads the bank", function()
+      assert.is_true(adapter.IsBankOpen())
+      assert.same({ 6, 7 }, adapter.BankContainers())
+      assert.equal(3, adapter.ContainerSlots(6))
+      assert.equal(w.containers[6][3], adapter.ContainerItem(6, 3))
+      assert.is_true(adapter.UseContainerItem(7, 2))
+      assert.same({ { 7, 2 } }, w.used)
+    end)
+
+    it("ItemCount prefers C_Item, else the global", function()
+      assert.equal(54, adapter.ItemCount(8846, true))
+      assert.equal(4, adapter.ItemCount(8846, false))
+      _G.C_Item.GetItemCount = nil
+      assert.equal(33, adapter.ItemCount(8846, true))
+    end)
+
+    it("reaches into the profession window", function()
+      assert.equal(_G.ProfessionsFrame, adapter.Frame())
+      assert.is_true(adapter.IsShown())
+      assert.equal(_G.ProfessionsFrame.CraftingPage, adapter.CraftingPage())
+      assert.same({ book = true }, adapter.BookPage())
+      assert.same({ list = true }, adapter.RecipeList())
+      assert.same({ form = true }, adapter.SchematicForm())
+      assert.same({ bar = true }, adapter.TabSideBar())
+      w.frame.shown = false
+      assert.is_false(adapter.IsShown())
+    end)
+  end)
+end)

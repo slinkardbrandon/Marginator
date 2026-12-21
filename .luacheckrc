@@ -8,15 +8,14 @@ globals = {
   "MarginatorAPI", "ProfessionsFrameTabSideBar",
 }
 read_globals = {
-  "C_TradeSkillUI", "C_Timer", "C_Item", "Enum", "CreateFrame",
+  "C_Timer", "Enum", "CreateFrame",
   "CreateScrollBoxListLinearView", "CreateDataProvider", "ScrollUtil",
-  "ScrollBoxListMixin", "ScrollBoxConstants", "ProfessionsFrame",
+  "ScrollBoxListMixin", "ScrollBoxConstants",
   "GetMoneyString", "GameTooltip", "print",
-  "GetSpellBaseCooldown", "hooksecurefunc", "time", "GetItemCount",
-  "Constants", "NUM_BAG_SLOTS", "C_Container", "BankFrame", "UIParent",
-  "UnitName", "GetRealmName", "StaticPopup_Show",
-  "IsShiftKeyDown", "YES", "NO", "C_Spell", "UnitCastingInfo", "GetTime",
-  "GetProfessions", "GetProfessionInfo", "date", "GetMoney",
+  "hooksecurefunc", "time", "UIParent",
+  "StaticPopup_Show",
+  "IsShiftKeyDown", "YES", "NO", "GetTime",
+  "date",
   "InCombatLockdown", "GetChatWindowInfo", "NUM_CHAT_WINDOWS", "DEFAULT_CHAT_FRAME", "debugstack",
   "SecondsToTime",
 }
@@ -25,3 +24,10 @@ files["spec"] = { std = "+busted" }
 -- (spec/lint_fence_spec.lua checks this stays true).
 files["Integrations/Auctionator/**/*.lua"] = { read_globals = { "Auctionator" } }
 files["Integrations/TSM/**/*.lua"] = { read_globals = { "TSM_API", "TSM_APPHELPER_LOAD_DATA" } }
+files["Integrations/Blizzard/**/*.lua"] = {
+  read_globals = {
+    "C_TradeSkillUI", "BankFrame", "C_Container", "C_Item", "GetItemCount", "Constants", "NUM_BAG_SLOTS",
+    "GetSpellBaseCooldown", "C_Spell", "UnitCastingInfo", "UnitName", "GetRealmName", "GetMoney",
+    "GetProfessions", "GetProfessionInfo", "ProfessionsFrame",
+  },
+}

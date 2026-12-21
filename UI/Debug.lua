@@ -75,11 +75,12 @@ local function frameLabel(frame)
   if name then
     return name
   end
-  if ProfessionsFrame then
-    if frame == ProfessionsFrame then
+  local professionsFrame = ns.Integrations.Blizzard.Frame()
+  if professionsFrame then
+    if frame == professionsFrame then
       return "ProfessionsFrame"
     end
-    for key, child in pairs(ProfessionsFrame) do
+    for key, child in pairs(professionsFrame) do
       if child == frame then
         return "ProfessionsFrame." .. tostring(key)
       end
@@ -100,7 +101,7 @@ function Debug.Report(uiReady)
   write(join("uiReady", uiReady, "overlayShown(saved)", MarginatorDB and MarginatorDB.overlayShown,
     "tab", MarginatorDB and MarginatorDB.tab))
 
-  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+  local page = ns.Integrations.Blizzard.CraftingPage()
   if page then
     write(join("live CraftingPage", tostring(page), "shown", page:IsShown(), "visible", page:IsVisible(),
       "size", page:GetSize()))
@@ -110,8 +111,9 @@ function Debug.Report(uiReady)
 
   -- Which of the window's pages is on screen, to spot a page other than
   -- CraftingPage showing the recipes.
-  if ProfessionsFrame then
-    for key, child in pairs(ProfessionsFrame) do
+  local professionsFrame = ns.Integrations.Blizzard.Frame()
+  if professionsFrame then
+    for key, child in pairs(professionsFrame) do
       if type(child) == "table" and type(key) == "string" and child.IsShown and key:find("Page")
           and pcall(child.IsShown, child) and child:IsShown() then
         write(join("shown page: ProfessionsFrame." .. key, "size", child:GetSize()))

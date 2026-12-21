@@ -24,6 +24,8 @@ local slot
 local regenFrame
 local pendingOther
 
+local blizzard = ns.Integrations.Blizzard
+
 local function inCombat()
   return InCombatLockdown and InCombatLockdown()
 end
@@ -33,10 +35,10 @@ end
 local function strip()
   local bar = _G.ProfessionsFrameTabSideBar
   if not bar then
-    bar = CreateFrame("Frame", nil, ProfessionsFrame)
+    bar = CreateFrame("Frame", nil, blizzard.Frame())
     bar:SetWidth(1)
-    bar:SetPoint("TOPLEFT", ProfessionsFrame, "TOPRIGHT")
-    bar:SetPoint("BOTTOMLEFT", ProfessionsFrame, "BOTTOMRIGHT")
+    bar:SetPoint("TOPLEFT", blizzard.Frame(), "TOPRIGHT")
+    bar:SetPoint("BOTTOMLEFT", blizzard.Frame(), "BOTTOMRIGHT")
     _G.ProfessionsFrameTabSideBar = bar
   end
   bar.Tabs = bar.Tabs or {}
@@ -66,12 +68,12 @@ local function dockStrip(bar)
   end
   pcall(function()
     local _, relative = bar:GetPoint(1)
-    if relative == ProfessionsFrame then
+    if relative == blizzard.Frame() then
       return
     end
     bar:ClearAllPoints()
-    bar:SetPoint("TOPLEFT", ProfessionsFrame, "TOPRIGHT")
-    bar:SetPoint("BOTTOMLEFT", ProfessionsFrame, "BOTTOMRIGHT")
+    bar:SetPoint("TOPLEFT", blizzard.Frame(), "TOPRIGHT")
+    bar:SetPoint("BOTTOMLEFT", blizzard.Frame(), "BOTTOMRIGHT")
   end)
 end
 
@@ -95,7 +97,7 @@ end
 function SideTab.StripWidth()
   local width = TAB_SIZE
   pcall(function()
-    local frameRight = ProfessionsFrame:GetRight()
+    local frameRight = blizzard.Frame():GetRight()
     if not frameRight then
       return
     end
@@ -109,7 +111,7 @@ function SideTab.StripWidth()
       end
     end
     for _, key in ipairs(GAME_TAB_KEYS) do
-      consider(ProfessionsFrame["Professions" .. key .. "Tab"])
+      consider(blizzard.Frame()["Professions" .. key .. "Tab"])
     end
     local bar = _G.ProfessionsFrameTabSideBar
     for _, other in pairs(bar and bar.Tabs or {}) do
@@ -122,7 +124,7 @@ end
 -- Under the lowest of Forever's profession tabs, one step down. Other
 -- addons' tabs are ignored, so they place themselves around ours.
 local function place()
-  if not tab or inCombat() or not ProfessionsFrame:IsShown() then
+  if not tab or inCombat() or not blizzard.IsShown() then
     return
   end
   local bar = strip()
@@ -134,7 +136,7 @@ local function place()
     local tops = {}
     local x, lowest
     for _, key in ipairs(GAME_TAB_KEYS) do
-      local gameTab = ProfessionsFrame["Professions" .. key .. "Tab"]
+      local gameTab = blizzard.Frame()["Professions" .. key .. "Tab"]
       if gameTab and gameTab:IsShown() and gameTab:GetTop() and gameTab:GetLeft() then
         local top = gameTab:GetTop() - barTop
         tops[#tops + 1] = top
@@ -233,7 +235,7 @@ local function buildTab(bar)
   tab = CreateFrame("Frame", "MarginatorSideTab", bar)
   tab:EnableMouse(true)
   tab:SetSize(TAB_SIZE, TAB_SIZE)
-  tab:SetFrameLevel(ProfessionsFrame:GetFrameLevel() + 10)
+  tab:SetFrameLevel(blizzard.Frame():GetFrameLevel() + 10)
 
   local background = tab:CreateTexture(nil, "BACKGROUND")
   background:SetAllPoints(tab)
@@ -278,7 +280,7 @@ local function buildTab(bar)
 end
 
 function SideTab.Init()
-  if tab or not ProfessionsFrame or not ns.Panel.frame then
+  if tab or not blizzard.Frame() or not ns.Panel.frame then
     return
   end
   local bar = strip()
@@ -292,7 +294,7 @@ function SideTab.Init()
   regenFrame = CreateFrame("Frame")
   regenFrame:SetScript("OnEvent", onRegenEnabled)
 
-  ProfessionsFrame:HookScript("OnShow", placeSoon)
+  blizzard.Frame():HookScript("OnShow", placeSoon)
 
   -- Some addons open their panel without calling our tab. Our own frame, so
   -- SetScript is safe.

@@ -36,8 +36,8 @@ local function onInit(_, frame, elementData)
 end
 
 function RowTint.Init()
-  local page = ProfessionsFrame.CraftingPage
-  local box = page and page.RecipeList and page.RecipeList.ScrollBox
+  local list = ns.Integrations.Blizzard.RecipeList()
+  local box = list and list.ScrollBox
   if not box or not box.RegisterCallback then
     return
   end

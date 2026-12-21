@@ -1,0 +1,8 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Script file="TradeSkill.lua"/>
+  <Script file="Bank.lua"/>
+  <Script file="Items.lua"/>
+  <Script file="Spells.lua"/>
+  <Script file="Player.lua"/>
+  <Script file="ProfessionsFrame.lua"/>
+</Ui>

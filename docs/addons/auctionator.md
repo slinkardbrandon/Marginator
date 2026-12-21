@@ -1,6 +1,6 @@
 # Auctionator
 
-Auctionator is a popular auction house addon and Marginator's one hard dependency. It scans the auction house and stores prices. Read this before changing `Integrations/Auctionator/`, `Data/Prices.lua`, `Data/Market/`, `Data/Cart.lua`, `Data/DataAge.lua` or `Data/API.lua`.
+Auctionator is a popular auction house addon and Marginator's one hard dependency. It scans the auction house and stores prices. Read this before changing `Integrations/Auctionator/`, `Data/Prices.lua`, `Data/Market/`, `Data/Cart/`, `Data/DataAge.lua` or `Data/API.lua`.
 
 Source paths below are relative to `<WoW>/_forever_/Interface/AddOns/Auctionator/`.
 

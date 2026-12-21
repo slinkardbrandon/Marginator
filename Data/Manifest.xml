@@ -1,11 +1,11 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
   <Script file="DataAge.lua"/>
-  <Script file="Cart.lua"/>
-  <Script file="Bank.lua"/>
+  <Include file="Cart\Manifest.xml"/>
+  <Include file="Bank\Manifest.xml"/>
   <Script file="Prices.lua"/>
   <Script file="SaleRate.lua"/>
-  <Script file="Recipes.lua"/>
-  <Script file="Snapshot.lua"/>
+  <Include file="Recipes\Manifest.xml"/>
+  <Include file="Snapshot\Manifest.xml"/>
   <Include file="Market\Manifest.xml"/>
   <Script file="API.lua"/>
 </Ui>

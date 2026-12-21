@@ -6,6 +6,22 @@ local FENCES = {
   Auctionator = "Integrations/Auctionator/",
   TSM_API = "Integrations/TSM/",
   TSM_APPHELPER_LOAD_DATA = "Integrations/TSM/",
+  C_TradeSkillUI = "Integrations/Blizzard/",
+  BankFrame = "Integrations/Blizzard/",
+  C_Container = "Integrations/Blizzard/",
+  C_Item = "Integrations/Blizzard/",
+  GetItemCount = "Integrations/Blizzard/",
+  Constants = "Integrations/Blizzard/",
+  NUM_BAG_SLOTS = "Integrations/Blizzard/",
+  GetSpellBaseCooldown = "Integrations/Blizzard/",
+  C_Spell = "Integrations/Blizzard/",
+  UnitCastingInfo = "Integrations/Blizzard/",
+  UnitName = "Integrations/Blizzard/",
+  GetRealmName = "Integrations/Blizzard/",
+  GetMoney = "Integrations/Blizzard/",
+  GetProfessions = "Integrations/Blizzard/",
+  GetProfessionInfo = "Integrations/Blizzard/",
+  ProfessionsFrame = "Integrations/Blizzard/",
 }
 
 local SCANNED = { "Static", "Core", "Data", "Integrations", "UI" }

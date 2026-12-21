@@ -33,7 +33,7 @@ end
 -- A tracker row opens the overlay on the Queue tab, when that profession's
 -- recipes are on screen. Otherwise nothing.
 local function onRowClick(item)
-  local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+  local page = ns.Integrations.Blizzard.CraftingPage()
   if not page or not page:IsShown() or not ns.Recipes.IsProfessionOpen(item.professionID) then
     return
   end

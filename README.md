@@ -187,30 +187,16 @@ Every craft from the last 7 days, per character, with its break-even when you ma
 - Sale rate needs TradeSkillMaster with its desktop app data.
 - Prices are the lowest listing from your last Auctionator scan. They say nothing about depth.
 
-## Farminator
-
-Farminator is a second addon in the same download. It lists zones for your level and gathering skills, with what you can gather or fish there and what it sells for.
-
-- Open it with `/farminator` (or `/farm`). It needs Marginator and Auctionator; GatherMate2 with GatherMate2_Data is optional and supplies herb and ore node counts.
-- "Gathering" ranks zones by gather value: node count times price, summed over herbs and ore you can gather. It is a relative ordering, not income.
-- "Fishing" ranks zones by the best water's expected copper per cast, at your catch chance with the best lure in your bags. It shows that as gold per hour, using your average bite time from FishMate when it has 5 catches and 13.5 seconds per cast otherwise.
-- Fish that only bite at night, by day or in one season count only when they're biting at the current server time. The footer shows which 6 hour server period is used.
-- Click a zone to see each herb or ore with its node count and price, and each water with its catch chance and catches.
-- Prices use Marginator's sell price, so both addons agree on an item. A missing price shows as unknown and adds nothing.
-- Level ranges are colored by difficulty, and contested or enemy zones get a PvP tag. Nothing is hidden.
-- Without GatherMate2, it shows fishing only.
-- Catch tables and zone fishing levels are adapted from FishMate by AndreiBerkut (MIT). Herb, ore and zone tables are hand-entered and not yet checked on WoW Forever.
-
 ## Development
 
 ```
-luacheck Core Data UI Main.lua spec Farminator
+luacheck Core Data UI Main.lua spec
 busted
 ```
 
 Both need Lua 5.1 with `luacheck` and `busted` installed through LuaRocks. CI runs them on every pull request and push to `main`. Per-platform setup notes are in `AGENTS.md`.
 
-To play from a clone, link both addons into `Interface\AddOns`: `Marginator` to the repo root and `Farminator` to the repo's `Farminator` folder. `AGENTS.md` has the exact commands. The release zip doesn't need this; it already holds two folders.
+To play from a clone, link the repo root into `Interface\AddOns` as `Marginator`. `AGENTS.md` has the exact commands. The release zip doesn't need this.
 
 ## License
 

@@ -42,7 +42,11 @@ What does not come with the repo:
 
 ## Sample data
 
-`docs/samples/` holds real Auctionator, TSM and ForeverLedger data, trimmed to about 10 recipes and anonymized. Read it before guessing at a data shape, especially when you can't reach the game. Its `README.md` explains the encodings. Refresh it with `python3 tools/snapshot-samples.py` on a machine with the game installed.
+`docs/addons/*.sample.lua` hold real Auctionator, TSM and ForeverLedger data, trimmed to about 10 recipes and anonymized. Read them before guessing at a data shape, especially when you can't reach the game. Each addon doc's "Sample" section explains its encodings.
+
+- They are generated; don't edit them by hand. Refresh with `python3 -I -B tools/snapshot-samples.py` on a machine with the game installed, after a `/reload` or logout.
+- The owner's characters become `AltN` and other players `PlayerN`. The script only knows the name fields in `OTHER_PLAYER_KEYS`; add a new one there.
+- It writes nothing if a known character name, player name or account ID survives. TSM is optional; ForeverLedger is required because it picks the recipes.
 
 ## WoW Forever is newer than your training data
 

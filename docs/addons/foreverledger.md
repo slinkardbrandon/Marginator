@@ -48,4 +48,11 @@ File: `WTF/Account/<account>/SavedVariables/ForeverLedger.lua`, global `ForeverL
 
 ## Sample
 
-Real data, trimmed and anonymized: `docs/samples/foreverledger.lua`. `docs/samples/README.md` explains the encodings.
+Real data, trimmed and anonymized: `foreverledger.sample.lua`, next to this file. It holds `SavedVariables/ForeverLedger.lua`. Marginator reads none of it, but it's the only sample with recipes, reagents and items per craft, which Marginator gets live from `C_TradeSkillUI`.
+
+Table shape is kept, but long lists of records are cut to 5 entries, in their original order, and item-keyed tables to the sample item set. `recipeBook` is the exception: it keeps recipes outside the set (53 across 12 professions as of Dec 21, plus an empty `''` key with none, which the real data has too). Some formats, as observed:
+
+- `history`: `"day:low:high|..."`, with days since 1970-01-01.
+- `historyHourly`: the same, but hours since 1970-01-01, with a quantity on the end.
+- `prices[realm][item].l`: `"price:cumulativeQty,..."`, the listings ladder from the last scan.
+- `recipeBook` and `chars[*].profs[*].recipes` map the recipe spell ID to `{n = name, out = itemID, oq = items per craft, r = {{itemID, qty}, ...}}`. `oq` is usually 1; bandages, ammo and the like run higher.

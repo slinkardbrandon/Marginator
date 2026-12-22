@@ -105,10 +105,11 @@ The short version:
 | `Integrations/` | one guarded call per upstream function: `<Upstream>/<Variant>/`, only `Forever/` today, picked by `.toc` load conditions | the only place an upstream global is read; return the contract's failure value, never throw |
 | `Data/` | reshapes what `Integrations/` returns for `Core/` and `UI/` | no upstream globals; call `ns.Integrations`; return nil when a source has nothing |
 | `UI/` | frames | no business rules; call into `Core/`; reach Blizzard's frames and APIs through `ns.Integrations.Blizzard` |
-| `Main.lua` | saved variables, events, slash commands | |
+| `Main/` | saved variables, events, slash commands | |
 | `spec/` | busted tests: `Core/`, golden tests for `Data/` in `spec/data/`, adapter contracts in `spec/integrations/`, lint fences | |
 
-- Each file starts with `local _, ns = ...` and attaches one module to `ns`. `Main.lua` uses `local ADDON, ns = ...`.
+- Each file starts with `local _, ns = ...` and attaches one module to `ns`. `Main/Handlers.lua` uses `local ADDON, ns = ...` for the addon name.
+- A large module is a folder, like `UI/Panel/`: its `Init.lua` creates the module table and loads first in the folder's `Manifest.xml`. Files in it share private helpers and state through `<Module>.internal` (and `Batch.state`), never through new globals.
 - New logic that can be pure goes in `Core/` with tests written first.
 - A missing price is nil and shown as unknown. It is never treated as zero.
 - Before writing a small helper inline, look for one in `Core/` or `UI/Style.lua`.
@@ -116,7 +117,7 @@ The short version:
 ## Lint and tests
 
 ```
-luacheck Core Data Integrations UI Main.lua spec
+luacheck Core Data Integrations UI Main spec
 busted
 ```
 
@@ -198,7 +199,7 @@ Not confirmed in-game as of 2026-12-01. Guard these and ask the owner before bui
 
 - `Core/` plus its spec file is self-contained and fully testable. It is the safe thing to hand to a subagent or a smaller model, and several can run at once if each owns its own files.
 - `Data/` and `UI/` call APIs nobody here can run. Give them to the strongest model available, and tell it to check each call against the installed addon source first.
-- These files are touched by almost every feature, so they get one writer at a time: `Main.lua`, `UI/Panel.lua`, `UI/Batch.lua`, `UI/QueueView.lua`, `Marginator.toc`, `spec/helper.lua`, `.luacheckrc`, `README.md`, `CHANGELOG.md`. When fanning out, let the workers write new files and have one agent do the wiring afterwards.
+- These files are touched by almost every feature, so they get one writer at a time: `Main/`, every `Manifest.xml`, the `Init.lua` of `UI/Panel/`, `UI/Batch/` and `UI/QueueView/`, `UI/Panel/Build.lua`, `UI/Panel/Render.lua`, `Marginator.toc`, `spec/helper.lua`, `.luacheckrc`, `README.md`, `CHANGELOG.md`. When fanning out, let the workers write new files and have one agent do the wiring afterwards.
 - A brief for a worker names its files, the contract it must meet, the lint and test commands, and that it must not commit. It also says the game cannot be run.
 - A worker reports what it ran and what it could not verify. Read its diff before repeating its claims.
 

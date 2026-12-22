@@ -105,7 +105,7 @@ describe("TSM adapter contract", function()
     _G.TSM_APPHELPER_LOAD_DATA = function() end
     _G.hooksecurefunc = boom
     assert.has_no.errors(function()
-      helper.loadAddon({ skip = { "Data", "UI", "Main.lua" } })
+      helper.loadAddon({ skip = { "Data", "UI", "Main" } })
     end)
   end)
 

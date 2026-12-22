@@ -1,0 +1,10 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Script file="Init.lua"/>
+  <Script file="Tooltip.lua"/>
+  <Script file="Rows.lua"/>
+  <Script file="RowBuild.lua"/>
+  <Script file="Summary.lua"/>
+  <Script file="Refresh.lua"/>
+  <Script file="Contents.lua"/>
+  <Script file="Create.lua"/>
+</Ui>

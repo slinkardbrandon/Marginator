@@ -88,12 +88,12 @@ local function loadPath(path, ns)
 end
 
 -- opts: toc (default "Marginator.toc"), gameType (default "camelot"),
--- skip (default { "UI", "Main.lua" }): toc lines whose first path segment
+-- skip (default { "UI", "Main" }): toc lines whose first path segment
 -- is listed are not loaded. Returns a fresh namespace.
 function helper.loadAddon(opts)
   opts = opts or {}
   local gameType = opts.gameType or "camelot"
-  local skip = opts.skip or { "UI", "Main.lua" }
+  local skip = opts.skip or { "UI", "Main" }
   local ns = {}
   for _, line in ipairs(helper.readToc(opts.toc or "Marginator.toc")) do
     local allowed = (line.allow == nil or contains(line.allow, gameType))
@@ -107,7 +107,7 @@ end
 
 -- Static and Core only: the pure files the unit specs exercise.
 function helper.load()
-  return helper.loadAddon({ skip = { "Integrations", "Data", "UI", "Main.lua" } })
+  return helper.loadAddon({ skip = { "Integrations", "Data", "UI", "Main" } })
 end
 
 -- overrides: { auction = {[itemID]=copper}, vendor = {...}, saleRate = {...},

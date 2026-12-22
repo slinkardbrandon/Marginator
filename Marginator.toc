@@ -16,4 +16,4 @@ Integrations\TSM\Forever\Manifest.xml [AllowLoadGameType camelot][ExcludeLoadGam
 Integrations\Blizzard\Forever\Manifest.xml [AllowLoadGameType camelot][ExcludeLoadGameType classic, standard]
 Data\Manifest.xml
 UI\Manifest.xml
-Main.lua
+Main\Manifest.xml

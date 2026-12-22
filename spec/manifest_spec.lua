@@ -3,7 +3,7 @@ local helper = require("spec.helper")
 -- The .toc and the folder manifests decide what the game loads. These tests
 -- keep them in step with the files on disk.
 local TOC = "Marginator.toc"
-local FOLDERS = { "Static", "Core", "Data", "Integrations", "UI" }
+local FOLDERS = { "Static", "Core", "Data", "Integrations", "UI", "Main" }
 
 local function listFiles(pattern)
   local existing = {}

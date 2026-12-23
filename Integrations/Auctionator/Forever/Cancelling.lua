@@ -14,6 +14,9 @@ local TOOLTIP = "After the auction house cut (Marginator)"
 -- The frame already hooked. hooksecurefunc cannot be undone, so a frame is
 -- hooked once, ever.
 local hookedFrame
+-- The icon built for a frame, kept so a retry after a failed hook does not
+-- build a second one.
+local iconFrame, builtIcon
 
 local function totalUpdatedEvent()
   local addon = Auctionator
@@ -76,12 +79,16 @@ function Adapter.HookCancellingTotals()
     return
   end
 
-  local ok, icon = pcall(createIcon, frame)
-  if not ok then
-    return
+  if iconFrame ~= frame then
+    local ok, created = pcall(createIcon, frame)
+    if not ok then
+      return
+    end
+    iconFrame, builtIcon = frame, created
   end
+  local frameIcon = builtIcon
   local hooked = pcall(hooksecurefunc, frame, "ReceiveEvent", function(self, eventName, onSale, pending)
-    pcall(rewrite, self, icon, eventName, onSale, pending)
+    pcall(rewrite, self, frameIcon, eventName, onSale, pending)
   end)
   if hooked then
     hookedFrame = frame

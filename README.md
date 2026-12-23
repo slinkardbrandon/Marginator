@@ -84,6 +84,7 @@ The build queue holds one batch per character and tracks each recipe until it is
 | `Craft 20` | Your bags cover that many. Click it to craft them. |
 | `+12% (18%)` | The target is met and the row sits under "Ready to list". It shows the margin at today's price, with the margin planned at batch start in brackets. |
 
+- Cost, Sale and Profit show each row's money for its whole target. Cost is what the reagents were worth at batch start, Sale is today's cheapest listing after the auction house cut, so the rows add up to the summary's Profit. `?` means the item has no price in your last scan. Part rows leave these blank.
 - Hover a row for its reagents: how many are needed, how many are in the bank and how many to buy.
 - Three errand lines cover what is left of the whole batch: what to buy at the auction house, what to buy from a vendor, and what to fetch from your bank.
 - "Shop" puts the missing auction reagents on an Auctionator shopping list named "Marginator", with quantities. At the auction house it starts searching straight away.
@@ -96,7 +97,7 @@ The build queue holds one batch per character and tracks each recipe until it is
 - Where a reagent comes from is decided when the batch starts and does not change with later prices.
 - "Ready to list" is your posting checklist. Remove rows as you post them, or press "Clear" to end the batch.
 - A ready row turns orange with a warning icon when today's price means a loss, a margin under your thin threshold, or a possible bait listing. That is a nudge to double-check, not a verdict. Hover it for what you spent, what it returns today and the margins.
-- The tracker shows the summary, the countdown, each row's progress and state, and the errand lines with Shop and Withdraw. Editing stays on the Queue tab.
+- The tracker shows the summary, the countdown, each row's progress, money and state, and the errand lines with Shop and Withdraw. Editing stays on the Queue tab.
 - Click a tracker row to open the overlay on the Queue tab, when that profession's recipes are on screen.
 - The tracker hides when the batch finishes or the overlay opens. Its `x` turns it off until the next "Start batch" or `/marginator queue`. It can be dragged anywhere.
 - Drag the tracker's bottom-right corner to resize it. Size and position stick across `/reload`.
@@ -155,6 +156,10 @@ A panel right of the tab strip shows the recipe selected in Blizzard's list, at 
 - AH cut, profit and break-even per item.
 - Break-even is the lowest listing that still covers the reagents after the auction house cut: `ceil(cost / (yield * 0.95))`. Relisting deposits aren't included.
 - The `x` hides it until `/marginator panel`.
+
+### Auctionator's Cancelling tab
+
+Auctionator's total on the Cancelling tab counts what buyers pay, so the mail always brings less. Marginator rewrites it to what you get after the auction house cut, for what is on sale and what is pending. A coin icon beside the total marks it as Marginator's; hover it to check.
 
 ### Craft log
 

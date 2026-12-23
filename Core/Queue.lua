@@ -315,18 +315,29 @@ function Queue.Totals(queue)
   return totals
 end
 
+-- One item's money for its whole target: cost frozen at batch start, sale at
+-- today's price after the cut. `sale` is a Price.Sell result or nil; with no
+-- sale, sale and profit are nil and cost is still set.
+function Queue.ItemMoney(item, sale, afterCut)
+  local money = { cost = item.costPerCraft * item.quantity }
+  if sale then
+    money.sale = ns.Profit.Revenue(sale.price, item.yield, afterCut) * item.quantity
+    money.profit = money.sale - money.cost
+  end
+  return money
+end
+
 -- Profit for the whole batch at today's sale prices, against the spend frozen
 -- at batch start. saleFor(itemID) returns a Price.Sell result or nil. Nil
 -- when any item has no sale: a missing price is unknown, never zero.
 function Queue.LiveProfit(queue, saleFor, afterCut)
   local profit = 0
   for _, item in ipairs(queue.items) do
-    local sale = saleFor(item.outputItemID)
-    if not sale then
+    local itemProfit = Queue.ItemMoney(item, saleFor(item.outputItemID), afterCut).profit
+    if not itemProfit then
       return nil
     end
-    local revenue = ns.Profit.Revenue(sale.price, item.yield, afterCut) * item.quantity
-    profit = profit + revenue - item.costPerCraft * item.quantity
+    profit = profit + itemProfit
   end
   return profit
 end

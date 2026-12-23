@@ -180,3 +180,132 @@ describe("Auctionator adapter contract", function()
     end)
   end)
 end)
+
+describe("Auctionator cancelling totals hook", function()
+  local saved, hookCalls, frameCalls, postHookCalls
+
+  local GLOBALS = { "GetMoneyString", "hooksecurefunc", "CreateFrame", "Auctionator", "AuctionatorCancellingFrame" }
+
+  local function stubFrame()
+    local frame = { shown = false, scripts = {} }
+    function frame:SetSize() end
+    function frame:SetPoint() end
+    function frame:Show() self.shown = true end
+    function frame:Hide() self.shown = false end
+    function frame:EnableMouse() end
+    function frame:SetScript(name, fn) self.scripts[name] = fn end
+    function frame:CreateTexture()
+      return { SetAllPoints = function() end, SetTexture = function() end }
+    end
+    return frame
+  end
+
+  -- Auctionator's frame: ReceiveEvent writes its gross total, as
+  -- Source_LegacyAH/Tabs/Cancelling/Mixins/Main.lua does.
+  local function cancellingFrame()
+    local text
+    local frame = {
+      Total = {
+        SetText = function(_, value) text = value end,
+        GetText = function() return text end,
+      },
+    }
+    function frame:ReceiveEvent(eventName, onSale, pending)
+      if eventName == "TotalUpdated" then
+        self.Total:SetText("Total on sale: " .. onSale .. " (" .. pending .. " pending)")
+      end
+    end
+    return frame
+  end
+
+  before_each(function()
+    saved = {}
+    for _, name in ipairs(GLOBALS) do
+      saved[name] = _G[name]
+    end
+    hookCalls, frameCalls, postHookCalls = 0, 0, 0
+    -- Ignores the second argument (separate thousands) on purpose: the tests
+    -- only care which copper value lands where.
+    _G.GetMoneyString = function(copper) return "<" .. copper .. ">" end
+    _G.hooksecurefunc = function(t, name, fn)
+      hookCalls = hookCalls + 1
+      local orig = t[name]
+      t[name] = function(...)
+        orig(...)
+        postHookCalls = postHookCalls + 1
+        fn(...)
+      end
+    end
+    _G.CreateFrame = function()
+      frameCalls = frameCalls + 1
+      return stubFrame()
+    end
+    _G.Auctionator = { Cancelling = { Events = { TotalUpdated = "TotalUpdated" } }, Constants = { AfterAHCut = 0.95 } }
+    _G.AuctionatorCancellingFrame = cancellingFrame()
+  end)
+
+  after_each(function()
+    for _, name in ipairs(GLOBALS) do
+      _G[name] = saved[name]
+    end
+  end)
+
+  local function install()
+    local adapter = helper.loadAddon().Integrations.Auctionator
+    adapter.HookCancellingTotals()
+    return adapter
+  end
+
+  local function fire(eventName, onSale, pending)
+    local frame = _G.AuctionatorCancellingFrame
+    frame:ReceiveEvent(eventName, onSale, pending)
+    return frame.Total:GetText()
+  end
+
+  it("rewrites the total to after-cut copper", function()
+    install()
+    assert.equal("Total on sale after cut: <95000> (<23752> pending)", fire("TotalUpdated", 100000, 25003))
+  end)
+
+  it("leaves out the pending part when nothing is pending", function()
+    install()
+    assert.equal("Total on sale after cut: <95000>", fire("TotalUpdated", 100000, 0))
+  end)
+
+  it("leaves Auctionator's text for any other event", function()
+    install()
+    local frame = _G.AuctionatorCancellingFrame
+    frame.Total:SetText("untouched")
+    assert.equal("untouched", fire("SomethingElse", 100000, 25003))
+  end)
+
+  it("leaves the gross text when the cut is missing", function()
+    _G.Auctionator.Constants = {}
+    install()
+    local text
+    assert.has_no.errors(function()
+      text = fire("TotalUpdated", 100000, 25003)
+    end)
+    assert.equal("Total on sale: 100000 (25003 pending)", text)
+  end)
+
+  it("retries when the frame appears later", function()
+    _G.AuctionatorCancellingFrame = nil
+    local adapter = helper.loadAddon().Integrations.Auctionator
+    assert.has_no.errors(adapter.HookCancellingTotals)
+    assert.equal(0, hookCalls)
+
+    _G.AuctionatorCancellingFrame = cancellingFrame()
+    adapter.HookCancellingTotals()
+    assert.equal("Total on sale after cut: <95000> (<23752> pending)", fire("TotalUpdated", 100000, 25003))
+  end)
+
+  it("hooks a frame only once", function()
+    local adapter = install()
+    adapter.HookCancellingTotals()
+    fire("TotalUpdated", 100000, 25003)
+    assert.equal(1, hookCalls)
+    assert.equal(1, postHookCalls)
+    assert.equal(1, frameCalls)
+  end)
+end)

@@ -89,8 +89,25 @@ function View:BuildContents()
   rule:SetPoint("TOPLEFT", auctionLine, "TOPLEFT", 0, 2)
   rule:SetPoint("TOPRIGHT", auctionLine, "TOPRIGHT", 0, 2)
 
+  -- Labels over the rows' money cells. The list sits 18px in from the right
+  -- for its scroll bar, so the header does too.
+  frame.MoneyHeader = CreateFrame("Frame", nil, frame)
+  frame.MoneyHeader:SetHeight(fontSize + 6)
+  frame.MoneyHeader:SetPoint("TOPLEFT", frame.Countdown, "BOTTOMLEFT", -2, 0)
+  frame.MoneyHeader:SetPoint("TOPRIGHT", frame.Countdown, "BOTTOMRIGHT", -18, 0)
+  local offset, width = internal.moneyLayout(fontSize, self.compact)
+  for index = #internal.MONEY_FIELDS, 1, -1 do
+    local label = Style.CreateText(frame.MoneyHeader, "GameFontNormal", "RIGHT", fontSize)
+    label:SetWidth(width)
+    label:SetPoint("RIGHT", frame.MoneyHeader, "RIGHT", -offset, 0)
+    label:SetText(internal.MONEY_FIELDS[index])
+    Style.SetColor(label, COLORS.GOLD)
+    offset = offset + width
+  end
+  frame.MoneyHeader:Hide()
+
   frame.ScrollBox = CreateFrame("Frame", nil, frame, "WowScrollBoxList")
-  frame.ScrollBox:SetPoint("TOPLEFT", frame.Countdown, "BOTTOMLEFT", -2, -2)
+  frame.ScrollBox:SetPoint("TOPLEFT", frame.MoneyHeader, "BOTTOMLEFT", 0, -2)
   frame.ScrollBox:SetPoint("BOTTOMRIGHT", auctionLine, "TOPRIGHT", -18, 6)
 
   frame.ScrollBar = CreateFrame("EventFrame", nil, frame, "MinimalScrollBar")

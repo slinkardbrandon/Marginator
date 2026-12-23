@@ -9,7 +9,7 @@ ns.Tracker = Tracker
 local Style = ns.Style
 local COLORS = Style.COLORS
 
-local BASE_WIDTH = 260
+local BASE_WIDTH = 410
 local VISIBLE_ROWS = 8
 -- Resize limits. Under the minimum the row columns crowd the name out.
 local MIN_ROWS = 3

@@ -722,6 +722,43 @@ describe("Queue", function()
     end)
   end)
 
+  describe("ItemMoney", function()
+    local item = { costPerCraft = 1000, yield = 3, quantity = 4 }
+
+    it("gives cost, sale and profit for the whole target", function()
+      local money = Queue.ItemMoney(item, { price = 500 }, 0.95)
+      -- floor(500 * 3 * 0.95) = 1425 per craft
+      assert.are.same({ cost = 4000, sale = 5700, profit = 1700 }, money)
+    end)
+
+    it("keeps the cost and leaves sale and profit unknown with no sale", function()
+      local money = Queue.ItemMoney(item, nil, 0.95)
+      assert.are.equal(4000, money.cost)
+      assert.is_nil(money.sale)
+      assert.is_nil(money.profit)
+    end)
+
+    it("sums to LiveProfit across items with different yields", function()
+      local queue = {
+        items = {
+          { outputItemID = 1, costPerCraft = 1000, yield = 3, quantity = 4 },
+          { outputItemID = 2, costPerCraft = 300, yield = 1, quantity = 5 },
+        },
+      }
+      local prices = { [1] = 500, [2] = 333 }
+      local function saleFor(itemID)
+        return { price = prices[itemID] }
+      end
+      local sum = 0
+      for _, entry in ipairs(queue.items) do
+        sum = sum + Queue.ItemMoney(entry, saleFor(entry.outputItemID), 0.95).profit
+      end
+      -- item 1: 5700 - 4000 = 1700; item 2: floor(333 * 0.95) = 316, 1580 - 1500 = 80
+      assert.are.equal(1780, sum)
+      assert.are.equal(sum, Queue.LiveProfit(queue, saleFor, 0.95))
+    end)
+  end)
+
   describe("ListingCheck", function()
     local function item(overrides)
       local base = { costPerCraft = 100, profitPerCraft = 80, yield = 1, made = 4 }

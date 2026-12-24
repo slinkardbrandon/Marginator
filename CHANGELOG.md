@@ -6,6 +6,8 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Added
 
+- Auctionator's Cancelling tab: the total on sale and pending now shows what you get after the auction house cut, marked with Marginator's coin icon.
+- Build queue: each row shows Cost, Sale and Profit for its whole target, under a header, on the Queue tab and the tracker. The tracker starts wider to fit them.
 - Craft today: "Unhide N" in the footer brings back recipes hidden with `x`, without a `/reload`.
 - The build queue tracker resizes from its bottom-right corner and remembers its size.
 - The craft log resizes from its bottom-right corner and remembers its size.

@@ -4,6 +4,7 @@
 -- reads a fenced global through a door luacheck does not watch.
 local FENCES = {
   Auctionator = "Integrations/Auctionator/",
+  AuctionatorCancellingFrame = "Integrations/Auctionator/",
   TSM_API = "Integrations/TSM/",
   TSM_APPHELPER_LOAD_DATA = "Integrations/TSM/",
   C_TradeSkillUI = "Integrations/Blizzard/",

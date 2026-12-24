@@ -34,6 +34,7 @@ local FALLBACKS = {
     ReplaceShoppingList = function()
       return 0, 0
     end,
+    HookCancellingTotals = returnNothing,
   },
   TSM = {
     IsAvailable = returnFalse,

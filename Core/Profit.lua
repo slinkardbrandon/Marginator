@@ -99,6 +99,15 @@ function Profit.Revenue(price, yield, afterCut)
   return math.floor(price * yield * afterCut + EPSILON)
 end
 
+-- Auctionator's cancelling totals (gross copper on sale and pending) after the
+-- auction house cut. Nil, nil when the cut or either total is unknown.
+function Profit.AfterCutTotals(onSale, pending, afterCut)
+  if type(onSale) ~= "number" or type(pending) ~= "number" or type(afterCut) ~= "number" then
+    return nil, nil
+  end
+  return Profit.Revenue(onSale, 1, afterCut), Profit.Revenue(pending, 1, afterCut)
+end
+
 -- The lowest per-item listing that still covers `cost` (one craft's reagents)
 -- after the auction house cut. Deposits are not included.
 function Profit.BreakEven(cost, yield, afterCut)

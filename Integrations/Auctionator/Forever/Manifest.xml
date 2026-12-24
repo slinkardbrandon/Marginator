@@ -3,4 +3,5 @@
   <Script file="Constants.lua"/>
   <Script file="ScanTime.lua"/>
   <Script file="PriceHistory.lua"/>
+  <Script file="Cancelling.lua"/>
 </Ui>

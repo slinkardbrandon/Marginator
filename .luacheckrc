@@ -22,7 +22,7 @@ read_globals = {
 files["spec"] = { std = "+busted" }
 -- Each upstream is read only inside its own adapter folder
 -- (spec/lint_fence_spec.lua checks this stays true).
-files["Integrations/Auctionator/**/*.lua"] = { read_globals = { "Auctionator" } }
+files["Integrations/Auctionator/**/*.lua"] = { read_globals = { "Auctionator", "AuctionatorCancellingFrame" } }
 files["Integrations/TSM/**/*.lua"] = { read_globals = { "TSM_API", "TSM_APPHELPER_LOAD_DATA" } }
 files["Integrations/Blizzard/**/*.lua"] = {
   read_globals = {

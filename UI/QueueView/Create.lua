@@ -9,9 +9,11 @@ function QueueView.RowHeight(fontSize)
   return fontSize + 8
 end
 
--- Height of everything but the rows: summary, countdown and errand lines.
+-- Height of everything but the rows: summary, countdown, money header and
+-- errand lines.
 function QueueView.ChromeHeight(fontSize, compact)
   local height = (fontSize + 6) * 2 + 2 + (fontSize + 12) + (fontSize + 6) + (fontSize + 12) + 6
+  height = height + fontSize + 6
   if not compact then
     height = height + fontSize + 12
   end

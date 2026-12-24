@@ -24,6 +24,7 @@ function View:ShowNoQueue()
   local frame = self.frame
   self:SetSummary({ "No batch." })
   frame.EmptyLabel:Show()
+  frame.MoneyHeader:Hide()
   frame.Auction:SetText("")
   frame.Vendor:SetText("")
   frame.Bank:SetText("")
@@ -68,6 +69,7 @@ function View:ShowQueue(queue)
   lines[#lines + 1] = profitText(queue, totals.profit)
   self:SetSummary(lines)
   frame.EmptyLabel:Hide()
+  frame.MoneyHeader:Show()
 
   local toBuy, vendor, bank = 0, {}, {}
   for _, entry in ipairs(Batch.QueueEntries(queue)) do

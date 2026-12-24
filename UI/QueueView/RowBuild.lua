@@ -14,6 +14,23 @@ local BASE_STATE_WIDTH = 80
 local BASE_STEP_WIDTH = 16
 local BASE_COUNT_WIDTH = 50
 local BASE_TIME_WIDTH = 40
+local BASE_MONEY_WIDTH = 50
+
+-- The money cells, left to right. Each holds Queue.ItemMoney's field of the
+-- same name.
+local MONEY_FIELDS = { "Cost", "Sale", "Profit" }
+internal.MONEY_FIELDS = MONEY_FIELDS
+
+-- Where the money cells sit in a row: the right edge of the rightmost one,
+-- measured in from the row's right edge, and one cell's width. The header
+-- in Contents.lua lines up with these.
+function internal.moneyLayout(fontSize, compact)
+  local offset = Style.Scaled(BASE_STATE_WIDTH, fontSize)
+  if not compact then
+    offset = offset + Style.Scaled(BASE_REMOVE_WIDTH, fontSize)
+  end
+  return offset, Style.Scaled(BASE_MONEY_WIDTH, fontSize)
+end
 
 local SHIFT_STEP = 5
 
@@ -45,8 +62,9 @@ function View:BuildRow(row)
   local compact = self.compact
   Style.StyleRow(row)
 
-  -- Right to left. Full: Remove, State, Time, Plus, Count, Minus.
-  -- Compact: State, Count. Name fills the rest.
+  -- Right to left. Full: Remove, State, Profit, Sale, Cost, Time, Plus,
+  -- Count, Minus. Compact: State, Profit, Sale, Cost, Count. Name fills the
+  -- rest.
   local offset = 0
   if not compact then
     row.Remove = Style.TextButton(row, "x", Style.Scaled(BASE_REMOVE_WIDTH, fontSize), fontSize, function()
@@ -68,7 +86,17 @@ function View:BuildRow(row)
   end)
   row.State:SetScript("OnEnter", function() internal.showTooltip(row) end)
   row.State:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  offset = offset + row.State:GetWidth()
+
+  -- moneyLayout counts Remove and State, so the header can share it.
+  local moneyWidth
+  offset, moneyWidth = internal.moneyLayout(fontSize, compact)
+  for index = #MONEY_FIELDS, 1, -1 do
+    local cell = Style.CreateText(row, "GameFontHighlight", "RIGHT", fontSize)
+    cell:SetWidth(moneyWidth)
+    cell:SetPoint("RIGHT", row, "RIGHT", -offset, 0)
+    row[MONEY_FIELDS[index]] = cell
+    offset = offset + moneyWidth
+  end
 
   if not compact then
     row.Time = Style.CreateText(row, "GameFontHighlight", "RIGHT", fontSize)

@@ -18,6 +18,31 @@ local STATE_COLORS = {
   blocked = COLORS.WARNING,
 }
 
+-- Blank money cells, for part and divider rows.
+local function clearMoney(row)
+  for _, field in ipairs(internal.MONEY_FIELDS) do
+    row[field]:SetText("")
+  end
+end
+
+-- Cost is frozen at batch start, sale is today's price after the cut, so the
+-- rows add up to the summary's live profit. "?" when the sale is unknown.
+local function setMoney(row, item)
+  local money = ns.Queue.ItemMoney(item, ns.Market.Sale(item.outputItemID), ns.Prices.AfterCut())
+  row.Cost:SetText(Style.ShortMoney(money.cost))
+  row.Sale:SetText(Style.ShortMoney(money.sale))
+  row.Profit:SetText(Style.ShortMoney(money.profit))
+  Style.SetColor(row.Cost, COLORS.WHITE)
+  Style.SetColor(row.Sale, COLORS.WHITE)
+  if money.profit == nil then
+    Style.SetColor(row.Profit, COLORS.GREY)
+  elseif money.profit < 0 then
+    Style.SetColor(row.Profit, COLORS.BAD)
+  else
+    Style.SetColor(row.Profit, COLORS.GOOD)
+  end
+end
+
 -- An optional `color` overrides the colour for `kind`.
 local function setState(row, kind, text, color)
   row.State.Text:SetText(text)
@@ -32,6 +57,7 @@ function View:UpdatePartRow(row)
   row.Name:SetText(Batch.PartName(node))
   Style.SetColor(row.Name, COLORS.WHITE)
   row.Count:SetText(node.crafts)
+  clearMoney(row)
   if row.Time then
     row.Time:SetText(CraftTime.Format(CraftTime.NodeTime(node, ns.Recipes.CastTime)))
   end
@@ -62,6 +88,7 @@ function View:UpdateRow(row)
   row.Name:SetText(label)
   Style.SetColor(row.Name, isReady and COLORS.GREY or COLORS.WHITE)
   row.Count:SetText(item.made .. "/" .. item.quantity)
+  setMoney(row, item)
   if row.Time then
     if isReady then
       row.Time:SetText("")
@@ -91,6 +118,7 @@ local function initDividerRow(row, divider)
   row.Name:SetText(divider.label)
   Style.SetColor(row.Name, COLORS.GOLD)
   row.Count:SetText("")
+  clearMoney(row)
   row.State.Text:SetText("")
   row.State.kind = nil
   row.State:Hide()

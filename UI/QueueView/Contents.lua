@@ -54,6 +54,10 @@ function View:BuildContents()
 
   frame.Summary = Style.CreateText(frame, "GameFontHighlight", "LEFT", fontSize)
   frame.Summary:SetHeight(fontSize + 6)
+  -- CreateText turns wrapping off, which drops every line after the first.
+  -- SetSummary joins several lines with "\n", so they need it back on.
+  frame.Summary:SetWordWrap(true)
+  frame.Summary:SetJustifyV("TOP")
   frame.Summary:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, 0)
   frame.Summary:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
 

@@ -196,6 +196,7 @@ describe("Pane", function()
     assert.is_true(Pane.KeepOnLand({ kind = "profession", professionID = COOKING }, COOKING))
     assert.is_true(Pane.KeepOnLand({ kind = "all" }, COOKING))
     assert.is_true(Pane.KeepOnLand({ kind = "queue" }, COOKING))
+    assert.is_true(Pane.KeepOnLand({ kind = "history" }, COOKING))
   end)
 
   describe("Result", function()

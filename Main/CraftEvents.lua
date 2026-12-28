@@ -20,9 +20,7 @@ local function logCraft(spellID)
     yield = recipe.yield,
     cost = result.cost,
   }, time())
-  if ns.CraftLogWindow then
-    ns.CraftLogWindow.Refresh()
-  end
+  ns.CraftLogList.Refresh()
 end
 
 -- A recipe's ID is the spell ID of its cast, and the event fires once per

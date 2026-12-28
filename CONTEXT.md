@@ -13,7 +13,11 @@ The icon column on the hub's left: All professions, each profession, Queue and H
 _Avoid_: sidebar, strip
 
 **Entry**:
-What the rail has selected: `all`, `profession` or `queue`.
+What the rail has selected: `all`, `profession`, `queue` or `history`.
+
+**History**:
+The hub page that shows the craft log. The craft log window is the pop-up with the same list, for the auction house.
+_Avoid_: craft log tab
 
 **Parked**:
 Blizzard's `ProfessionsFrame` is open but held off screen while the hub shows.

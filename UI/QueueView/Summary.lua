@@ -31,8 +31,8 @@ function View:ShowNoQueue()
   frame.ShopButton:Hide()
   frame.WithdrawButton:Hide()
   if frame.CraftButton then
-    frame.CraftButton:SetEnabled(false)
-    frame.ClearButton:SetEnabled(false)
+    Style.SetEnabled(frame.CraftButton, false)
+    Style.SetEnabled(frame.ClearButton, false)
   end
 end
 
@@ -96,10 +96,10 @@ function View:ShowQueue(queue)
   setErrandLine(frame.Bank, "From your bank: ", bank)
 
   frame.ShopButton:Show()
-  frame.ShopButton:SetEnabled(toBuy > 0)
+  Style.SetEnabled(frame.ShopButton, toBuy > 0)
   frame.WithdrawButton:SetShown(ns.Bank.IsOpen() and #bank > 0)
   if frame.CraftButton then
-    frame.CraftButton:SetEnabled(true)
-    frame.ClearButton:SetEnabled(true)
+    Style.SetEnabled(frame.CraftButton, true)
+    Style.SetEnabled(frame.ClearButton, true)
   end
 end

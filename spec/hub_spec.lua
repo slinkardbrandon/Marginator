@@ -57,8 +57,8 @@ describe("Hub", function()
       assert.are.equal("picks", tab)
     end)
 
-    it("returns to Queue or All when the player closed the hub there", function()
-      for _, kind in ipairs({ "queue", "all" }) do
+    it("returns to Queue, All or History when the player closed the hub there", function()
+      for _, kind in ipairs({ "queue", "all", "history" }) do
         local closed = { kind = kind, professionID = ALCHEMY }
         -- The ID is briefly nil while a profession opens.
         for _, professionID in ipairs({ ALCHEMY, false }) do
@@ -71,8 +71,10 @@ describe("Hub", function()
 
     it("lands on a profession other than the last one open when the hub closed", function()
       for _, professionID in ipairs({ ALCHEMY, false }) do
-        local closed = { kind = "queue", professionID = professionID or nil }
-        assert.are.same({ kind = "profession", professionID = TAILORING }, (Hub.Land(TAILORING, true, closed)))
+        for _, kind in ipairs({ "queue", "history" }) do
+          local closed = { kind = kind, professionID = professionID or nil }
+          assert.are.same({ kind = "profession", professionID = TAILORING }, (Hub.Land(TAILORING, true, closed)))
+        end
       end
     end)
 
@@ -173,6 +175,12 @@ describe("Hub", function()
       assert.are.equal("close", closed())
     end)
 
+    it("leaves History up at the auction house or bank and closes it anywhere else", function()
+      assert.are.equal("stay", closed({ entryKind = "history", atService = true }))
+      assert.are.equal("close", closed({ entryKind = "history" }))
+      assert.are.equal("land", closed({ entryKind = "queue", atService = true }))
+    end)
+
     it("does nothing when the player closed the hub first", function()
       for _, atService in ipairs({ true, false }) do
         assert.are.equal("none", closed({ hubShown = false, atService = atService }))
@@ -199,6 +207,11 @@ describe("Hub", function()
       assert.are.equal("all", Hub.Scope(true, { kind = "all" }, ALCHEMY))
       assert.are.equal("all", Hub.Scope(true, { kind = "queue" }, nil))
       assert.are.equal("all", Hub.Scope(false, nil, nil))
+    end)
+
+    it("keeps results on History, which craft logging needs", function()
+      assert.are.equal("profession", Hub.Scope(true, { kind = "history" }, ALCHEMY))
+      assert.are.equal("all", Hub.Scope(true, { kind = "history" }, nil))
     end)
   end)
 
@@ -229,6 +242,16 @@ describe("Hub", function()
       assert.are.same({ "picks", "all", "learn" }, Hub.Tabs("all"))
       assert.are.same({ "picks", "all", "learn" }, Hub.Tabs("profession"))
       assert.are.same({ "queue" }, Hub.Tabs("queue"))
+      assert.are.same({ "history" }, Hub.Tabs("history"))
+    end)
+
+    it("shows Queue and History whatever tab was last clicked", function()
+      for _, tab in ipairs({ "picks", "all", "learn" }) do
+        assert.are.equal("queue", Hub.TabFor("queue", tab))
+        assert.are.equal("history", Hub.TabFor("history", tab))
+        assert.are.equal(tab, Hub.TabFor("all", tab))
+        assert.are.equal(tab, Hub.TabFor("profession", tab))
+      end
     end)
   end)
 

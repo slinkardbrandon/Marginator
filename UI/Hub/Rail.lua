@@ -63,9 +63,7 @@ end
 
 local function onClick(self)
   local data = self.data
-  if data.kind == "history" then
-    ns.CraftLogWindow.Toggle()
-  elseif data.kind ~= "profession" then
+  if data.kind ~= "profession" then
     select({ kind = data.kind })
   elseif data.professionID == Hub.OpenProfession() then
     select({ kind = "profession", professionID = data.professionID })

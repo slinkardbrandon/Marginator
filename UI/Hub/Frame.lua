@@ -168,37 +168,14 @@ function internal.setRailExpanded(expanded)
   layoutBody()
 end
 
--- A flat button in the hub's look.
+-- A flat button at the hub's font size.
 function internal.flatButton(parent, label, width, height, onClick)
-  local button = CreateFrame("Button", nil, parent)
-  button:SetSize(width, height)
-  Style.Fill(button, THEME.TAB)
-  Style.Outline(button, THEME.TAB_EDGE)
-  button.Text = Style.CreateText(button, "GameFontHighlight", "CENTER", internal.fontSize)
-  button.Text:SetAllPoints(button)
-  button.Text:SetText(label)
-  Style.SetColor(button.Text, THEME.TAB_TEXT)
-  button:SetScript("OnEnter", function(self) Style.SetColor(self.Text, THEME.TAB_TEXT_ACTIVE) end)
-  button:SetScript("OnLeave", function(self) Style.SetColor(self.Text, THEME.TAB_TEXT) end)
-  button:SetScript("OnClick", onClick)
-  return button
-end
-
--- Greys a button out while it does nothing.
-function internal.setEnabled(button, enabled)
-  button:SetEnabled(enabled)
-  button:SetAlpha(enabled and 1 or 0.4)
+  return Style.FlatButton(parent, label, width, height, internal.fontSize, onClick)
 end
 
 local function buildTitleBar()
   local fontSize = internal.fontSize
-  local bar = CreateFrame("Frame", nil, frame)
-  bar:SetHeight(fontSize + 14)
-  bar:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
-  bar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -1)
-  Style.Fill(bar, THEME.TITLE_BAR)
-  bar:EnableMouse(true)
-  bar:RegisterForDrag("LeftButton")
+  local bar, close = Style.TitleBar(frame, "Marginator", fontSize, function() Hub.Close() end)
   bar:SetScript("OnDragStart", function()
     internal.hideSecure()
     frame:StartMoving()
@@ -209,16 +186,6 @@ local function buildTitleBar()
     internal.placeSecure()
   end)
 
-  local title = Style.CreateText(bar, "GameFontNormal", "LEFT", fontSize)
-  title:SetPoint("LEFT", bar, "LEFT", 8, 0)
-  title:SetText("Marginator")
-  Style.SetColor(title, THEME.HEADER_TEXT)
-
-  local close = CreateFrame("Button", nil, bar, "UIPanelCloseButton")
-  close:SetSize(fontSize + 12, fontSize + 12)
-  close:SetPoint("RIGHT", bar, "RIGHT", -1, 0)
-  close:SetScript("OnClick", function() Hub.Close() end)
-
   internal.blizzardButton = internal.flatButton(bar, "Blizzard view", scaled(BASE_BUTTON_WIDTH), fontSize + 8,
     function() Hub.SwitchToBlizzard() end)
   internal.blizzardButton:SetPoint("RIGHT", close, "LEFT", -6, 0)
@@ -227,7 +194,7 @@ end
 
 -- The switch only leads somewhere while Blizzard's window is open.
 function internal.refreshBlizzardButton()
-  internal.setEnabled(internal.blizzardButton, ns.Integrations.Blizzard.IsShown())
+  Style.SetEnabled(internal.blizzardButton, ns.Integrations.Blizzard.IsShown())
 end
 
 -- Builds the window, hidden. Needs saved variables.
@@ -243,8 +210,7 @@ function internal.buildFrame()
   frame:SetClampedToScreen(true)
   frame:EnableMouse(true)
   frame:SetMovable(true)
-  Style.Fill(frame, THEME.WINDOW)
-  Style.Outline(frame, THEME.OUTLINE)
+  Style.Window(frame)
 
   local titleBar = buildTitleBar()
 

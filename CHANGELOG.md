@@ -6,6 +6,9 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Added
 
+- Marginator has its own window, which opens in place of Blizzard's profession window. Icons on the left switch between All professions, each profession, Queue and History. It can be moved and resized, and remembers both.
+- "Blizzard view" switches to Blizzard's profession window, and a "Marginator" button there switches back. The choice lasts until `/reload`.
+- Closing the window on Queue or All professions reopens it there, until `/reload`.
 - Recipe pane: clicking a recipe on Craft today, All recipes or Queue opens it beside the list, with its reagents, prices per item, a quantity box and Craft. It no longer switches to Blizzard's window.
 - Recipe pane: "Search AH" searches the item and its reagents in Auctionator, which refreshes the numbers.
 - All recipes: columns now fit the width of the list. Spare width widens them, and a narrow list hides Sells first, then Margin, Cost and Profession, instead of squeezing the recipe name.
@@ -57,6 +60,9 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Changed
 
+- The window replaces the overlay and its coin tab. ESC closes it along with the profession.
+- The tracker now shows whenever the Queue isn't on screen, and clicking one of its rows always opens the Queue.
+- The recipe panel only shows beside Blizzard's own window.
 - Rows in every list, the tracker and the craft log have a thin line under them and a softer gold highlight under the mouse.
 - Build queue: the summary now spans up to four lines (ready and crafts, time left, spend, profit), so the craft time no longer runs off the edge. Planned profit only shows, as "(was X)", when today's listings have moved it.
 - Prices are today-first everywhere: with nothing listed, an item or reagent is priced at the median daily low of your last 5 days of scans instead of showing as unknown. The craft log's "Now" uses the same rule.

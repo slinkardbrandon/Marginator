@@ -1,8 +1,8 @@
 local _, ns = ...
 
 -- The tracker: a small floating frame for the running batch, so errands and
--- progress stay in view at the auction house, the bank, or with the overlay
--- closed. Editing the queue stays in the overlay's Queue tab.
+-- progress stay in view at the auction house, the bank, or with the hub
+-- closed. Editing the queue stays in the hub.
 local Tracker = {}
 ns.Tracker = Tracker
 
@@ -30,15 +30,8 @@ local function anchor()
   end
 end
 
--- A tracker row opens the overlay on the Queue tab, when that profession's
--- recipes are on screen. Otherwise nothing.
-local function onRowClick(item)
-  local page = ns.Integrations.Blizzard.CraftingPage()
-  if not page or not page:IsShown() or not ns.Recipes.IsProfessionOpen(item.professionID) then
-    return
-  end
-  MarginatorDB.tab = "queue"
-  ns.Panel.Open(true)
+local function onRowClick()
+  ns.Hub.Request({ kind = "queue" })
 end
 
 -- Sets visibility only. The view's OnShow and Batch.Refresh handle content.
@@ -46,10 +39,9 @@ function Tracker.Refresh()
   if not frame then
     return
   end
-  local panelFrame = ns.Panel.frame
-  frame:SetShown(ns.Overlay.TrackerShown({
-    batchRunning = ns.Overlay.BatchRunning(ns.GetQueue()),
-    overlayVisible = panelFrame ~= nil and panelFrame:IsVisible(),
+  frame:SetShown(ns.Hub.TrackerShown({
+    batchRunning = ns.Hub.BatchRunning(ns.GetQueue()),
+    queueVisible = ns.Hub.QueueShown(),
     trackerOff = not MarginatorDB.queueShown,
   }))
 end

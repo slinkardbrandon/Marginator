@@ -5,8 +5,8 @@
   <Include file="QueueView\Manifest.xml"/>
   <Script file="Tracker.lua"/>
   <Include file="Panel\Manifest.xml"/>
+  <Include file="Hub\Manifest.xml"/>
   <Script file="RecipePanel.lua"/>
   <Script file="CraftLogWindow.lua"/>
-  <Script file="SideTab.lua"/>
   <Script file="RowTint.lua"/>
 </Ui>

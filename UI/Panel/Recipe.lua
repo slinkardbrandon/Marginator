@@ -45,8 +45,8 @@ local function selectRecipe(recipeID, name)
   end
 end
 
--- A recipe row click: back to Blizzard's view, with that recipe selected.
--- The book page has no recipe list to select in.
+-- A recipe row click: over to Blizzard's view, with that recipe selected.
+-- Ranked across every profession, the recipe's own may not be open.
 local function openRecipe(result)
   if not result then
     return
@@ -55,8 +55,9 @@ local function openRecipe(result)
     Style.Chat("open " .. (result.recipe.professionName or "its profession") .. " to see " .. result.recipe.name .. ".")
     return
   end
-  Panel.Close(true)
-  selectRecipe(result.recipe.id, result.recipe.name)
+  if ns.Hub.SwitchToBlizzard() then
+    selectRecipe(result.recipe.id, result.recipe.name)
+  end
 end
 
 internal.recipeLabel = recipeLabel

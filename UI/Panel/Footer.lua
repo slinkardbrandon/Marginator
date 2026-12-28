@@ -39,7 +39,7 @@ local function buildFooter(panel)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText("Start batch")
     GameTooltip:AddLine(
-      "Freezes this list as your build queue and switches to the Queue tab, "
+      "Freezes this list as your build queue and switches to Queue, "
         .. "which tracks the shopping, banking and crafting.",
       1, 1, 1, true
     )

@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- Builds the overlay once, the first time the crafting page exists.
+-- Builds the views in the hub's content area, once.
 local Panel = ns.Panel
 local internal = Panel.internal
 local Style = ns.Style
@@ -11,13 +11,22 @@ local BASE_SPEND_WIDTH = 85
 local BASE_TOTAL_WIDTH = 85
 local BASE_REMOVE_WIDTH = 18
 
--- A Queue tab row: back to Blizzard's view with that recipe selected, when
--- its profession is the one open.
+-- What to rank right now: the open profession, or every one.
+function Panel.Scope()
+  local Hub = ns.Hub
+  return Hub.Scope(Hub.IsShown(), Hub.state.entry, Hub.OpenProfession())
+end
+
+-- A Queue row: over to Blizzard's view with that recipe selected, when its
+-- profession is the one open.
 local function onQueueRowClick(item, part)
-  if Panel.Scope() ~= "profession" or not ns.Recipes.IsProfessionOpen(item.professionID) then
+  if not ns.Recipes.IsProfessionOpen(item.professionID) then
+    Style.Chat("Open " .. (item.professionName or "its profession") .. " first.")
     return
   end
-  Panel.Close(true)
+  if not ns.Hub.SwitchToBlizzard() then
+    return
+  end
   if part then
     internal.selectRecipe(part.recipeID, Style.ItemName(part.itemID))
   else
@@ -25,11 +34,13 @@ local function onQueueRowClick(item, part)
   end
 end
 
+-- Needs the hub's frame and saved variables. The hub renders when it shows.
 function Panel.Init()
-  local page = internal.craftingPage()
-  if Panel.frame or not page then
+  local panel, tabs = ns.Hub.content, ns.Hub.tabHeader
+  if Panel.frame or not panel then
     return
   end
+  Panel.frame = panel
 
   -- Font size is read once. Changing it needs a /reload.
   Panel.fontSize = Style.FontSize()
@@ -61,26 +72,7 @@ function Panel.Init()
     end
   end
 
-  -- Our own frame, on the window so it can follow either page. Blizzard's
-  -- frames are only ever hooked.
-  local book = internal.bookPage()
-  local panel = CreateFrame("Frame", "MarginatorPanel", ns.Integrations.Blizzard.Frame(), "BackdropTemplate")
-  Panel.frame = panel
-  local pageLevel = math.max(page:GetFrameLevel(), book and book:GetFrameLevel() or 0)
-  ns.Debug.Log("overlay built, page level", pageLevel, "book page", book ~= nil)
-  internal.placeOverlay(panel, page)
-  -- Set before any child is made, so the children start above it too.
-  panel:SetFrameLevel(math.max(pageLevel + internal.FRAME_LEVEL_ABOVE_PAGE, internal.MIN_FRAME_LEVEL))
-  -- Clicks stop here instead of reaching the page underneath.
-  panel:EnableMouse(true)
-  Style.ApplyBackdrop(panel)
-  -- Opaque, so the page's text does not show through.
-  panel:SetBackdropColor(0, 0, 0, 1)
-  panel:Hide()
-
-  local tabs = internal.buildTabs(panel)
-
-  -- One All recipes view per page: the book page's has a Profession column.
+  -- One All recipes view per scope: all professions' has a Profession column.
   local function recipeView(viewColumns)
     local view
     view = internal.createView(panel, tabs,
@@ -106,36 +98,4 @@ function Panel.Init()
   Panel.queueView.frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
   Panel.queueView.frame:Hide()
   ns.Batch.Register(Panel.queueView)
-
-  -- The overlay follows whichever page is on screen.
-  local function onPageShow()
-    ns.Debug.Log("page OnShow, overlayShown(saved)", MarginatorDB.overlayShown)
-    -- Synchronous, so the strip slot is ours before other addons look.
-    if MarginatorDB.overlayShown then
-      Panel.Open(false)
-    end
-    internal.updateFooter()
-    ns.RequestRefresh()
-  end
-  local function onPageHide()
-    ns.Debug.Log("page OnHide")
-    local other = internal.visiblePage()
-    if other and panel:IsShown() then
-      internal.placeOverlay(panel, other)
-      ns.RequestRefresh()
-      return
-    end
-    -- Not remembered: the next page to show reopens it from overlayShown.
-    panel:Hide()
-    ns.SideTab.Release()
-    ns.Tracker.Refresh()
-  end
-  for _, each in ipairs({ page, book }) do
-    each:HookScript("OnShow", onPageShow)
-    each:HookScript("OnHide", onPageHide)
-  end
-  Panel.Render()
-  if internal.visiblePage() and MarginatorDB.overlayShown then
-    Panel.Open(false)
-  end
 end

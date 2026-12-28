@@ -14,9 +14,7 @@ SlashCmdList["MARGINATOR"] = function(input)
   local message = (input or ""):lower():match("^%s*(.-)%s*$")
 
   if message == "" then
-    if not Main.uiReady or not ns.Panel.Toggle(true) then
-      chat("open a profession's recipes first.")
-    end
+    ns.Hub.Toggle()
     return
   end
 
@@ -46,7 +44,7 @@ SlashCmdList["MARGINATOR"] = function(input)
     MarginatorDB.queueShown = not MarginatorDB.queueShown
     ns.Tracker.Refresh()
     local text = MarginatorDB.queueShown and "tracker on." or "tracker off."
-    if not ns.Overlay.BatchRunning(ns.GetQueue()) then
+    if not ns.Hub.BatchRunning(ns.GetQueue()) then
       text = text .. " it shows while a batch is running."
     end
     chat(text)

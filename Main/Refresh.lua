@@ -1,19 +1,14 @@
 local _, ns = ...
 
-local Main = ns.Main
-
 local MAX_DEPTH = 5
 local REFRESH_DELAY = 0.2
 
 local refreshPending = false
 
--- Ranks what the overlay's page shows: the crafting page's live recipes, or
--- on the book page every profession's snapshot.
+-- Ranks the open profession's live recipes, or every profession's snapshot
+-- (Core/Hub.lua, Hub.Scope).
 function ns.Refresh()
   local scope = ns.Panel.Scope()
-  if not scope then
-    return
-  end
   local snapshots = ns.Snapshot.All()
   local recipes, recipesByOutput, recipesByOutputFor
   if scope == "profession" then
@@ -53,7 +48,7 @@ function ns.Refresh()
     view.emptyReason = ns.Snapshot.EmptyReason(results, view.status)
   end
   ns.Panel.SetResults(results, ns.Picks.Select(results, ctx), ctx, view)
-  -- The tint marks Blizzard's own list, which is the crafting page's.
+  -- The tint marks Blizzard's own list, which is the open profession's.
   if ns.RowTint and scope == "profession" then
     ns.RowTint.SetResults(results)
   end
@@ -90,7 +85,7 @@ function ns.RequestRefresh()
   refreshPending = true
   C_Timer.After(REFRESH_DELAY, function()
     refreshPending = false
-    if not Main.uiReady or not ns.Integrations.Blizzard.IsShown() then
+    if not ns.Hub.IsShown() and not ns.Integrations.Blizzard.IsShown() then
       return
     end
     ns.Refresh()

@@ -161,10 +161,44 @@ local function setHeader(name, icon, yield)
   end
 end
 
+-- Forever's own profession tabs, by the key in their frame's name.
+local GAME_TAB_KEYS = { "Overview", 1, 2, 3, 4, 5, 6, 7 }
+local TAB_SIZE = 36
+
+-- How far the tabs beside the profession window reach past its right edge:
+-- Forever's own and other addons'. TAB_SIZE before they are laid out.
+local function stripWidth()
+  local width = TAB_SIZE
+  pcall(function()
+    local window = blizzard.Frame()
+    local frameRight = window:GetRight()
+    if not frameRight then
+      return
+    end
+    local function consider(tab)
+      if type(tab) ~= "table" or not tab.IsShown or not tab:IsShown() then
+        return
+      end
+      local right = tab:GetRight()
+      if right and right - frameRight > width then
+        width = right - frameRight
+      end
+    end
+    for _, key in ipairs(GAME_TAB_KEYS) do
+      consider(window["Professions" .. key .. "Tab"])
+    end
+    local bar = blizzard.TabSideBar()
+    for _, tab in pairs(bar and bar.Tabs or {}) do
+      consider(tab)
+    end
+  end)
+  return width
+end
+
 -- Right of the strip's widest tab. Tabs move as addons place them, so this
 -- runs on every refresh.
 local function dock()
-  local x = ns.SideTab.StripWidth() + GAP
+  local x = stripWidth() + GAP
   frame:ClearAllPoints()
   frame:SetPoint("TOPLEFT", blizzard.Frame(), "TOPRIGHT", x, 0)
   frame:SetPoint("BOTTOMLEFT", blizzard.Frame(), "BOTTOMRIGHT", x, 0)
@@ -252,7 +286,8 @@ function RecipePanel.Refresh()
   end
 
   local crafting = page()
-  local info = MarginatorDB.recipePanelShown and crafting:IsVisible() and selectedInfo()
+  -- It sits beside Blizzard's window, which is off screen while the hub shows.
+  local info = MarginatorDB.recipePanelShown and not ns.Hub.IsShown() and crafting:IsVisible() and selectedInfo()
   if not info then
     frame:Hide()
     return

@@ -46,8 +46,8 @@ function Adapter.SchematicForm()
   return child(Adapter.CraftingPage(), "SchematicForm")
 end
 
--- The side strip shared with other addons. UI/SideTab.lua creates it when
--- no addon has yet.
+-- The side strip other addons share for their tabs, or nil when none has
+-- made it.
 function Adapter.TabSideBar()
   local bar = ProfessionsFrameTabSideBar
   if type(bar) == "table" then

@@ -3,7 +3,7 @@ local _, ns = ...
 -- Saved variables, events and slash commands. Split across the files in
 -- this folder's Manifest.xml, in load order.
 local Main = {
-  -- The profession UI has been built (Handlers.lua).
+  -- Blizzard's profession UI has loaded (Handlers.lua).
   uiReady = false,
   -- One handler per event, so no event falls through to another's work.
   handlers = {},

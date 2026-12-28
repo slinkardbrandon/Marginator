@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- Debug logging for in-game troubleshooting. `/marginator debug` turns it on
--- and off (saved), `/marginator diag` prints the overlay's state once.
+-- and off (saved), `/marginator diag` prints the hub's state once.
 -- Output goes to a chat window named "Debug" when one exists, otherwise to
 -- the main chat window.
 local Debug = {}
@@ -94,12 +94,16 @@ local function shownText(frame)
   return ok and tostring(shown) or "?"
 end
 
--- The overlay's state in one go: shown, size, its parent chain and the strip.
--- Always prints, debug on or not.
+-- The hub's state in one go: what it shows, its size, and Blizzard's window
+-- behind it. Always prints, debug on or not.
 function Debug.Report(uiReady)
   write("--- diag ---")
-  write(join("uiReady", uiReady, "overlayShown(saved)", MarginatorDB and MarginatorDB.overlayShown,
-    "tab", MarginatorDB and MarginatorDB.tab))
+  local Hub = ns.Hub
+  local state = Hub.state
+  write(join("uiReady", uiReady, "entry", state.entry.kind, state.entry.professionID, "tab", Hub.ActiveTab(),
+    "tab(saved)", MarginatorDB and MarginatorDB.hub and MarginatorDB.hub.tab))
+  write(join("preferBlizzard", state.preferBlizzard, "dismissed", state.dismissed, "atAuctionHouse",
+    state.atAuctionHouse, "lastProfessionID", state.lastProfessionID, "open profession", Hub.OpenProfession()))
 
   local page = ns.Integrations.Blizzard.CraftingPage()
   if page then
@@ -113,6 +117,8 @@ function Debug.Report(uiReady)
   -- CraftingPage showing the recipes.
   local professionsFrame = ns.Integrations.Blizzard.Frame()
   if professionsFrame then
+    write(join("Blizzard window shown", professionsFrame:IsShown(), "left", professionsFrame:GetLeft(),
+      "top", professionsFrame:GetTop()))
     for key, child in pairs(professionsFrame) do
       if type(child) == "table" and type(key) == "string" and child.IsShown and key:find("Page")
           and pcall(child.IsShown, child) and child:IsShown() then
@@ -121,13 +127,13 @@ function Debug.Report(uiReady)
     end
   end
 
-  local panel = ns.Panel.frame
+  local panel = _G.MarginatorHub
   if not panel then
-    write("overlay not built")
+    write("hub not built")
   else
-    write(join("overlay shown", panel:IsShown(), "visible", panel:IsVisible(), "size", panel:GetSize(),
+    write(join("hub shown", panel:IsShown(), "visible", panel:IsVisible(), "size", panel:GetSize(),
       "level", panel:GetFrameLevel(), "strata", panel:GetFrameStrata()))
-    write(join("overlay scope", ns.Panel.Scope()))
+    write(join("scope", ns.Panel.Scope()))
     local frame, depth = panel:GetParent(), 1
     while frame and depth <= 8 do
       write(join("  parent " .. depth, frameLabel(frame), "shown", shownText(frame)))
@@ -151,15 +157,5 @@ function Debug.Report(uiReady)
     write("no results yet")
   end
 
-  local bar = _G.ProfessionsFrameTabSideBar
-  if bar then
-    write(join("strip selTab", bar.selTab, "our slot", ns.SideTab.Slot(), "strip shown", bar:IsShown()))
-  else
-    write("no strip")
-  end
-  local tab = _G.MarginatorSideTab
-  if tab then
-    write(join("coin tab shown", tab:IsShown(), "visible", tab:IsVisible(), "mouse", tab:IsMouseEnabled()))
-  end
   write("--- end ---")
 end

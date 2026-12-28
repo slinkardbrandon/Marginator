@@ -50,6 +50,7 @@ end
 
 -- A stack that stops early clears the countdown.
 function handlers.AUCTION_HOUSE_SHOW()
+  ns.Hub.state.atAuctionHouse = true
   ns.CraftLogWindow.OnAuctionHouseShow()
   -- Auctionator builds its Cancelling tab with the auction house, so this
   -- retries on every visit until the hook is in.
@@ -57,6 +58,7 @@ function handlers.AUCTION_HOUSE_SHOW()
 end
 
 function handlers.AUCTION_HOUSE_CLOSED()
+  ns.Hub.state.atAuctionHouse = false
   ns.CraftLogWindow.OnAuctionHouseClosed()
 end
 

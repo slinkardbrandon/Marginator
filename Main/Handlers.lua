@@ -8,15 +8,14 @@ local chat = ns.Style.Chat
 -- The profession window may show or hide a moment after its event.
 local QUEUE_REFRESH_DELAY = 0.1
 
--- The profession UI loads on demand, so this runs once it exists.
+-- Blizzard's profession UI loads on demand, so this runs once it exists.
 local function initUI()
   if Main.uiReady or not ns.Integrations.Blizzard.CraftingPage() then
     return
   end
   Main.uiReady = true
   ns.Debug.Log("ui init, CraftingPage", tostring(ns.Integrations.Blizzard.CraftingPage()))
-  ns.Panel.Init()
-  ns.SideTab.Init()
+  ns.Hub.InitTakeover()
   if ns.RowTint then
     ns.RowTint.Init()
   end
@@ -43,6 +42,7 @@ function handlers.ADDON_LOADED(name)
     ns.CraftLog.Prune(ns.GetCraftLog(), time())
     ns.Prices.OnUpdate(ns.RequestRefresh)
     ns.Batch.Init()
+    ns.Hub.Init()
     ns.Tracker.Init()
   end
   if MarginatorDB then
@@ -52,6 +52,7 @@ end
 
 function handlers.TRADE_SKILL_SHOW()
   initUI()
+  ns.Hub.ProfessionShown()
   ns.Snapshot.CaptureSoon()
   ns.RequestRefresh()
   refreshQueueTwice()
@@ -59,6 +60,7 @@ end
 
 function handlers.TRADE_SKILL_LIST_UPDATE()
   initUI()
+  ns.Hub.Sync()
   ns.Snapshot.CaptureSoon()
   ns.RequestRefresh()
 end
@@ -77,7 +79,18 @@ function handlers.NEW_RECIPE_LEARNED(recipeID)
   ns.RequestRefresh()
 end
 
-handlers.TRADE_SKILL_CLOSE = refreshQueueTwice
+function handlers.TRADE_SKILL_CLOSE()
+  ns.Hub.ProfessionClosed()
+  refreshQueueTwice()
+end
+
+function handlers.PLAYER_REGEN_DISABLED()
+  ns.Hub.CombatStarted()
+end
+
+function handlers.PLAYER_REGEN_ENABLED()
+  ns.Hub.CombatEnded()
+end
 
 -- Only the queue's "have / buy / craft" state depends on these.
 handlers.BAG_UPDATE_DELAYED = refreshQueue

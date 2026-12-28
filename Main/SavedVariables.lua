@@ -9,7 +9,7 @@ local DEFAULTS = {
   -- A listing up to this share above its usual price sells at the listing.
   spikeLimit = 0.5,
   sortDescending = true,
-  -- The player last left the overlay open. Only used to restore it.
+  -- Read by versions before the hub. Kept so going back to one still works.
   overlayShown = false,
   -- The player has not turned the tracker off.
   queueShown = true,
@@ -38,6 +38,13 @@ local function initSavedVariables()
   -- Recipe snapshots, keyed by character, then profession.
   MarginatorDB.snapshots = MarginatorDB.snapshots or {}
   ns.Snapshot.DropNoProfession(MarginatorDB.snapshots)
+  -- The hub's size, position and choices. Its x, y, width and height stay
+  -- nil until the player moves or resizes it.
+  local hub = MarginatorDB.hub or {}
+  MarginatorDB.hub = hub
+  hub.railExpanded = hub.railExpanded == true
+  hub.tab = ns.Hub.Tab(hub.tab)
+  hub.tsmHintShown = hub.tsmHintShown == true
   -- Learn tab: whether "Hidden (N)" is open, and the sort.
   if MarginatorDB.learnHiddenOpen == nil then
     MarginatorDB.learnHiddenOpen = false

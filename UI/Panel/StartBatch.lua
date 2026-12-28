@@ -3,20 +3,18 @@ local _, ns = ...
 local Panel = ns.Panel
 local internal = Panel.internal
 
--- Freezes the picks into this character's build queue and switches to the
--- Queue tab. Replaces any queue already there: the caller asks first.
+-- Freezes the picks into this character's build queue and switches to
+-- Queue. Replaces any queue already there: the caller asks first.
 function Panel.StartBatch()
   local picks = Panel.picks or {}
   if #picks == 0 or not Panel.ctx then
     return
   end
   ns.SetQueue(ns.Queue.FromPicks(picks, Panel.ctx, time()))
-  for key, value in pairs(ns.Overlay.OnStartBatch()) do
-    MarginatorDB[key] = value
-  end
+  MarginatorDB.queueShown = true
   -- Views hidden now catch up when they show.
   ns.Batch.Changed()
-  Panel.Open(false)
+  ns.Hub.Request({ kind = "queue" })
 end
 
 -- A batch with work left is only replaced after a prompt.

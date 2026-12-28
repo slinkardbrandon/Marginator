@@ -8,12 +8,12 @@ local CONTRACT = contracts.Blizzard
 
 -- Globals the adapters read, on top of the ones spec/data/game.lua stubs.
 local EXTRA = {
-  "UnitName", "GetRealmName", "GetMoney", "ProfessionsFrameTabSideBar",
+  "UnitName", "GetRealmName", "GetMoney", "ProfessionsFrameTabSideBar", "HideUIPanel", "GetCVarBool",
 }
 
 local FUNCTIONS = {
   "GetSpellBaseCooldown", "UnitCastingInfo", "GetProfessions", "GetProfessionInfo", "GetItemCount",
-  "UnitName", "GetRealmName", "GetMoney",
+  "UnitName", "GetRealmName", "GetMoney", "HideUIPanel", "GetCVarBool",
 }
 local NAMESPACES = { "C_TradeSkillUI", "C_Container", "C_Item", "C_Spell" }
 local FRAMES = { "ProfessionsFrame", "BankFrame", "ProfessionsFrameTabSideBar" }
@@ -42,6 +42,7 @@ local function throwingNamespace()
     "GetRecipeRequirements", "GetBaseProfessionInfo", "GetTradeSkillLineForRecipe", "IsTradeSkillLinked",
     "IsTradeSkillGuild", "IsNPCCrafting", "CraftRecipe", "GetContainerNumSlots", "GetContainerItemInfo",
     "UseContainerItem", "GetItemCount", "GetItemNameByID", "GetItemInfo", "GetSpellInfo",
+    "CloseTradeSkill",
   }
   local namespace = {}
   for _, name in ipairs(functionNames) do
@@ -199,6 +200,18 @@ describe("Blizzard adapter contract", function()
       assert.is_false(adapter.IsCasting())
       w.casting = "Flask of the Titans"
       assert.is_true(adapter.IsCasting())
+    end)
+
+    it("UsesKeyDown reads the action button setting", function()
+      local asked
+      _G.GetCVarBool = function(name)
+        asked = name
+        return true
+      end
+      assert.is_true(adapter.UsesKeyDown())
+      assert.equal("ActionButtonUseKeyDown", asked)
+      _G.GetCVarBool = function() return false end
+      assert.is_false(adapter.UsesKeyDown())
     end)
 
     it("lists professions by index with GetProfessionInfo's values, skipping ones that fail", function()

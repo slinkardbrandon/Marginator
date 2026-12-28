@@ -61,3 +61,8 @@ function Adapter.Professions()
   end
   return professions
 end
+
+-- True when the player's action buttons act on key down rather than key up.
+function Adapter.UsesKeyDown()
+  return call(GetCVarBool, "ActionButtonUseKeyDown") and true or false
+end

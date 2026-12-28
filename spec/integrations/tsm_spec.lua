@@ -72,7 +72,7 @@ describe("TSM adapter contract", function()
   end
 
   it("returns failure values without throwing when GetCustomPriceValue throws", function()
-    _G.TSM_API = { GetCustomPriceValue = boom }
+    _G.TSM_API = { GetCustomPriceValue = boom, RegisterUICallback = boom }
     local adapter = helper.loadAddon().Integrations.TSM
     for name, spec in pairs(CONTRACT) do
       local results = contracts.pack(adapter[name](unpack(contracts.argsFor(spec, contracts.ITEM_ID))))
@@ -141,6 +141,30 @@ describe("TSM adapter contract", function()
     it("returns nil for an item TSM has no data on", function()
       assert.is_nil(adapter.MarketValue(8))
       assert.is_nil(adapter.RegionSaleRate(8))
+    end)
+  end)
+
+  describe("OnCraftingUI", function()
+    it("registers once with TSM and passes its calls on", function()
+      local registered = {}
+      _G.TSM_API = {
+        RegisterUICallback = function(uiName, addonTag, func)
+          assert(uiName == "CRAFTING")
+          -- TSM throws on a second callback for the same tag.
+          assert(not registered[addonTag])
+          registered[addonTag] = func
+        end,
+      }
+      local adapter = helper.loadAddon().Integrations.TSM
+      local seen = {}
+      local function callback(shown)
+        seen[#seen + 1] = shown
+      end
+      assert.is_true(adapter.OnCraftingUI(callback))
+      registered.Marginator(true, {})
+      registered.Marginator(false)
+      assert.same({ true, false }, seen)
+      assert.is_false(adapter.OnCraftingUI(callback))
     end)
   end)
 

@@ -17,7 +17,7 @@ read_globals = {
   "IsShiftKeyDown", "YES", "NO", "GetTime",
   "date",
   "InCombatLockdown", "GetChatWindowInfo", "NUM_CHAT_WINDOWS", "DEFAULT_CHAT_FRAME", "debugstack",
-  "SecondsToTime",
+  "SecondsToTime", "UISpecialFrames",
 }
 files["spec"] = { std = "+busted" }
 -- Each upstream is read only inside its own adapter folder
@@ -28,6 +28,6 @@ files["Integrations/Blizzard/**/*.lua"] = {
   read_globals = {
     "C_TradeSkillUI", "BankFrame", "C_Container", "C_Item", "GetItemCount", "Constants", "NUM_BAG_SLOTS",
     "GetSpellBaseCooldown", "C_Spell", "UnitCastingInfo", "UnitName", "GetRealmName", "GetMoney",
-    "GetProfessions", "GetProfessionInfo", "ProfessionsFrame",
+    "GetProfessions", "GetProfessionInfo", "ProfessionsFrame", "HideUIPanel", "GetCVarBool",
   },
 }

@@ -23,6 +23,7 @@ end
 
 local function refreshQueue()
   ns.Batch.Refresh()
+  ns.Hub.RefreshRecipe()
 end
 
 local function refreshQueueTwice()
@@ -92,7 +93,8 @@ function handlers.PLAYER_REGEN_ENABLED()
   ns.Hub.CombatEnded()
 end
 
--- Only the queue's "have / buy / craft" state depends on these.
+-- Only the queue's "have / buy / craft" state and the recipe pane depend on
+-- these.
 handlers.BAG_UPDATE_DELAYED = refreshQueue
 handlers.BANKFRAME_OPENED = refreshQueue
 handlers.BANKFRAME_CLOSED = refreshQueue

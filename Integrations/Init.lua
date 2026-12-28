@@ -35,6 +35,7 @@ local FALLBACKS = {
       return 0, 0
     end,
     HookCancellingTotals = returnNothing,
+    Search = returnFalse,
   },
   TSM = {
     IsAvailable = returnFalse,

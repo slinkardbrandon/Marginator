@@ -8,6 +8,7 @@
   <Script file="Shopping.lua"/>
   <Script file="Queue.lua"/>
   <Script file="Hub.lua"/>
+  <Script file="Pane.lua"/>
   <Script file="CraftLog.lua"/>
   <Script file="CraftTime.lua"/>
   <Script file="Snapshot.lua"/>

@@ -49,6 +49,9 @@ function Hub.Sync()
     return
   end
   local professionID = Hub.OpenProfession()
+  if professionID and not internal.isForeign() then
+    state.recentProfessionID = professionID
+  end
   local onBook = blizzard.IsShown() and bookShown()
   local answer = Hub.OnSync({
     professionID = professionID,
@@ -73,7 +76,7 @@ function Hub.Sync()
   elseif answer == "land" then
     blizzard.ParkFrame()
     state.lastProfessionID = professionID
-    Hub.Show(Hub.Land(professionID, internal.batchRunning()))
+    internal.land(professionID)
   elseif answer == "stay" then
     blizzard.ParkFrame()
     -- The open profession may have changed under the Queue or All entry.
@@ -103,7 +106,7 @@ local function onClosed()
   })
   ns.Debug.Log("profession closed:", answer)
   if answer == "land" then
-    Hub.Show(Hub.Land(nil, internal.batchRunning()))
+    internal.land(nil)
   elseif answer == "close" then
     Hub.Close()
   end
@@ -123,6 +126,7 @@ function Hub.CombatStarted()
   if Hub.IsShown() then
     internal.refreshRail()
   end
+  Hub.RefreshRecipe()
 end
 
 function Hub.CombatEnded()
@@ -141,6 +145,7 @@ function Hub.CombatEnded()
   if Hub.IsShown() then
     internal.refreshRail()
   end
+  Hub.RefreshRecipe()
 end
 
 local function buildSwitchBack(professionsFrame)

@@ -24,6 +24,8 @@ local GRIP_LEVEL = 50
 
 local frame
 local paneWanted = false
+-- Set while the pane's room is temporary (Core/Pane.lua).
+internal.widened = nil
 
 local function scaled(value)
   return Style.Scaled(value, internal.fontSize)
@@ -33,11 +35,16 @@ local function railWidth()
   return scaled(MarginatorDB.hub.railExpanded and BASE_RAIL_EXPANDED or BASE_RAIL)
 end
 
+-- The least width that keeps the content's minimum, beside an open pane.
+local function minWidth()
+  return Hub.MinWidth(railWidth(), scaled(BASE_CONTENT_MIN)) + (paneWanted and scaled(BASE_PANE) or 0)
+end
+
 -- Never larger than the screen, so a large font still fits.
 local function bounds()
   local maxWidth, maxHeight = UIParent:GetWidth(), UIParent:GetHeight()
   return {
-    minWidth = math.min(Hub.MinWidth(railWidth(), scaled(BASE_CONTENT_MIN)), maxWidth),
+    minWidth = math.min(minWidth(), maxWidth),
     minHeight = math.min(scaled(BASE_MIN_HEIGHT), maxHeight),
     maxWidth = maxWidth,
     maxHeight = maxHeight,
@@ -66,48 +73,92 @@ local function pixelScale()
   return scale
 end
 
--- Saves the size and position on whole pixels, so 1px lines stay even.
+-- Saves the size and position on whole pixels, so 1px lines stay even. The
+-- width saved is the player's own, not one the pane widened to.
 local function savePlacement()
   local left, top = frame:GetLeft(), frame:GetTop()
   if not left or not top then
     return
   end
   local saved, scale = MarginatorDB.hub, pixelScale()
-  saved.width = Hub.Snap(frame:GetWidth(), scale)
+  local width = frame:GetWidth()
+  saved.width = Hub.Snap(ns.Pane.SavedWidth(width, internal.widened), scale)
   saved.height = Hub.Snap(frame:GetHeight(), scale)
   saved.x = Hub.Snap(left, scale)
   saved.y = Hub.Snap(top, scale)
-  frame:SetSize(saved.width, saved.height)
+  frame:SetSize(Hub.Snap(width, scale), saved.height)
   anchor()
 end
 
 local function layoutBody()
   local rail = railWidth()
   internal.rail:SetWidth(rail)
+  -- Forced: on a screen too narrow for both, the list gives way.
   local contentWidth, paneShown = Hub.Split(frame:GetWidth(), rail, scaled(BASE_PANE), paneWanted,
-    scaled(BASE_CONTENT_MIN))
+    scaled(BASE_CONTENT_MIN), true)
   Hub.content:SetWidth(math.max(contentWidth, 1))
   internal.pane:SetShown(paneShown)
 end
 
--- Opens or closes the right pane. It stays closed while the window is too
--- narrow for it.
+local function applyBounds()
+  local limits = bounds()
+  if frame.SetResizeBounds then
+    frame:SetResizeBounds(limits.minWidth, limits.minHeight, limits.maxWidth, limits.maxHeight)
+  end
+  return limits
+end
+
+-- Makes room for the open pane, to the right. Saves nothing.
+local function widenForPane()
+  local width = frame:GetWidth()
+  local newWidth
+  newWidth, internal.widened = ns.Pane.Widen(width, minWidth(), UIParent:GetWidth(), internal.widened)
+  if newWidth == width then
+    return
+  end
+  -- A hub that was never moved is centred, and would grow both ways.
+  local left, top = frame:GetLeft(), frame:GetTop()
+  if left and top then
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+  end
+  frame:SetWidth(newWidth)
+end
+
+-- Opens or closes the right pane. The window widens when the pane does not
+-- fit, and goes back when it closes unless the player resized it meanwhile.
 function Hub.SetPane(shown)
-  paneWanted = shown == true
+  shown = shown == true
+  if shown == paneWanted then
+    return
+  end
+  paneWanted = shown
+  if shown then
+    widenForPane()
+    applyBounds()
+  else
+    local limits = applyBounds()
+    frame:SetWidth(ns.Pane.CloseWidth(frame:GetWidth(), internal.widened, limits.minWidth))
+    internal.widened = nil
+    anchor()
+  end
   layoutBody()
+  internal.placeSecure()
 end
 
 -- Widens the window when the expanded rail would squeeze the content.
 -- Collapsing it again leaves the width alone.
 function internal.setRailExpanded(expanded)
   MarginatorDB.hub.railExpanded = expanded
-  local limits = bounds()
-  if frame.SetResizeBounds then
-    frame:SetResizeBounds(limits.minWidth, limits.minHeight, limits.maxWidth, limits.maxHeight)
-  end
-  if frame:GetWidth() < limits.minWidth then
-    frame:SetWidth(limits.minWidth)
-    savePlacement()
+  if paneWanted then
+    widenForPane()
+    applyBounds()
+  else
+    local limits = applyBounds()
+    if frame:GetWidth() < limits.minWidth then
+      frame:SetWidth(limits.minWidth)
+      savePlacement()
+    end
   end
   layoutBody()
 end

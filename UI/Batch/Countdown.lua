@@ -19,10 +19,16 @@ function Batch.CountdownText()
     .. CraftTime.Format(CraftTime.Left(state.countdown, nowMs())) .. " left"
 end
 
+-- True while a stack runs or the player is casting anything.
+function Batch.IsCrafting()
+  return state.countdown ~= nil or ns.Recipes.IsCasting()
+end
+
 local function updateCountdown()
   for _, view in ipairs(state.views) do
     view:UpdateCountdown()
   end
+  ns.Hub.RefreshRecipe()
 end
 
 local function clearCountdown()
@@ -60,8 +66,8 @@ end
 -- Starts a stack of `n` crafts. Returns true if it did. Never starts one
 -- while a stack is running, so spamming the key cannot restart it. Must run
 -- from a click or key press: the game only crafts on a hardware event.
-local function startCraft(recipeID, n, name)
-  if state.countdown or ns.Recipes.IsCasting() then
+function Batch.CraftRecipe(recipeID, n, name)
+  if Batch.IsCrafting() then
     return false
   end
   ns.Integrations.Blizzard.Craft(recipeID, n)
@@ -88,9 +94,9 @@ function Batch.Craft(item, node)
   end
   if node then
     local name = Batch.PartName(node)
-    return startCraft(node.recipeID, craftCount, name), name
+    return Batch.CraftRecipe(node.recipeID, craftCount, name), name
   end
-  return startCraft(item.recipeID, craftCount, item.name), item.name
+  return Batch.CraftRecipe(item.recipeID, craftCount, item.name), item.name
 end
 
 -- One step of the countdown: a craft landed.

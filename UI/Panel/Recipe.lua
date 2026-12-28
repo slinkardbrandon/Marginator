@@ -1,6 +1,7 @@
 local _, ns = ...
 
--- Recipe labels and opening a recipe in Blizzard's own list.
+-- Recipe labels, opening a recipe in the hub and selecting it in Blizzard's
+-- own list.
 local Panel = ns.Panel
 local internal = Panel.internal
 local Style = ns.Style
@@ -34,7 +35,7 @@ end
 
 -- Selects a recipe in Blizzard's own list, which shows its schematic.
 -- C_TradeSkillUI.OpenRecipe is protected, so the list does it instead.
-local function selectRecipe(recipeID, name)
+function Panel.SelectRecipe(recipeID, name)
   local list = ns.Integrations.Blizzard.RecipeList()
   local info
   if list and type(list.SelectRecipe) == "function" then
@@ -45,21 +46,12 @@ local function selectRecipe(recipeID, name)
   end
 end
 
--- A recipe row click: over to Blizzard's view, with that recipe selected.
--- Ranked across every profession, the recipe's own may not be open.
+-- A recipe row click: opens it in the hub's right pane.
 local function openRecipe(result)
-  if not result then
-    return
-  end
-  if Panel.scope == "all" then
-    Style.Chat("open " .. (result.recipe.professionName or "its profession") .. " to see " .. result.recipe.name .. ".")
-    return
-  end
-  if ns.Hub.SwitchToBlizzard() then
-    selectRecipe(result.recipe.id, result.recipe.name)
+  if result then
+    ns.Hub.OpenRecipe(result.recipe)
   end
 end
 
 internal.recipeLabel = recipeLabel
-internal.selectRecipe = selectRecipe
 internal.openRecipe = openRecipe

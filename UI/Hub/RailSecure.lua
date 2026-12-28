@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- Secure buttons that cast a profession's spell, one over each rail entry
--- that needs it. Only a secure button may cast. Forever refuses to anchor
+-- that needs it and over the recipe pane's open button. Only a secure button may cast. Forever refuses to anchor
 -- one to an ordinary frame, and a secure child would make the hub itself
 -- impossible to close in combat. So they are children of UIParent, placed by
 -- screen position, and never touched in combat.
@@ -16,6 +16,7 @@ local buttons = {}
 local function locked()
   return internal.inCombat or (InCombatLockdown and InCombatLockdown())
 end
+internal.locked = locked
 
 -- Passes the mouse on to the entry underneath, which draws the hover.
 local function forward(script)

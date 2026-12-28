@@ -8,6 +8,10 @@ local state = Hub.state
 local Style = ns.Style
 local blizzard = ns.Integrations.Blizzard
 
+-- A profession that opens can report no ID or the book page first, and the
+-- hub lands again once it settles. Both landings have to agree.
+local SETTLE_SECONDS = 0.5
+
 local hidingForBlizzard = false
 
 function Hub.IsShown()
@@ -26,6 +30,7 @@ function Hub.Show(entry, tab)
   end
   state.dismissed = false
   state.entry = entry
+  internal.keepRecipeOnLand(entry)
   state.tab = tab or Hub.Tab(MarginatorDB.hub.tab)
   internal.railProfessionID = Hub.OpenProfession()
   ns.Debug.Log("hub show:", entry.kind, entry.professionID, "tab", state.tab)
@@ -35,6 +40,19 @@ function Hub.Show(entry, tab)
   ns.Tracker.Refresh()
   ns.RecipePanel.Refresh()
   ns.RequestRefresh()
+end
+
+-- Opens the hub where it belongs, or back where the player closed it.
+function internal.land(professionID)
+  local closed = state.closed
+  Hub.Show(Hub.Land(professionID, internal.batchRunning(), closed))
+  if closed then
+    C_Timer.After(SETTLE_SECONDS, function()
+      if state.closed == closed then
+        state.closed = nil
+      end
+    end)
+  end
 end
 
 local function inCombat()
@@ -56,9 +74,10 @@ function Hub.Request(entry)
   local professionID = Hub.OpenProfession()
   state.lastProfessionID = professionID
   if entry then
+    state.closed = nil
     Hub.Show(entry)
   else
-    Hub.Show(Hub.Land(professionID, internal.batchRunning()))
+    internal.land(professionID)
   end
 end
 
@@ -90,7 +109,7 @@ function internal.hideForBlizzard()
 end
 
 -- Returns true if Blizzard's window took over. Lasts until the player
--- switches back or reloads.
+-- switches back or reloads. A recipe open in the pane is selected there.
 function Hub.SwitchToBlizzard()
   if inCombat() then
     Style.Chat("Can't switch views in combat.")
@@ -99,9 +118,14 @@ function Hub.SwitchToBlizzard()
   if not blizzard.IsShown() then
     return false
   end
+  -- Hiding the hub closes the pane.
+  local pane = state.pane
   state.preferBlizzard = true
   blizzard.UnparkFrame()
   internal.hideForBlizzard()
+  if pane and pane.professionID ~= nil and pane.professionID == Hub.OpenProfession() then
+    ns.Panel.SelectRecipe(pane.recipeID, pane.name)
+  end
   return true
 end
 
@@ -111,11 +135,14 @@ local function onHide(self)
     return
   end
   internal.hideSecure()
+  -- Puts the width back before the hub shows again.
+  Hub.CloseRecipe()
   ns.Tracker.Refresh()
   if hidingForBlizzard then
     return
   end
   state.dismissed = true
+  state.closed = { kind = state.entry.kind, professionID = state.recentProfessionID }
   blizzard.CloseProfession()
 end
 
@@ -127,6 +154,7 @@ function Hub.Init()
   internal.buildFrame()
   internal.buildTabs()
   internal.buildRail()
+  internal.buildPane()
   ns.Panel.Init()
   internal.frame:SetScript("OnHide", onHide)
   internal.frame:SetScript("OnShow", internal.placeSecure)

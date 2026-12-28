@@ -55,11 +55,13 @@ function handlers.AUCTION_HOUSE_SHOW()
   -- Auctionator builds its Cancelling tab with the auction house, so this
   -- retries on every visit until the hook is in.
   ns.Integrations.Auctionator.HookCancellingTotals()
+  ns.Hub.RefreshRecipe()
 end
 
 function handlers.AUCTION_HOUSE_CLOSED()
   ns.Hub.state.atAuctionHouse = false
   ns.CraftLogWindow.OnAuctionHouseClosed()
+  ns.Hub.RefreshRecipe()
 end
 
 local function craftStopped(unit, _, spellID)

@@ -39,10 +39,17 @@ local function openingSpell(professionID, name)
   end
   return name
 end
+internal.openingSpell = openingSpell
+
+-- For a click the secure button should have taken.
+function internal.couldNotOpen(name)
+  Style.Chat("could not open " .. name .. " from here. Open it the usual way.")
+end
 
 -- Shows an entry without opening or closing any profession.
 local function select(entry)
   state.entry = entry
+  internal.keepRecipeOnLand(entry)
   internal.refreshRail()
   ns.Panel.Render()
   ns.Tracker.Refresh()
@@ -64,7 +71,7 @@ local function onClick(self)
     select({ kind = "profession", professionID = data.professionID })
   else
     -- The secure button normally takes this click.
-    Style.Chat("could not open " .. data.name .. " from here. Open it the usual way.")
+    internal.couldNotOpen(data.name)
   end
 end
 
@@ -185,7 +192,8 @@ function internal.refreshRail()
   internal.placeSecure()
 end
 
--- The entries whose click has to cast a spell.
+-- The buttons whose click has to cast a spell: rail entries, and the recipe
+-- pane's while it offers to open a profession.
 function internal.castingEntries()
   local list = {}
   for _, entry in ipairs(entries) do
@@ -193,6 +201,7 @@ function internal.castingEntries()
       list[#list + 1] = entry
     end
   end
+  list[#list + 1] = internal.paneCastingEntry()
   return list
 end
 

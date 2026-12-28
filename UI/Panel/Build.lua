@@ -17,21 +17,16 @@ function Panel.Scope()
   return Hub.Scope(Hub.IsShown(), Hub.state.entry, Hub.OpenProfession())
 end
 
--- A Queue row: over to Blizzard's view with that recipe selected, when its
--- profession is the one open.
+-- A Queue row opens its recipe in the hub's right pane. A part always comes
+-- from its item's profession.
 local function onQueueRowClick(item, part)
-  if not ns.Recipes.IsProfessionOpen(item.professionID) then
-    Style.Chat("Open " .. (item.professionName or "its profession") .. " first.")
-    return
-  end
-  if not ns.Hub.SwitchToBlizzard() then
-    return
-  end
-  if part then
-    internal.selectRecipe(part.recipeID, Style.ItemName(part.itemID))
-  else
-    internal.selectRecipe(item.recipeID, item.name)
-  end
+  ns.Hub.OpenRecipe({
+    id = part and part.recipeID or item.recipeID,
+    professionID = item.professionID,
+    professionName = item.professionName,
+    name = part and Style.ItemName(part.itemID) or item.name,
+    icon = not part and item.icon or nil,
+  })
 end
 
 -- Needs the hub's frame and saved variables. The hub renders when it shows.

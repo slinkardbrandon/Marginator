@@ -56,6 +56,31 @@ describe("Hub", function()
       assert.are.same({ kind = "all" }, entry)
       assert.are.equal("picks", tab)
     end)
+
+    it("returns to Queue or All when the player closed the hub there", function()
+      for _, kind in ipairs({ "queue", "all" }) do
+        local closed = { kind = kind, professionID = ALCHEMY }
+        -- The ID is briefly nil while a profession opens.
+        for _, professionID in ipairs({ ALCHEMY, false }) do
+          local entry, tab = Hub.Land(professionID or nil, true, closed)
+          assert.are.same({ kind = kind }, entry)
+          assert.is_nil(tab)
+        end
+      end
+    end)
+
+    it("lands on a profession other than the last one open when the hub closed", function()
+      for _, professionID in ipairs({ ALCHEMY, false }) do
+        local closed = { kind = "queue", professionID = professionID or nil }
+        assert.are.same({ kind = "profession", professionID = TAILORING }, (Hub.Land(TAILORING, true, closed)))
+      end
+    end)
+
+    it("lands as usual when the hub closed on a profession", function()
+      local closed = { kind = "profession", professionID = ALCHEMY }
+      assert.are.same({ kind = "profession", professionID = ALCHEMY }, (Hub.Land(ALCHEMY, true, closed)))
+      assert.are.same({ kind = "queue" }, (Hub.Land(nil, true, closed)))
+    end)
   end)
 
   describe("OnSync", function()
@@ -218,6 +243,17 @@ describe("Hub", function()
       content, paneShown = Hub.Split(659, RAIL, PANE, true, CONTENT)
       assert.are.equal(609, content)
       assert.is_false(paneShown)
+    end)
+
+    it("shows a forced pane even when the content falls under its minimum", function()
+      local content, paneShown = Hub.Split(500, RAIL, PANE, true, CONTENT, true)
+      assert.are.equal(250, content)
+      assert.is_true(paneShown)
+
+      content, paneShown = Hub.Split(500, RAIL, PANE, true, CONTENT)
+      assert.are.equal(450, content)
+      assert.is_false(paneShown)
+      assert.is_false(select(2, Hub.Split(500, RAIL, PANE, false, CONTENT, true)))
     end)
 
     it("leaves the pane closed when it is not wanted", function()

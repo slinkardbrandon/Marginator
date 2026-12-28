@@ -32,6 +32,7 @@ local SCENARIOS = {
             RegisterForDBUpdate = boom,
             ConvertToSearchString = boom,
             CreateShoppingList = boom,
+            MultiSearchAdvanced = boom,
           },
         },
         Constants = {},
@@ -126,6 +127,9 @@ describe("Auctionator adapter contract", function()
             CreateShoppingList = function(callerID, name, searchStrings)
               calls[#calls + 1] = { callerID = callerID, name = name, searchStrings = searchStrings }
             end,
+            MultiSearchAdvanced = function(callerID, terms)
+              calls[#calls + 1] = { callerID = callerID, terms = terms }
+            end,
           },
         },
         Constants = { AfterAHCut = 0.95, SCAN_DAY_0 = 1577836800 },
@@ -170,6 +174,25 @@ describe("Auctionator adapter contract", function()
         { callerID = "Marginator", term = { searchString = "Black Lotus", isExact = true, quantity = 1 } },
         { callerID = "Marginator", name = "Marginator", searchStrings = { "Black Lotus;1" } },
       }, calls)
+    end)
+
+    it("Search sends exact terms with their quantities", function()
+      assert.is_true(adapter.Search({ { name = "Gift of Arthas" }, { name = "Arthas' Tears", quantity = 6 } }))
+      assert.same({
+        {
+          callerID = "Marginator",
+          terms = {
+            { searchString = "Gift of Arthas", isExact = true },
+            { searchString = "Arthas' Tears", isExact = true, quantity = 6 },
+          },
+        },
+      }, calls)
+    end)
+
+    it("Search returns false for nothing to search, without calling Auctionator", function()
+      assert.is_false(adapter.Search({}))
+      assert.is_false(adapter.Search(nil))
+      assert.same({}, calls)
     end)
 
     it("ReplaceShoppingList returns 0, 0 for no items without creating a list", function()

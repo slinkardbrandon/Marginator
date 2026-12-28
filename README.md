@@ -30,7 +30,7 @@ Open a profession window and click the coin tab under the profession icons on it
 
 - The coin shares its strip with other addons' tabs, such as ForeverLedger. Opening one closes the other.
 - The window remembers whether you left the overlay open, and which tab, the next time you open it.
-- Clicking a recipe row closes the overlay and selects that recipe in Blizzard's list.
+- Clicking a recipe row opens it in the recipe pane on the right. See [Recipe pane](#recipe-pane).
 
 ### The book page
 
@@ -48,7 +48,7 @@ The coin also works on the profession book page, the overview shown when no sing
 A short list of what to make and how many. For each recipe it shows the suggested number of crafts, what the reagents for that many cost, and the profit once they sell.
 
 - Hover a row to see why it is on the list: spend, profit, the price it assumes and how many sell per day.
-- Click a row to select that recipe in the profession window.
+- Click a row to open that recipe in the recipe pane.
 - `x` hides a recipe and the next-best one takes its slot.
 - "Unhide N" in the footer, left of "Start batch", brings back every recipe you hid in this list.
 - Click the Make number to type your own quantity, from 1 to 999. Spend, profit, the footer and "Start batch" all use it. Right-click the number to go back to the suggestion. Cooldown recipes stay at one craft.
@@ -86,6 +86,7 @@ The build queue holds one batch per character and tracks each recipe until it is
 
 - Cost, Sale and Profit show each row's money for its whole target. Cost is what the reagents were worth at batch start, Sale is today's cheapest listing after the auction house cut, so the rows add up to the summary's Profit. `?` means the item has no price in your last scan. Part rows leave these blank.
 - Hover a row for its reagents: how many are needed, how many are in the bank and how many to buy.
+- Click a row to open its recipe in the recipe pane. A part row opens the part's recipe.
 - Three errand lines cover what is left of the whole batch: what to buy at the auction house, what to buy from a vendor, and what to fetch from your bank.
 - "Shop" puts the missing auction reagents on an Auctionator shopping list named "Marginator", with quantities. At the auction house it starts searching straight away.
 - With the bank window open, "Withdraw" moves the listed reagents to your bags. It takes whole stacks.
@@ -107,7 +108,7 @@ The build queue holds one batch per character and tracks each recipe until it is
 Every learned recipe with the full numbers.
 
 - Click a column header to sort by it. Click again to flip the direction.
-- Click a row to select that recipe in the profession window.
+- Click a row to open that recipe in the recipe pane.
 - Hover a column header to see what it means.
 - When the list is too narrow for every column, Sells hides first, then Margin, Cost and Profession. Profit always stays.
 - Hover a row for market detail: the price it is figured at, market value on your realm, how many sell per day, your own sales, and what recent Auctionator scans saw.
@@ -147,6 +148,19 @@ Recipes your character hasn't learned yet, for the open profession, or every pro
 - Unpriced recipes, losses, slow sellers and recipes outclassed by one you know on the same cooldown go under "Hidden (N)" at the bottom. Click it to open or close; it stays as you left it.
 - A recipe you learn drops off the list, even if you learn it with the window closed.
 - Recipe items come from a map generated from Blizzard's game tables and [wow-classic-items](https://github.com/nexus-devs/wow-classic-items). Rebuild it with `python3 tools/build-recipe-map.py`, which also writes the cooldown table, `Static/Cooldowns.lua`. Corrections to cooldowns go in `Static/CooldownOverrides.lua`.
+
+### Recipe pane
+
+Click a recipe on Craft today, All recipes or Queue and it opens on the right of Marginator's window. The window widens if the pane doesn't fit, and goes back when you close the pane. If you resize it meanwhile, your size stays.
+
+- Reagents show what your bags hold against what the quantity needs, red when short, with bank stock beside it. Hover one for its price and where it comes from.
+- Cost, sale price, profit and margin are per item. `?` means a price is unknown.
+- Type a quantity, step it with `-` and `+`, or press Max for as many as your bags cover. It starts at 1.
+- "Craft" makes that many, or as many as your bags cover: with reagents for 2, typing 3 reads "Craft 2". When it can't craft, the button says why, such as "Needs Anvil".
+- For a recipe of a profession that isn't open, the button opens that profession instead. It can't in combat.
+- At the auction house, "Search AH" searches the item and its reagents in Auctionator's Shopping tab, and the numbers update from the results. Reagents a vendor sells are left out. Your `Marginator` shopping list isn't touched.
+- Crafts from the pane count toward a running batch.
+- "Blizzard view" with a recipe open selects it in Blizzard's list, if its profession is open.
 
 ### Recipe panel
 

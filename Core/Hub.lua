@@ -45,7 +45,14 @@ function Hub.BatchRunning(queue)
 end
 
 -- Where the hub opens: `entry, tab`. A nil tab means the tab last clicked.
-function Hub.Land(professionID, batchRunning)
+-- closed = { kind, professionID }, or nil: the entry the player closed the
+-- hub on and the last profession open by then. Closed on Queue or All, the
+-- hub returns there unless a different profession opens.
+function Hub.Land(professionID, batchRunning, closed)
+  if closed and closed.kind ~= "profession"
+    and (professionID == nil or professionID == closed.professionID) then
+    return { kind = closed.kind }, nil
+  end
   if professionID then
     return { kind = "profession", professionID = professionID }, nil
   end
@@ -116,10 +123,10 @@ function Hub.TrackerShown(state)
 end
 
 -- Shares the hub's width: `contentWidth, paneShown`. The right pane shows
--- only if the content keeps contentMin.
-function Hub.Split(width, railWidth, paneWidth, paneWanted, contentMin)
+-- only if the content keeps contentMin, or always with `force`.
+function Hub.Split(width, railWidth, paneWidth, paneWanted, contentMin, force)
   local available = width - railWidth - EDGE_PADDING
-  if paneWanted and available - paneWidth >= contentMin then
+  if paneWanted and (force or available - paneWidth >= contentMin) then
     return available - paneWidth, true
   end
   return available, false

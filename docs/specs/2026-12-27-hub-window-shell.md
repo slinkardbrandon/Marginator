@@ -36,7 +36,8 @@ All from `/run`, so taint from addon code is untested.
 | The hub is the default. A switch goes both ways and lasts until `/reload`. | Owner, Dec 27. Nothing is saved for it. |
 | ESC and the corner close button close the hub and the profession. No key bindings. | An unseen open profession is confusing. |
 | With no profession open, the hub lands on Queue if a batch is running, else All professions, Craft today. This covers `/marginator` and the profession book. | Owner, Dec 27. The book has no rule of its own, so it does not always force All professions. |
-| Opening a profession always lands on that profession, on the tab last used. | Owner, Dec 27. |
+| Opening a profession lands on that profession, on the tab last used. | Owner, Dec 27. |
+| Exception: closed on Queue or All professions, the hub reopens there, unless a different profession opens. This session only. | Owner, Dec 28, after testing. Pressing K mid-batch kept leaving the Queue. |
 | Once the player closes the hub, only opening it, a profession or the book brings it back. | Late game events and the end of combat must not reopen it. |
 | If the profession closes while the AH or bank is open, the hub stays and lands by the rule above. Otherwise the hub closes. | Opening the AH can close the profession. |
 | Until spec 2, a recipe click switches to Blizzard's frame with that recipe selected. | The hub has no recipe pane yet. |
@@ -118,7 +119,7 @@ Display order stays Profession, Cost, Profit, Margin, Sells. If the sort column 
 | `Hub.Tab(saved)` | `saved` if it is `picks`, `all` or `learn`, else `picks` |
 | `Hub.Tabs(kind)` | `{ "picks", "all", "learn" }` for `all` and `profession`; `{ "queue" }` for `queue` |
 | `Hub.BatchRunning(queue)` | moved from `Overlay` unchanged |
-| `Hub.Land(professionID, batchRunning)` | `entry, tab`. The profession entry and nil if `professionID` is set, else `queue` and nil if a batch is running, else `all` and `"picks"`. A nil tab means the tab last clicked. |
+| `Hub.Land(professionID, batchRunning, closed)` | Back to `closed.kind` if that is Queue or All and `professionID` is nil or `closed.professionID`. Otherwise `entry, tab`. The profession entry and nil if `professionID` is set, else `queue` and nil if a batch is running, else `all` and `"picks"`. A nil tab means the tab last clicked. |
 | `Hub.Scope(hubShown, entry, professionID)` | see below |
 | `Hub.OnSync(facts)` | `"none"`, `"blizzard"`, `"wait"`, `"land"` or `"stay"`, see below |
 | `Hub.OnProfessionClosed(facts)` | `"none"`, `"land"` or `"close"`, see below |

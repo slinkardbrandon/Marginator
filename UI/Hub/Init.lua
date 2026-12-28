@@ -23,6 +23,12 @@ Hub.state = {
   lastProfessionID = nil,
   -- The player closed the hub.
   dismissed = false,
+  -- The last profession seen open, kept after it closes.
+  recentProfessionID = nil,
+  -- Where the player closed the hub, for Hub.Land. Nil once it is back up.
+  closed = nil,
+  -- The recipe open in the right pane, or nil (Pane.lua).
+  pane = nil,
 }
 
 -- From just before combat lockdown starts until it ends.

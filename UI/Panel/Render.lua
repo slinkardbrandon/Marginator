@@ -62,6 +62,7 @@ function Panel.SetResults(results, picks, ctx, view)
   Panel.status = view.status
   Panel.emptyText = view.scope == "all" and bookEmptyText(view.emptyReason) or nil
   Panel.Render()
+  ns.Hub.RepriceRecipe()
   if ns.RecipePanel then
     ns.RecipePanel.Refresh()
   end

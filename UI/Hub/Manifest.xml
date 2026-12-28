@@ -4,6 +4,7 @@
   <Script file="Tabs.lua"/>
   <Script file="Rail.lua"/>
   <Script file="RailSecure.lua"/>
+  <Script file="Pane.lua"/>
   <Script file="Takeover.lua"/>
   <Script file="OpenClose.lua"/>
 </Ui>

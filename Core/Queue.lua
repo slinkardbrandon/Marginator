@@ -243,7 +243,7 @@ function Queue.PartsByItem(queue, getOwned)
 end
 
 -- How many crafts, up to `limit`, the bags cover from `reagents`.
-local function coverFrom(reagents, limit, getInBags)
+function Queue.CoverFrom(reagents, limit, getInBags)
   local possible = limit
   for _, reagent in ipairs(reagents) do
     local covered = math.floor((getInBags(reagent.itemID) or 0) / reagent.quantity)
@@ -255,12 +255,12 @@ end
 -- How many of an item's remaining crafts the bags cover right now. Looks at
 -- direct reagents only: a part has to be crafted first.
 function Queue.CraftableNow(item, getInBags)
-  return coverFrom(item.reagents, Queue.Remaining(item), getInBags)
+  return Queue.CoverFrom(item.reagents, Queue.Remaining(item), getInBags)
 end
 
 -- The same for one part node, capped at its crafts.
 function Queue.PartCraftableNow(node, getInBags)
-  return coverFrom(node.reagents, node.crafts, getInBags)
+  return Queue.CoverFrom(node.reagents, node.crafts, getInBags)
 end
 
 -- What to craft next: within the first active item that has anything with

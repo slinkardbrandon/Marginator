@@ -27,6 +27,7 @@ contracts.Auctionator = {
     args = { "Marginator", { { name = "Black Lotus", quantity = 1 }, { name = "Dreamfoil", quantity = 5 } } },
   },
   HookCancellingTotals = { returns = "none" },
+  Search = { returns = "boolean", args = { { { name = "Black Lotus", quantity = 1 } } } },
 }
 
 contracts.TSM = {

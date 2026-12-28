@@ -16,6 +16,10 @@ _Avoid_: queue window
 The global `ProfessionsFrameTabSideBar` beside the profession window, shared by several addons' tabs; only one addon's panel is open at a time.
 _Avoid_: sidebar; Forever's own profession icons (`ProfessionsFrame.Professions<key>Tab`) are not the strip
 
+**Recipe pane**:
+The hub's right pane, showing one recipe with its reagents, numbers, quantity and Craft button.
+_Avoid_: recipe panel (that is `UI/RecipePanel.lua`, beside Blizzard's window), detail view
+
 **Batch running**:
 A queue exists and at least one item still has crafts remaining.
 _Avoid_: active queue

@@ -13,4 +13,5 @@
   <Script file="Snapshot.lua"/>
   <Script file="Learn.lua"/>
   <Script file="Trend.lua"/>
+  <Script file="Columns.lua"/>
 </Ui>

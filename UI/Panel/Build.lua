@@ -48,7 +48,9 @@ function Panel.Init()
       tip = column.tip,
       format = column.format,
       justify = column.justify,
-      width = Style.Scaled(column.width, Panel.fontSize),
+      priority = column.priority,
+      minWidth = Style.Scaled(column.minWidth, Panel.fontSize),
+      maxWidth = Style.Scaled(column.maxWidth, Panel.fontSize),
     }
   end
   local columns, allColumns = {}, { scaled(internal.PROFESSION_COLUMN) }
@@ -80,10 +82,12 @@ function Panel.Init()
 
   -- One All recipes view per page: the book page's has a Profession column.
   local function recipeView(viewColumns)
-    local view = internal.createView(panel, tabs,
-      function(row, result) internal.initRecipeRow(row, result, viewColumns) end, "No recipes")
+    local view
+    view = internal.createView(panel, tabs,
+      function(row, result) internal.initRecipeRow(row, result, view) end, "No recipes")
     view.columns = viewColumns
-    view.headerButtons = internal.buildRecipeHeader(view.header, viewColumns)
+    view.headerButtons, view.headerCells, view.nameButton = internal.buildRecipeHeader(view.header, viewColumns)
+    internal.addRecipeLayout(view)
     view:SetShown(false)
     return view
   end

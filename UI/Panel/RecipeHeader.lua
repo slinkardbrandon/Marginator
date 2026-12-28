@@ -61,23 +61,19 @@ local function makeHeaderButton(header, columns, buttons, key, label, justify, t
   return button
 end
 
--- Returns the header's buttons by sort key.
+-- Returns the header's buttons by sort key, the column buttons in column
+-- order, and the name button. addRecipeLayout places them.
 local function buildRecipeHeader(header, columns)
   local buttons = {}
-  local offset = 0
-  for index = #columns, 1, -1 do
-    local column = columns[index]
-    local button = makeHeaderButton(header, columns, buttons, column.key, column.label,
+  local cells = {}
+  for index, column in ipairs(columns) do
+    cells[index] = makeHeaderButton(header, columns, buttons, column.key, column.label,
       column.justify or "RIGHT", column.tip)
-    button:SetWidth(column.width)
-    button:SetPoint("RIGHT", header, "RIGHT", -offset, 0)
-    offset = offset + column.width
   end
 
   local nameButton = makeHeaderButton(header, columns, buttons, "name", "Recipe", "LEFT", NAME_TIP)
-  nameButton:SetPoint("LEFT", header, "LEFT", 2, 0)
-  nameButton:SetPoint("RIGHT", header, "RIGHT", -offset, 0)
-  return buttons
+  nameButton:SetPoint("LEFT", header, "LEFT", internal.NAME_INSET, 0)
+  return buttons, cells, nameButton
 end
 
 local function updateRecipeHeader(view)

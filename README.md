@@ -109,6 +109,7 @@ Every learned recipe with the full numbers.
 - Click a column header to sort by it. Click again to flip the direction.
 - Click a row to select that recipe in the profession window.
 - Hover a column header to see what it means.
+- When the list is too narrow for every column, Sells hides first, then Margin, Cost and Profession. Profit always stays.
 - Hover a row for market detail: the price it is figured at, market value on your realm, how many sell per day, your own sales, and what recent Auctionator scans saw.
 - Recipes with a cooldown, such as transmutes, sit above the "Repeatable" divider. Everything below it can be crafted back to back.
 - Slow sellers (under 40% sale rate) are dimmed and drop below the recipes that sell.

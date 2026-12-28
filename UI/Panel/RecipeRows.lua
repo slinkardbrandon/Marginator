@@ -23,23 +23,18 @@ local function showRecipeTooltip(row)
   GameTooltip:Show()
 end
 
-local function buildRecipeRow(row, columns)
+local function buildRecipeRow(row, view)
   Style.StyleRow(row)
 
   row.cells = {}
-  local offset = 0
-  for index = #columns, 1, -1 do
-    local column = columns[index]
-    local cell = Style.CreateText(row, "GameFontHighlight", column.justify or "RIGHT", Panel.fontSize)
-    cell:SetWidth(column.width)
-    cell:SetPoint("RIGHT", row, "RIGHT", -offset, 0)
-    row.cells[index] = cell
-    offset = offset + column.width
+  for index, column in ipairs(view.columns) do
+    row.cells[index] = Style.CreateText(row, "GameFontHighlight", column.justify or "RIGHT", Panel.fontSize)
   end
 
   row.Name = Style.CreateText(row, "GameFontHighlight", "LEFT", Panel.fontSize)
-  row.Name:SetPoint("LEFT", row, "LEFT", 2, 0)
-  row.Name:SetPoint("RIGHT", row, "RIGHT", -offset, 0)
+  row.Name:SetPoint("LEFT", row, "LEFT", internal.NAME_INSET, 0)
+  view.rows[#view.rows + 1] = row
+  view:LayoutRow(row)
 
   row.Divider = row:CreateTexture(nil, "ARTWORK")
   row.Divider:SetColorTexture(COLORS.GOLD[1], COLORS.GOLD[2], COLORS.GOLD[3], 0.5)
@@ -62,9 +57,9 @@ local function initDividerRow(row, divider)
   end
 end
 
-local function initRecipeRow(row, result, columns)
+local function initRecipeRow(row, result, view)
   if not row.cells then
-    buildRecipeRow(row, columns)
+    buildRecipeRow(row, view)
   end
   if result.divider then
     initDividerRow(row, result)
@@ -79,7 +74,7 @@ local function initRecipeRow(row, result, columns)
   local dim = result.slow and SLOW_DIM or 1
   row.Name:SetText(internal.recipeLabel(result))
   Style.SetColor(row.Name, color, dim)
-  for index, column in ipairs(columns) do
+  for index, column in ipairs(view.columns) do
     local cell = row.cells[index]
     cell:SetText(column.format(result))
     if result.slow and column.key == "saleRate" then

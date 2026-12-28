@@ -55,17 +55,13 @@ function internal.land(professionID)
   end
 end
 
-local function inCombat()
-  return internal.inCombat or (InCombatLockdown and InCombatLockdown())
-end
-
 -- The player asked for the hub, on `entry` or wherever it lands.
 function Hub.Request(entry)
   if internal.isForeign() then
     Style.Chat("Close the other player's profession first.")
     return
   end
-  if state.preferBlizzard and inCombat() then
+  if state.preferBlizzard and internal.locked() then
     Style.Chat("Can't switch views in combat.")
     return
   end
@@ -111,7 +107,7 @@ end
 -- Returns true if Blizzard's window took over. Lasts until the player
 -- switches back or reloads. A recipe open in the pane is selected there.
 function Hub.SwitchToBlizzard()
-  if inCombat() then
+  if internal.locked() then
     Style.Chat("Can't switch views in combat.")
     return false
   end

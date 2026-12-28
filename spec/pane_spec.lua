@@ -198,6 +198,43 @@ describe("Pane", function()
     assert.is_true(Pane.KeepOnLand({ kind = "queue" }, COOKING))
   end)
 
+  describe("Result", function()
+    local ctx
+    local function noParts() return {} end
+
+    before_each(function()
+      ctx = {
+        getAuctionPrice = counts({ [GIFT] = 1000, [TEARS] = 100, [VIAL] = 20 }),
+        getVendorPrice = counts({}),
+        getSaleRate = counts({}),
+        recipesByOutput = {},
+        afterCut = AFTER_CUT,
+        thinMargin = 0.05,
+        slowSaleRate = 0.4,
+        spikeLimit = 0.5,
+        maxDepth = 5,
+      }
+    end)
+
+    it("prices the recipe with this ID", function()
+      local recipes = { recipe({ id = 1, outputItemID = VIAL }), recipe() }
+      local result = Pane.Result(recipes, 11466, noParts, ctx)
+      assert.are.equal(recipes[2], result.recipe)
+      assert.are.equal(220, result.cost)
+    end)
+
+    it("costs parts by the recipes it is given, not the ranking's", function()
+      local part = recipe({ id = 2, outputItemID = TEARS, reagents = { { itemID = VIAL, quantity = 1 } } })
+      local function parts() return { [TEARS] = part } end
+      assert.are.equal(60, Pane.Result({ recipe() }, 11466, parts, ctx).cost)
+      assert.is_nil(ctx.recipesByOutputFor)
+    end)
+
+    it("is nil for a recipe that is not in the list", function()
+      assert.is_nil(Pane.Result({ recipe() }, 999, noParts, ctx))
+    end)
+  end)
+
   describe("width", function()
     local NEEDED, SCREEN, MIN = 660, 1000, 460
 

@@ -146,6 +146,13 @@ describe("Recipes (golden)", function()
       assert.is_true(ns.Recipes.IsProfessionOpen(164))
     end)
 
+    it("is false while the client reports profession 0, which is none", function()
+      w.base = { professionID = 0, professionName = "" }
+      assert.is_false(ns.Recipes.IsProfessionOpen(171))
+      w.base = { parentProfessionID = 0, parentProfessionName = "" }
+      assert.is_false(ns.Recipes.IsProfessionOpen(171))
+    end)
+
     it("is false with the window hidden, the book page up, or no window", function()
       w.frame.CraftingPage.visible = false
       assert.is_false(ns.Recipes.IsProfessionOpen(171))

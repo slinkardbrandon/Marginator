@@ -25,7 +25,8 @@ end
 
 -- True when the profession window is showing this profession's recipes. A
 -- nil ID on either side cannot be compared, so any open crafting page counts.
--- The book page shows no recipes to craft from.
+-- ID 0 is the client saying none is open. The book page shows no recipes to
+-- craft from.
 function Recipes.IsProfessionOpen(professionID)
   if not blizzard.IsShown() then
     return false
@@ -39,7 +40,8 @@ function Recipes.IsProfessionOpen(professionID)
   end
   local openID = Recipes.OpenProfession()
   if openID == nil then
-    return true
+    local info = blizzard.BaseProfession()
+    return not (info and (info.professionID == 0 or info.parentProfessionID == 0))
   end
   return openID == professionID
 end

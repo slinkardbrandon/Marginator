@@ -38,11 +38,7 @@ local function addListingLines(item)
   Style.NoteLine("Listing", COLORS.GOLD)
   Style.StatLine("Spent", GetMoneyString(check.spent))
   Style.StatLine("Returns at today's price", check.returns and GetMoneyString(check.returns) or "?")
-  local profitColor = COLORS.GREY
-  if check.profit ~= nil then
-    profitColor = check.profit >= 0 and COLORS.GOOD or COLORS.BAD
-  end
-  Style.StatLine("Profit", Style.SignedMoney(check.profit), profitColor)
+  Style.StatLine("Profit", Style.SignedMoney(check.profit), Style.ProfitColor(check.profit, COLORS.GREY))
   Style.StatLine("Margin now", check.margin and Style.SignedPercent(check.margin) or "?")
   if check.plannedMargin then
     Style.StatLine("Planned margin", Style.SignedPercent(check.plannedMargin))
@@ -53,7 +49,7 @@ local function addListingLines(item)
   end
   if check.usualProfit ~= nil then
     Style.StatLine("Profit at usual price", Style.SignedMoney(check.usualProfit),
-      check.usualProfit >= 0 and COLORS.GOOD or COLORS.BAD)
+      Style.ProfitColor(check.usualProfit))
     if check.usualMargin ~= nil then
       Style.StatLine("Margin at usual price", Style.SignedPercent(check.usualMargin))
     end

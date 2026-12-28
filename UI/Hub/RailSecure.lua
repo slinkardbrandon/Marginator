@@ -1,10 +1,11 @@
 local _, ns = ...
 
 -- Secure buttons that cast a profession's spell, one over each rail entry
--- that needs it and over the recipe pane's open button. Only a secure button may cast. Forever refuses to anchor
--- one to an ordinary frame, and a secure child would make the hub itself
--- impossible to close in combat. So they are children of UIParent, placed by
--- screen position, and never touched in combat.
+-- that needs it and over the recipe pane's open button. Only a secure button
+-- may cast. Forever refuses to anchor one to an ordinary frame, and a secure
+-- child would make the hub itself impossible to close in combat. So they are
+-- children of UIParent, placed by screen position, and never touched in
+-- combat.
 local Hub = ns.Hub
 local internal = Hub.internal
 
@@ -13,8 +14,9 @@ local STRATA = "HIGH"
 
 local buttons = {}
 
+-- True in combat, from just before the lockdown starts.
 local function locked()
-  return internal.inCombat or (InCombatLockdown and InCombatLockdown())
+  return internal.inCombat or (InCombatLockdown and InCombatLockdown()) or false
 end
 internal.locked = locked
 

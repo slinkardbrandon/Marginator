@@ -89,17 +89,6 @@ local function money(value)
   return Style.SignedMoney(value)
 end
 
-local function reagentValue(reagent)
-  if not reagent.unitCost then
-    return "?"
-  end
-  local text = GetMoneyString(math.ceil(reagent.unitCost))
-  if reagent.source then
-    text = text .. " " .. reagent.source
-  end
-  return text
-end
-
 -- Fills the lines for one result. Returns the next free line index.
 local function fillResult(result)
   local per = ns.Profit.PerItem(result, ns.Prices.AfterCut())
@@ -109,30 +98,22 @@ local function fillResult(result)
   index = setLine(index, "Reagents per craft", nil, COLORS.GREY)
   for _, reagent in ipairs(result.reagents) do
     index = setLine(index, "  " .. reagent.quantity .. " x " .. Style.ItemName(reagent.itemID),
-      reagentValue(reagent), COLORS.GREY)
+      Style.ReagentValue(reagent), COLORS.GREY)
   end
 
   index = setLine(index, "Listing now", money(per.listed))
   if per.salePrice ~= per.listed then
     index = setLine(index, "Priced at", money(per.salePrice))
-    local sale = result.sale
-    if sale and sale.capped then
-      index = setLine(index, "Spike: priced at the usual price.", nil, COLORS.GREY)
-    elseif sale and sale.fallback then
-      index = setLine(index, "No listing: " .. ns.Price.HISTORY_DAYS .. "-day scan median.", nil, COLORS.GREY)
-    end
   end
-  if result.sale and result.sale.bait then
-    index = setLine(index, "Usual price", money(result.sale.usual))
-    index = setLine(index, "Far under usual: may be bait.", nil, COLORS.WARNING)
+  for _, note in ipairs(Style.ShortSaleNotes(result.sale)) do
+    if note.bait then
+      index = setLine(index, "Usual price", money(result.sale.usual))
+    end
+    index = setLine(index, note.text, nil, note.color)
   end
   index = setLine(index, "AH cut per item", money(per.cutPerItem))
 
-  local profitColor = COLORS.WHITE
-  if per.profitPerItem then
-    profitColor = per.profitPerItem >= 0 and COLORS.GOOD or COLORS.BAD
-  end
-  index = setLine(index, "Profit per item", money(per.profitPerItem), nil, profitColor)
+  index = setLine(index, "Profit per item", money(per.profitPerItem), nil, Style.ProfitColor(per.profitPerItem))
 
   frame.breakEvenValue:SetText(money(per.breakEven))
   return index

@@ -268,6 +268,49 @@ function Style.SignedPercent(rate)
   return "0%"
 end
 
+-- White when unknown, unless the caller has its own colour for that.
+function Style.ProfitColor(value, unknown)
+  if value == nil then
+    return unknown or Style.COLORS.WHITE
+  end
+  return value >= 0 and Style.COLORS.GOOD or Style.COLORS.BAD
+end
+
+-- A costed reagent's price each and where it comes from: "12s vendor".
+function Style.ReagentValue(reagent)
+  if not reagent.unitCost then
+    return "?"
+  end
+  local text = GetMoneyString(math.ceil(reagent.unitCost))
+  if reagent.source then
+    text = text .. " " .. reagent.source
+  end
+  return text
+end
+
+-- One line each on why a Price.Sell result is not simply today's listing:
+-- a list of { text, color, bait }. Style.SaleNotes is the tooltip's version.
+function Style.ShortSaleNotes(sale)
+  local notes = {}
+  if not sale then
+    return notes
+  end
+  if sale.price ~= sale.listed then
+    if sale.capped then
+      notes[#notes + 1] = { text = "Spike: priced at the usual price.", color = Style.COLORS.GREY }
+    elseif sale.fallback then
+      notes[#notes + 1] = {
+        text = "No listing: " .. ns.Price.HISTORY_DAYS .. "-day scan median.",
+        color = Style.COLORS.GREY,
+      }
+    end
+  end
+  if sale.bait then
+    notes[#notes + 1] = { text = "Far under usual: may be bait.", color = Style.COLORS.WARNING, bait = true }
+  end
+  return notes
+end
+
 local USUAL_SOURCE_TEXT = {
   market = "Usual price: TSM market value",
   history = "Usual price: recent Auctionator scans",

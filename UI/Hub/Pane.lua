@@ -1,7 +1,8 @@
 local _, ns = ...
 
 -- The recipe pane on the hub's right: one recipe's reagents, its numbers per
--- item, a quantity, Craft and Search AH. Core/Pane.lua holds the rules.
+-- item, a quantity, Craft and Search AH. Core/Pane.lua holds the rules and
+-- PaneReagents.lua draws the reagent list.
 --
 -- state.pane, nil while closed = { recipeID, professionID, professionName,
 --   name, icon, quantityText, result }. quantityText is only what the player
@@ -20,11 +21,7 @@ local UNKNOWN_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 
 local INSET = 8
 local GAP = 4
--- Beside the reagent list, for its scroll bar.
-local SCROLL_BAR_SPACE = 14
 local REFRESH_SECONDS = 1
--- Where an item's icon is in C_Item.GetItemInfo's values.
-local ITEM_INFO_ICON = 10
 
 -- Tuned for a 10px font and scaled with the font size.
 local BASE_STEP_WIDTH = 18
@@ -38,19 +35,11 @@ local NOTE_LINES = 2
 
 local ui = {}
 local ticker
--- The reagents the list was built for, and what its rows show now.
-local listKey
-local reagentRows = {}
 -- The spell the secure button was last placed for, nil when none was.
 local placedSpell
 
 local function scaled(value)
   return Style.Scaled(value, internal.fontSize)
-end
-
-local function setEnabled(button, enabled)
-  button:SetEnabled(enabled)
-  button:SetAlpha(enabled and 1 or 0.4)
 end
 
 -- The recipe at today's prices. A Queue row's profession may not be the one
@@ -62,17 +51,7 @@ local function lookUp(recipeID)
     return result
   end
   local recipes, recipesByOutputFor = ns.Snapshot.Merge(ns.Snapshot.All())
-  for _, recipe in ipairs(recipes) do
-    if recipe.id == recipeID then
-      local ctx = {}
-      for key, value in pairs(ns.Panel.ctx) do
-        ctx[key] = value
-      end
-      ctx.recipesByOutputFor = recipesByOutputFor
-      return ns.Profit.Evaluate(recipe, ctx)
-    end
-  end
-  return nil
+  return Pane.Result(recipes, recipeID, recipesByOutputFor, ns.Panel.ctx)
 end
 
 local function maxCrafts()
@@ -142,109 +121,6 @@ local function onSearchClick()
   end
 end
 
-local function showReagentTooltip(row)
-  local reagent = reagentRows[row.index]
-  if not reagent then
-    return
-  end
-  local value = "?"
-  if reagent.unitCost then
-    value = GetMoneyString(math.ceil(reagent.unitCost))
-    if reagent.source then
-      value = value .. " " .. reagent.source
-    end
-  end
-  GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-  GameTooltip:SetText(Style.ItemName(reagent.itemID))
-  Style.StatLine("Each", value)
-  GameTooltip:Show()
-end
-
-local function buildReagentRow(row)
-  local fontSize = internal.fontSize
-  Style.StyleRow(row)
-  row.Icon = row:CreateTexture(nil, "ARTWORK")
-  row.Icon:SetSize(fontSize + 2, fontSize + 2)
-  row.Icon:SetPoint("LEFT", row, "LEFT", 2, 0)
-  row.Bank = Style.CreateText(row, "GameFontHighlight", "RIGHT", fontSize)
-  row.Bank:SetPoint("RIGHT", row, "RIGHT", -2, 0)
-  Style.SetColor(row.Bank, COLORS.GREY)
-  row.Have = Style.CreateText(row, "GameFontHighlight", "RIGHT", fontSize)
-  row.Name = Style.CreateText(row, "GameFontHighlight", "LEFT", fontSize)
-  row.Name:SetPoint("LEFT", row.Icon, "RIGHT", GAP, 0)
-  row.Name:SetPoint("RIGHT", row.Have, "LEFT", -GAP, 0)
-  row:SetScript("OnEnter", showReagentTooltip)
-end
-
-local function fillReagentRow(row)
-  local reagent = reagentRows[row.index]
-  if not reagent then
-    return
-  end
-  row.Icon:SetTexture((select(ITEM_INFO_ICON, blizzard.ItemInfo(reagent.itemID))) or UNKNOWN_ICON)
-  row.Name:SetText(Style.ItemName(reagent.itemID))
-  row.Have:SetText(reagent.inBags .. "/" .. reagent.need)
-  Style.SetColor(row.Have, reagent.enough and COLORS.WHITE or COLORS.BAD)
-  row.Have:ClearAllPoints()
-  if reagent.inBank > 0 then
-    row.Bank:SetText("+" .. reagent.inBank .. " bank")
-    row.Bank:Show()
-    row.Have:SetPoint("RIGHT", row.Bank, "LEFT", -GAP, 0)
-  else
-    row.Bank:Hide()
-    row.Have:SetPoint("RIGHT", row, "RIGHT", -2, 0)
-  end
-end
-
--- Each element is only an index into reagentRows, so a refresh can refill
--- the rows on screen without touching the scroll position.
-local function initReagentRow(row, element)
-  if not row.Icon then
-    buildReagentRow(row)
-  end
-  row.index = element.index
-  fillReagentRow(row)
-end
-
-local function refreshReagents(result, quantity)
-  reagentRows = Pane.Reagents(result, quantity, ns.Cart.Owned, ns.Cart.InBags)
-  local ids = { state.pane.recipeID }
-  for _, reagent in ipairs(reagentRows) do
-    ids[#ids + 1] = reagent.itemID
-  end
-  local key = table.concat(ids, ":")
-  if key == listKey then
-    ui.scrollBox:ForEachFrame(fillReagentRow)
-    return
-  end
-  listKey = key
-  local elements = {}
-  for index = 1, #reagentRows do
-    elements[index] = { index = index }
-  end
-  ui.scrollBox:SetDataProvider(CreateDataProvider(elements))
-end
-
--- Why the sale price is not simply today's listing, under the same
--- conditions as UI/RecipePanel.lua. Returns a list of { text, color }.
-local function saleNotes(sale)
-  local notes = {}
-  if not sale then
-    return notes
-  end
-  if sale.price ~= sale.listed then
-    if sale.capped then
-      notes[#notes + 1] = { "Spike: priced at the usual price.", COLORS.GREY }
-    elseif sale.fallback then
-      notes[#notes + 1] = { "No listing: " .. ns.Price.HISTORY_DAYS .. "-day scan median.", COLORS.GREY }
-    end
-  end
-  if sale.bait then
-    notes[#notes + 1] = { "Far under usual: may be bait.", COLORS.WARNING }
-  end
-  return notes
-end
-
 local function refreshSummary(result)
   local summary = Pane.Summary(result, ns.Prices.AfterCut())
   local values = ui.values
@@ -252,20 +128,17 @@ local function refreshSummary(result)
   values[2]:SetText(Style.SignedMoney(summary.salePrice))
   values[3]:SetText(Style.SignedMoney(summary.profitPerItem))
   values[4]:SetText(summary.margin and Style.SignedPercent(summary.margin) or "?")
-  local color = COLORS.WHITE
-  if summary.profitPerItem then
-    color = summary.profitPerItem >= 0 and COLORS.GOOD or COLORS.BAD
-  end
+  local color = Style.ProfitColor(summary.profitPerItem)
   Style.SetColor(values[3], color)
   Style.SetColor(values[4], color)
 
-  local notes = saleNotes(result.sale)
+  local notes = Style.ShortSaleNotes(result.sale)
   for index, line in ipairs(ui.notes) do
     local note = notes[index]
     line:SetShown(note ~= nil)
     if note then
-      line:SetText(note[1])
-      Style.SetColor(line, note[2])
+      line:SetText(note.text)
+      Style.SetColor(line, note.color)
     end
   end
   -- The reagent list takes the room the notes leave.
@@ -292,10 +165,10 @@ local function refreshAction(hasResult)
   local opens = action.kind == "open"
   ui.craft:SetShown(hasResult and not opens)
   ui.craft.Text:SetText(action.text)
-  setEnabled(ui.craft, action.enabled)
+  internal.setEnabled(ui.craft, action.enabled)
   ui.open:SetShown(opens)
   ui.open.Text:SetText(action.text)
-  setEnabled(ui.open, action.enabled)
+  internal.setEnabled(ui.open, action.enabled)
 
   -- Placing a secure button hides and shows the ones under the mouse, so
   -- only when this one changes.
@@ -318,17 +191,17 @@ function Hub.RefreshRecipe()
   refreshHeader()
   ui.body:SetShown(hasResult)
   if hasResult then
-    refreshReagents(result, Pane.Quantity(pane.quantityText))
+    internal.refreshReagents(pane.recipeID, result, Pane.Quantity(pane.quantityText))
     refreshSummary(result)
     local max = maxCrafts()
     ui.max.Text:SetText("Max " .. max)
-    setEnabled(ui.max, max > 0)
+    internal.setEnabled(ui.max, max > 0)
   end
   refreshAction(hasResult)
   local atAuctionHouse = hasResult and state.atAuctionHouse
   ui.search:SetShown(atAuctionHouse)
   if atAuctionHouse then
-    setEnabled(ui.search, #searchTerms() > 0)
+    internal.setEnabled(ui.search, #searchTerms() > 0)
   end
 end
 
@@ -508,25 +381,6 @@ local function buildSummary(parent, above)
   end
 end
 
-local function buildReagentList(parent)
-  local fontSize = internal.fontSize
-  local label = Style.CreateText(parent, "GameFontNormal", "LEFT", fontSize)
-  label:SetPoint("TOPLEFT", ui.icon, "BOTTOMLEFT", 0, -INSET)
-  label:SetText("Reagents")
-  Style.SetColor(label, THEME.HEADER_TEXT)
-
-  ui.scrollBox = CreateFrame("Frame", nil, parent, "WowScrollBoxList")
-  ui.scrollBox:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -GAP)
-  ui.scrollBox:SetPoint("BOTTOMRIGHT", ui.summary, "TOPRIGHT", -SCROLL_BAR_SPACE, GAP)
-  local scrollBar = CreateFrame("EventFrame", nil, parent, "MinimalScrollBar")
-  scrollBar:SetPoint("TOPLEFT", ui.scrollBox, "TOPRIGHT", 6, 0)
-  scrollBar:SetPoint("BOTTOMLEFT", ui.scrollBox, "BOTTOMRIGHT", 6, 0)
-  local listView = CreateScrollBoxListLinearView()
-  listView:SetElementExtent(fontSize + 8)
-  listView:SetElementInitializer("Button", initReagentRow)
-  ScrollUtil.InitScrollBoxListWithScrollBar(ui.scrollBox, scrollBar, listView)
-end
-
 local function buildActions(parent, height)
   local searchWidth = scaled(BASE_SEARCH_WIDTH)
   ui.search = internal.flatButton(parent, "Search AH", searchWidth, height, onSearchClick)
@@ -554,6 +408,6 @@ function internal.buildPane()
   ui.body = CreateFrame("Frame", nil, parent)
   ui.body:SetAllPoints(parent)
   buildSummary(ui.body, buildQuantityRow(ui.body, height))
-  buildReagentList(ui.body)
+  internal.buildReagents(ui.body, ui.icon, ui.summary)
   buildActions(parent, height)
 end

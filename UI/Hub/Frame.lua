@@ -86,6 +86,11 @@ local function savePlacement()
   saved.height = Hub.Snap(frame:GetHeight(), scale)
   saved.x = Hub.Snap(left, scale)
   saved.y = Hub.Snap(top, scale)
+  -- Moving or sizing a named frame makes the client save its layout too, and
+  -- that copy would keep the pane's temporary width.
+  if frame.SetUserPlaced then
+    frame:SetUserPlaced(false)
+  end
   frame:SetSize(Hub.Snap(width, scale), saved.height)
   anchor()
 end
@@ -179,6 +184,12 @@ function internal.flatButton(parent, label, width, height, onClick)
   return button
 end
 
+-- Greys a button out while it does nothing.
+function internal.setEnabled(button, enabled)
+  button:SetEnabled(enabled)
+  button:SetAlpha(enabled and 1 or 0.4)
+end
+
 local function buildTitleBar()
   local fontSize = internal.fontSize
   local bar = CreateFrame("Frame", nil, frame)
@@ -216,9 +227,7 @@ end
 
 -- The switch only leads somewhere while Blizzard's window is open.
 function internal.refreshBlizzardButton()
-  local enabled = ns.Integrations.Blizzard.IsShown()
-  internal.blizzardButton:SetEnabled(enabled)
-  internal.blizzardButton:SetAlpha(enabled and 1 or 0.4)
+  internal.setEnabled(internal.blizzardButton, ns.Integrations.Blizzard.IsShown())
 end
 
 -- Builds the window, hidden. Needs saved variables.

@@ -18,10 +18,6 @@ local function isShown(page)
   return page ~= nil and page:IsShown() == true
 end
 
-local function inCombat()
-  return internal.inCombat or (InCombatLockdown and InCombatLockdown()) or false
-end
-
 local function bookShown()
   return isShown(blizzard.BookPage()) and not isShown(blizzard.CraftingPage())
 end
@@ -60,7 +56,7 @@ function Hub.Sync()
     entryKind = state.entry.kind,
     foreign = internal.isForeign(),
     preferBlizzard = state.preferBlizzard,
-    inCombat = inCombat(),
+    inCombat = internal.locked(),
     hubShown = Hub.IsShown(),
     dismissed = state.dismissed,
     lastProfessionID = state.lastProfessionID,

@@ -52,6 +52,22 @@ function Pane.Action(facts)
   return { kind = "craft", text = "Craft " .. count, enabled = true, count = count }
 end
 
+-- Prices one recipe from `recipes`, or nil when it is not there. ctx is the
+-- ranking's; its parts are looked up in recipesByOutputFor instead.
+function Pane.Result(recipes, recipeID, recipesByOutputFor, ctx)
+  for _, recipe in ipairs(recipes) do
+    if recipe.id == recipeID then
+      local own = {}
+      for key, value in pairs(ctx) do
+        own[key] = value
+      end
+      own.recipesByOutputFor = recipesByOutputFor
+      return ns.Profit.Evaluate(recipe, own)
+    end
+  end
+  return nil
+end
+
 -- One row per reagent for `quantity` crafts, in recipe order.
 function Pane.Reagents(result, quantity, getOwned, getInBags)
   local rows = {}

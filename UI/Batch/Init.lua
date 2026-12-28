@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- The build queue's state and actions, shared by every place that shows it:
--- the overlay's Queue tab and the tracker. Each of those is a QueueView
+-- the hub's Queue entry and the tracker. Each of those is a QueueView
 -- registered here; this folder owns no frames of its own.
 -- Split across the files in this folder's Manifest.xml, in load order.
 local Batch = {}

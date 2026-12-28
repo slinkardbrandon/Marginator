@@ -109,5 +109,11 @@ describe("Snapshot capture (golden)", function()
       ns.Snapshot.CaptureSoon()
       assert.same({}, ns.Snapshot.All())
     end)
+
+    it("saves nothing under profession 0", function()
+      w.base = { professionID = 0, professionName = "", skillLevel = 0, maxSkillLevel = 0 }
+      ns.Snapshot.CaptureSoon()
+      assert.same({}, ns.Snapshot.All())
+    end)
   end)
 end)

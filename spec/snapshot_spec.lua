@@ -218,6 +218,22 @@ describe("Snapshot", function()
     end)
   end)
 
+  describe("DropNoProfession", function()
+    it("drops profession 0 for every character and keeps the rest", function()
+      local alchemy = snapshot(171, "Alchemy", 300, { read(1, 11, true) })
+      local cooking = snapshot(185, "Cooking", 300, { read(2, 12, true) })
+      local junk = snapshot(0, "", 0, { read(1, 11, true) })
+      local all = { ["A-Realm"] = { [0] = junk, [171] = alchemy }, ["B-Realm"] = { [0] = junk, [185] = cooking } }
+      Snapshot.DropNoProfession(all)
+      assert.are.same({ ["A-Realm"] = { [171] = alchemy }, ["B-Realm"] = { [185] = cooking } }, all)
+    end)
+
+    it("does nothing with no snapshots", function()
+      Snapshot.DropNoProfession(nil)
+      Snapshot.DropNoProfession({})
+    end)
+  end)
+
   describe("Filter", function()
     local function ctx(owners, saved)
       return {

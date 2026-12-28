@@ -100,7 +100,7 @@ function Panel.SetLearn(learn, view)
   else
     Panel.learnEmptyText = nil
   end
-  if Panel.frame and internal.activeTab() == "learn" then
+  if Panel.frame and ns.Hub.ActiveTab() == "learn" then
     Panel.Render()
   end
 end

@@ -27,6 +27,7 @@ contracts.Auctionator = {
     args = { "Marginator", { { name = "Black Lotus", quantity = 1 }, { name = "Dreamfoil", quantity = 5 } } },
   },
   HookCancellingTotals = { returns = "none" },
+  Search = { returns = "boolean", args = { { { name = "Black Lotus", quantity = 1 } } } },
 }
 
 contracts.TSM = {
@@ -38,6 +39,7 @@ contracts.TSM = {
   RegionSoldPerDay = { returns = "value", itemArg = true },
   SaleRate = { returns = "value", itemArg = true },
   DownloadTime = { returns = "value" },
+  OnCraftingUI = { returns = "boolean", args = { function() end } },
 }
 
 contracts.RECIPE_ID = 17635
@@ -75,6 +77,7 @@ contracts.Blizzard = {
   Realm = { returns = "value" },
   Money = { returns = "value" },
   Professions = { returns = "list" },
+  UsesKeyDown = { returns = "boolean" },
   -- ProfessionsFrame
   Frame = { returns = "value", existence = true },
   IsShown = { returns = "boolean" },
@@ -83,6 +86,9 @@ contracts.Blizzard = {
   RecipeList = { returns = "value" },
   SchematicForm = { returns = "value" },
   TabSideBar = { returns = "value" },
+  ParkFrame = { returns = "boolean" },
+  UnparkFrame = { returns = "boolean" },
+  CloseProfession = { returns = "boolean" },
 }
 
 -- The arguments for one call: the item ID first when the function takes one.

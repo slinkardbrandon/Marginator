@@ -176,6 +176,15 @@ function Snapshot.MarkLearned(snapshots, recipeID)
   return changed
 end
 
+-- Drops snapshots saved under profession 0, for every character. Older
+-- versions saved the open recipes there when the client named no profession,
+-- which listed them twice. `all` is keyed by character, then profession.
+function Snapshot.DropNoProfession(all)
+  for _, snapshots in pairs(all or {}) do
+    snapshots[0] = nil
+  end
+end
+
 -- One line per profession, known or saved, sorted by name. A profession
 -- never opened has nil syncedAt and ageSeconds.
 function Snapshot.Status(snapshots, knownProfessions, now)

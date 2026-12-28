@@ -13,7 +13,6 @@
   <Script file="FooterText.lua"/>
   <Script file="Footer.lua"/>
   <Script file="View.lua"/>
-  <Script file="Tabs.lua"/>
   <Script file="ScopeText.lua"/>
   <Script file="Render.lua"/>
   <Script file="LearnTrend.lua"/>
@@ -23,7 +22,5 @@
   <Script file="LearnHeader.lua"/>
   <Script file="LearnList.lua"/>
   <Script file="LearnViews.lua"/>
-  <Script file="Placement.lua"/>
-  <Script file="OpenClose.lua"/>
   <Script file="Build.lua"/>
 </Ui>

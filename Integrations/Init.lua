@@ -35,6 +35,7 @@ local FALLBACKS = {
       return 0, 0
     end,
     HookCancellingTotals = returnNothing,
+    Search = returnFalse,
   },
   TSM = {
     IsAvailable = returnFalse,
@@ -45,6 +46,7 @@ local FALLBACKS = {
     RegionSoldPerDay = returnNil,
     SaleRate = returnNil,
     DownloadTime = returnNil,
+    OnCraftingUI = returnFalse,
   },
   Blizzard = {
     AllRecipeIDs = returnEmptyList,
@@ -79,6 +81,10 @@ local FALLBACKS = {
     RecipeList = returnNil,
     SchematicForm = returnNil,
     TabSideBar = returnNil,
+    ParkFrame = returnFalse,
+    UnparkFrame = returnFalse,
+    CloseProfession = returnFalse,
+    UsesKeyDown = returnFalse,
   },
 }
 

@@ -4,17 +4,32 @@ A WoW Forever addon that ranks recipes by profit and walks a batch through buyin
 
 ## Language
 
-**Overlay**:
-The Marginator frame laid over the profession window's crafting page or book page, with the Craft today, All recipes, Learn and Queue tabs.
-_Avoid_: panel, view (the code uses "view" for one tab's list)
+**Hub**:
+Marginator's own window, with the rail, the tabs, their lists and the recipe pane.
+_Avoid_: overlay, panel, view (the code uses "view" for one tab's list)
+
+**Rail**:
+The icon column on the hub's left: All professions, each profession, Queue and History.
+_Avoid_: sidebar, strip
+
+**Entry**:
+What the rail has selected: `all`, `profession` or `queue`.
+
+**Parked**:
+Blizzard's `ProfessionsFrame` is open but held off screen while the hub shows.
+_Avoid_: hidden
 
 **Tracker**:
-The compact floating frame that shows the running batch's errands and progress while the overlay is hidden.
+The compact floating frame that shows the running batch's errands and progress while the hub isn't showing the queue.
 _Avoid_: queue window
 
 **Strip**:
-The global `ProfessionsFrameTabSideBar` beside the profession window, shared by several addons' tabs; only one addon's panel is open at a time.
+The global `ProfessionsFrameTabSideBar` beside Blizzard's profession window, where other addons put their tabs. Marginator has none; the recipe panel docks beside it.
 _Avoid_: sidebar; Forever's own profession icons (`ProfessionsFrame.Professions<key>Tab`) are not the strip
+
+**Recipe pane**:
+The hub's right pane, showing one recipe with its reagents, numbers, quantity and Craft button.
+_Avoid_: recipe panel (that is `UI/RecipePanel.lua`, beside Blizzard's window), detail view
 
 **Batch running**:
 A queue exists and at least one item still has crafts remaining.
@@ -29,10 +44,10 @@ Forever's `ProfessionsFrame.BookPage`, the profession overview shown when no sin
 _Avoid_: overview, spellbook
 
 **Scope**:
-What the overlay ranks: `"profession"` (the crafting page's live recipes) or `"all"` (every snapshot, on the book page).
+What gets ranked: `"profession"` (the open profession's live recipes) or `"all"` (every snapshot).
 
 **Learn tab**:
-The overlay tab listing recipes the character has not learned.
+The hub tab listing recipes the character has not learned.
 _Avoid_: Recipes tab, unlearned tab
 
 **Recipe item**:

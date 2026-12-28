@@ -23,6 +23,9 @@ local FENCES = {
   GetProfessions = "Integrations/Blizzard/",
   GetProfessionInfo = "Integrations/Blizzard/",
   ProfessionsFrame = "Integrations/Blizzard/",
+  HideUIPanel = "Integrations/Blizzard/",
+  ProfessionsFrameTabSideBar = "Integrations/Blizzard/",
+  GetCVarBool = "Integrations/Blizzard/",
 }
 
 local SCANNED = { "Static", "Core", "Data", "Integrations", "UI", "Main" }

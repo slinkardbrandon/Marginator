@@ -17,6 +17,25 @@ Style.COLORS = {
   WARNING = { 1, 0.45, 0.2 },
 }
 
+-- The hub's look, { r, g, b, a }. New UI code takes every colour from here or
+-- from COLORS.
+Style.THEME = {
+  WINDOW = { 0.065, 0.058, 0.048, 0.97 },
+  TITLE_BAR = { 0.055, 0.047, 0.038, 1 },
+  PANEL = { 0.045, 0.045, 0.055, 0.96 },
+  OUTLINE = { 0.50, 0.38, 0.19, 1 },
+  DIVIDER = { 0.40, 0.32, 0.20, 0.35 },
+  HOVER = { 0.90, 0.66, 0.22, 0.06 },
+  HEADER_TEXT = { 0.90, 0.74, 0.42, 1 },
+  MUTED_TEXT = { 0.72, 0.70, 0.66, 1 },
+  TAB = { 0.085, 0.078, 0.066, 1 },
+  TAB_ACTIVE = { 0.21, 0.15, 0.08, 1 },
+  TAB_EDGE = { 0.36, 0.28, 0.16, 1 },
+  TAB_EDGE_ACTIVE = { 1, 0.80, 0.40, 1 },
+  TAB_TEXT = { 0.84, 0.80, 0.72, 1 },
+  TAB_TEXT_ACTIVE = { 1, 0.90, 0.62, 1 },
+}
+
 Style.DONE_ICON = "Interface\\RaidFrame\\ReadyCheck-Ready"
 -- Not yet confirmed on Forever.
 Style.WARNING_ICON = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew"
@@ -123,10 +142,56 @@ function Style.ApplyBackdrop(frame)
   frame:SetBackdropColor(0, 0, 0, 0.85)
 end
 
+local function colorTexture(frame, layer, color)
+  local texture = frame:CreateTexture(nil, layer)
+  texture:SetColorTexture(color[1], color[2], color[3], color[4])
+  return texture
+end
+
+-- Fills a frame with one colour. Returns the texture.
+function Style.Fill(frame, color)
+  local fill = colorTexture(frame, "BACKGROUND", color)
+  fill:SetAllPoints(frame)
+  return fill
+end
+
+-- A 1px square outline just inside a frame, without the bottom edge when
+-- `openBottom` is set. Returns the edges: top, left, right, then bottom.
+function Style.Outline(frame, color, openBottom)
+  local top = colorTexture(frame, "BORDER", color)
+  top:SetHeight(1)
+  top:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+  top:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+  local edges = { top }
+  -- The sides stop short of the top and bottom edges, so a see-through
+  -- colour is not drawn twice in the corners.
+  for _, side in ipairs({ "LEFT", "RIGHT" }) do
+    local edge = colorTexture(frame, "BORDER", color)
+    edge:SetWidth(1)
+    edge:SetPoint("TOP" .. side, frame, "TOP" .. side, 0, -1)
+    edge:SetPoint("BOTTOM" .. side, frame, "BOTTOM" .. side, 0, openBottom and 0 or 1)
+    edges[#edges + 1] = edge
+  end
+  if not openBottom then
+    local bottom = colorTexture(frame, "BORDER", color)
+    bottom:SetHeight(1)
+    bottom:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
+    bottom:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+    edges[#edges + 1] = bottom
+  end
+  return edges
+end
+
 function Style.StyleRow(row)
-  -- A faint white wash. The stock gold highlight tints the coin icons.
+  -- A faint wash. The stock gold highlight tints the coin icons.
+  local hover = Style.THEME.HOVER
   row:SetHighlightTexture("Interface\\Buttons\\WHITE8x8")
-  row:GetHighlightTexture():SetVertexColor(1, 1, 1, 0.12)
+  row:GetHighlightTexture():SetVertexColor(hover[1], hover[2], hover[3], hover[4])
+  -- Where section rows put their gold divider, which then covers this line.
+  local line = colorTexture(row, "BACKGROUND", Style.THEME.DIVIDER)
+  line:SetHeight(1)
+  line:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 2, 1)
+  line:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -2, 1)
   row:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
@@ -201,6 +266,49 @@ function Style.SignedPercent(rate)
     return "-" .. -rounded .. "%"
   end
   return "0%"
+end
+
+-- White when unknown, unless the caller has its own colour for that.
+function Style.ProfitColor(value, unknown)
+  if value == nil then
+    return unknown or Style.COLORS.WHITE
+  end
+  return value >= 0 and Style.COLORS.GOOD or Style.COLORS.BAD
+end
+
+-- A costed reagent's price each and where it comes from: "12s vendor".
+function Style.ReagentValue(reagent)
+  if not reagent.unitCost then
+    return "?"
+  end
+  local text = GetMoneyString(math.ceil(reagent.unitCost))
+  if reagent.source then
+    text = text .. " " .. reagent.source
+  end
+  return text
+end
+
+-- One line each on why a Price.Sell result is not simply today's listing:
+-- a list of { text, color, bait }. Style.SaleNotes is the tooltip's version.
+function Style.ShortSaleNotes(sale)
+  local notes = {}
+  if not sale then
+    return notes
+  end
+  if sale.price ~= sale.listed then
+    if sale.capped then
+      notes[#notes + 1] = { text = "Spike: priced at the usual price.", color = Style.COLORS.GREY }
+    elseif sale.fallback then
+      notes[#notes + 1] = {
+        text = "No listing: " .. ns.Price.HISTORY_DAYS .. "-day scan median.",
+        color = Style.COLORS.GREY,
+      }
+    end
+  end
+  if sale.bait then
+    notes[#notes + 1] = { text = "Far under usual: may be bait.", color = Style.COLORS.WARNING, bait = true }
+  end
+  return notes
 end
 
 local USUAL_SOURCE_TEXT = {

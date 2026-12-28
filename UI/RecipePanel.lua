@@ -89,17 +89,6 @@ local function money(value)
   return Style.SignedMoney(value)
 end
 
-local function reagentValue(reagent)
-  if not reagent.unitCost then
-    return "?"
-  end
-  local text = GetMoneyString(math.ceil(reagent.unitCost))
-  if reagent.source then
-    text = text .. " " .. reagent.source
-  end
-  return text
-end
-
 -- Fills the lines for one result. Returns the next free line index.
 local function fillResult(result)
   local per = ns.Profit.PerItem(result, ns.Prices.AfterCut())
@@ -109,30 +98,22 @@ local function fillResult(result)
   index = setLine(index, "Reagents per craft", nil, COLORS.GREY)
   for _, reagent in ipairs(result.reagents) do
     index = setLine(index, "  " .. reagent.quantity .. " x " .. Style.ItemName(reagent.itemID),
-      reagentValue(reagent), COLORS.GREY)
+      Style.ReagentValue(reagent), COLORS.GREY)
   end
 
   index = setLine(index, "Listing now", money(per.listed))
   if per.salePrice ~= per.listed then
     index = setLine(index, "Priced at", money(per.salePrice))
-    local sale = result.sale
-    if sale and sale.capped then
-      index = setLine(index, "Spike: priced at the usual price.", nil, COLORS.GREY)
-    elseif sale and sale.fallback then
-      index = setLine(index, "No listing: " .. ns.Price.HISTORY_DAYS .. "-day scan median.", nil, COLORS.GREY)
-    end
   end
-  if result.sale and result.sale.bait then
-    index = setLine(index, "Usual price", money(result.sale.usual))
-    index = setLine(index, "Far under usual: may be bait.", nil, COLORS.WARNING)
+  for _, note in ipairs(Style.ShortSaleNotes(result.sale)) do
+    if note.bait then
+      index = setLine(index, "Usual price", money(result.sale.usual))
+    end
+    index = setLine(index, note.text, nil, note.color)
   end
   index = setLine(index, "AH cut per item", money(per.cutPerItem))
 
-  local profitColor = COLORS.WHITE
-  if per.profitPerItem then
-    profitColor = per.profitPerItem >= 0 and COLORS.GOOD or COLORS.BAD
-  end
-  index = setLine(index, "Profit per item", money(per.profitPerItem), nil, profitColor)
+  index = setLine(index, "Profit per item", money(per.profitPerItem), nil, Style.ProfitColor(per.profitPerItem))
 
   frame.breakEvenValue:SetText(money(per.breakEven))
   return index
@@ -161,10 +142,44 @@ local function setHeader(name, icon, yield)
   end
 end
 
+-- Forever's own profession tabs, by the key in their frame's name.
+local GAME_TAB_KEYS = { "Overview", 1, 2, 3, 4, 5, 6, 7 }
+local TAB_SIZE = 36
+
+-- How far the tabs beside the profession window reach past its right edge:
+-- Forever's own and other addons'. TAB_SIZE before they are laid out.
+local function stripWidth()
+  local width = TAB_SIZE
+  pcall(function()
+    local window = blizzard.Frame()
+    local frameRight = window:GetRight()
+    if not frameRight then
+      return
+    end
+    local function consider(tab)
+      if type(tab) ~= "table" or not tab.IsShown or not tab:IsShown() then
+        return
+      end
+      local right = tab:GetRight()
+      if right and right - frameRight > width then
+        width = right - frameRight
+      end
+    end
+    for _, key in ipairs(GAME_TAB_KEYS) do
+      consider(window["Professions" .. key .. "Tab"])
+    end
+    local bar = blizzard.TabSideBar()
+    for _, tab in pairs(bar and bar.Tabs or {}) do
+      consider(tab)
+    end
+  end)
+  return width
+end
+
 -- Right of the strip's widest tab. Tabs move as addons place them, so this
 -- runs on every refresh.
 local function dock()
-  local x = ns.SideTab.StripWidth() + GAP
+  local x = stripWidth() + GAP
   frame:ClearAllPoints()
   frame:SetPoint("TOPLEFT", blizzard.Frame(), "TOPRIGHT", x, 0)
   frame:SetPoint("BOTTOMLEFT", blizzard.Frame(), "BOTTOMRIGHT", x, 0)
@@ -252,7 +267,8 @@ function RecipePanel.Refresh()
   end
 
   local crafting = page()
-  local info = MarginatorDB.recipePanelShown and crafting:IsVisible() and selectedInfo()
+  -- It sits beside Blizzard's window, which is off screen while the hub shows.
+  local info = MarginatorDB.recipePanelShown and not ns.Hub.IsShown() and crafting:IsVisible() and selectedInfo()
   if not info then
     frame:Hide()
     return

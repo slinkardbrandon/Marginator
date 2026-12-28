@@ -1,0 +1,11 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Script file="Init.lua"/>
+  <Script file="Frame.lua"/>
+  <Script file="Tabs.lua"/>
+  <Script file="Rail.lua"/>
+  <Script file="RailSecure.lua"/>
+  <Script file="PaneReagents.lua"/>
+  <Script file="Pane.lua"/>
+  <Script file="Takeover.lua"/>
+  <Script file="OpenClose.lua"/>
+</Ui>

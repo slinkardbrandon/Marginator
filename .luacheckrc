@@ -5,7 +5,7 @@ exclude_files = { ".lua", ".luarocks", ".install" }
 globals = {
   "MarginatorDB", "SLASH_MARGINATOR1", "SlashCmdList", "StaticPopupDialogs",
   "BINDING_HEADER_MARGINATOR", "BINDING_NAME_MARGINATOR_CRAFT_NEXT", "Marginator_CraftNext",
-  "MarginatorAPI", "ProfessionsFrameTabSideBar",
+  "MarginatorAPI",
 }
 read_globals = {
   "C_Timer", "Enum", "CreateFrame",
@@ -17,7 +17,7 @@ read_globals = {
   "IsShiftKeyDown", "YES", "NO", "GetTime",
   "date",
   "InCombatLockdown", "GetChatWindowInfo", "NUM_CHAT_WINDOWS", "DEFAULT_CHAT_FRAME", "debugstack",
-  "SecondsToTime",
+  "SecondsToTime", "UISpecialFrames", "GetPhysicalScreenSize",
 }
 files["spec"] = { std = "+busted" }
 -- Each upstream is read only inside its own adapter folder
@@ -28,6 +28,7 @@ files["Integrations/Blizzard/**/*.lua"] = {
   read_globals = {
     "C_TradeSkillUI", "BankFrame", "C_Container", "C_Item", "GetItemCount", "Constants", "NUM_BAG_SLOTS",
     "GetSpellBaseCooldown", "C_Spell", "UnitCastingInfo", "UnitName", "GetRealmName", "GetMoney",
-    "GetProfessions", "GetProfessionInfo", "ProfessionsFrame",
+    "GetProfessions", "GetProfessionInfo", "ProfessionsFrame", "HideUIPanel", "GetCVarBool",
+    "ProfessionsFrameTabSideBar",
   },
 }

@@ -1,6 +1,6 @@
 # Marginator: notes for agents
 
-Marginator is a World of Warcraft addon for the **WoW Forever** client. It sits beside the profession window, ranks recipes by profit using auction prices, and helps buy, bank and craft a batch. See `README.md` for what the player sees and `docs/specs/` for design records.
+Marginator is a World of Warcraft addon for the **WoW Forever** client. It opens its own window in place of Blizzard's profession window, ranks recipes by profit using auction prices, and helps buy, bank and craft a batch. See `README.md` for what the player sees and `docs/specs/` for design records.
 
 Read this file before changing code. Most of it is context you cannot get from the repo alone.
 
@@ -182,10 +182,9 @@ Not confirmed in-game as of 2026-12-01. Guard these and ask the owner before bui
 - `C_TradeSkillUI.CraftRecipe(recipeID, n)` crafts n and not one. TSM clamps it to 1.
 - Profession detection for the `open <profession>` state.
 - `C_TradeSkillUI.GetRecipeRequirements` behaves on Forever as described above.
-- The build queue, now the overlay's Queue tab plus the tracker. Its spec lists the manual checks.
-- The strip tab shared through `ProfessionsFrameTabSideBar` (`UI/SideTab.lua`), including closing ForeverLedger's panel.
+- The build queue, now the hub's Queue plus the tracker. Its spec lists the manual checks.
 - `ProfessionsFrame.CraftingPage.RecipeList:SelectRecipe` selecting a recipe without taint on Create.
-- The overlay covering `CraftingPage` with nothing drawn over it. `docs/specs/2026-12-06-view-inside-profession-window.md` lists the manual checks.
+- The hub, Marginator's own window (`UI/Hub/`), over a parked `ProfessionsFrame`. `docs/specs/2026-12-27-hub-window-shell.md` and `docs/specs/2026-12-28-hub-recipe-pane.md` list the manual checks.
 
 ## Adding a feature
 

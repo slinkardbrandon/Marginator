@@ -2,8 +2,6 @@ local _, ns = ...
 
 local Panel = ns.Panel
 local internal = Panel.internal
-local Style = ns.Style
-local COLORS = Style.COLORS
 
 local EMPTY_PICKS = "Nothing worth crafting right now"
 
@@ -12,11 +10,10 @@ function Panel.Render()
   if not Panel.frame then
     return
   end
-  local tab = internal.activeTab()
-  for key, button in pairs(Panel.tabButtons) do
-    Style.SetColor(button.Text, key == tab and COLORS.WHITE or COLORS.GREY)
-  end
+  local tab = ns.Hub.ActiveTab()
+  ns.Hub.RefreshTabs()
 
+  -- By what the results cover, which trails the rail for a moment.
   local recipeView = Panel.scope == "all" and Panel.recipeViewAll or Panel.recipeView
   local otherRecipeView = recipeView == Panel.recipeView and Panel.recipeViewAll or Panel.recipeView
   recipeView:SetItems(internal.buildRecipeList(Panel.results or {}, recipeView.columns))
@@ -65,6 +62,7 @@ function Panel.SetResults(results, picks, ctx, view)
   Panel.status = view.status
   Panel.emptyText = view.scope == "all" and bookEmptyText(view.emptyReason) or nil
   Panel.Render()
+  ns.Hub.RepriceRecipe()
   if ns.RecipePanel then
     ns.RecipePanel.Refresh()
   end

@@ -93,3 +93,20 @@ function Adapter.ReplaceShoppingList(listName, items)
   end
   return #searchStrings, skipped
 end
+
+-- Searches the auction house for `items`, a list of
+-- { name = string, quantity = number|nil }, by exact name. Auctionator
+-- switches to its Shopping tab and uses a temporary list of its own.
+-- Returns true when the call did not throw. That does not prove the auction
+-- house is open: Auctionator does not check.
+function Adapter.Search(items)
+  local search = v1Function("MultiSearchAdvanced")
+  if not search or type(items) ~= "table" or #items == 0 then
+    return false
+  end
+  local terms = {}
+  for index, item in ipairs(items) do
+    terms[index] = { searchString = item.name, isExact = true, quantity = item.quantity }
+  end
+  return (pcall(search, CALLER_ID, terms))
+end

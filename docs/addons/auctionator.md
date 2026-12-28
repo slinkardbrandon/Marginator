@@ -14,6 +14,7 @@ Its public API lives in `Auctionator.API.v1`. Every call takes a caller ID strin
 | `GetVendorPriceByItemID(callerID, itemID)` | copper or nil | Only knows items from vendors the player has opened. Can be fractional (`4.6`). |
 | `RegisterForDBUpdate(callerID, callback)` | | Fires after scans. There is no unregister. |
 | `CreateShoppingList(callerID, name, searchStrings)` | | Replaces a named list. Build quantities with `ConvertToSearchString`. At the auction house it starts searching at once. |
+| `MultiSearchAdvanced(callerID, terms)` | | Switches to the Shopping tab and searches a temporary list named `Marginator (temporary)`, so the `Marginator` list survives. Terms are `{ searchString, isExact, quantity }`. **Throws** if any value contains `;` or `^`. Unlike `MultiSearch`, it does not check that the auction house is open (`Source/API/v1/MultiSearch.lua:99-108`). |
 
 - The auction price is the **lowest listing seen at the last scan**. It is one auction deep and moves with every undercut.
 - Auctionator has no data on what actually sells. TSM and ForeverLedger log the player's own sales; see `tsm.md` and `foreverledger.md`.
@@ -39,6 +40,7 @@ File: `WTF/Account/<account>/SavedVariables/Auctionator.lua`.
 ## Traps
 
 - Prices are per machine. They are empty until the owner scans on that machine.
+- A shopping search updates the price database and fires the `RegisterForDBUpdate` callbacks, like a scan does (`Source_ModernAH/IncrementalScan/Mixins/Frame.lua:159-164`).
 - A missing price is nil. Show it as unknown, never as zero.
 - The auction house cut is 5 percent; read the factor from `Auctionator.Constants.AfterAHCut`.
 

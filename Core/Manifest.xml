@@ -7,6 +7,7 @@
   <Script file="Freshness.lua"/>
   <Script file="Shopping.lua"/>
   <Script file="Queue.lua"/>
+  <Script file="Hub.lua"/>
   <Script file="CraftLog.lua"/>
   <Script file="Overlay.lua"/>
   <Script file="CraftTime.lua"/>

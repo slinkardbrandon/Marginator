@@ -123,7 +123,7 @@ Display order stays Profession, Cost, Profit, Margin, Sells. If the sort column 
 | `Hub.OnSync(facts)` | `"none"`, `"blizzard"`, `"wait"`, `"land"` or `"stay"`, see below |
 | `Hub.OnProfessionClosed(facts)` | `"none"`, `"land"` or `"close"`, see below |
 | `Hub.TrackerShown({ batchRunning, queueVisible, trackerOff })` | true only if a batch is running and neither other flag is set |
-| `Hub.Split(width, railWidth, paneWidth, paneWanted, contentMin)` | `contentWidth, paneShown`. The pane shows only if the content keeps `contentMin`. |
+| `Hub.Split(width, railWidth, paneWidth, paneWanted, contentMin)` | `contentWidth, paneShown`. The pane shows only if the content keeps `contentMin`. Takes off the same 10 of padding as `MinWidth`. |
 | `Hub.MinWidth(railWidth, contentMin)` | `railWidth + contentMin + 10`, the 10 being both edges' padding |
 | `Hub.Snap(value, scale)` | `value` moved to the nearest whole screen pixel: `floor(value * scale + 0.5) / scale` |
 

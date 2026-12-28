@@ -34,7 +34,7 @@ Open a profession and Marginator's window opens in place of Blizzard's. `/margin
 - The right end of the tab row says what is being ranked: the profession, or every profession's icon and skill level. Hover the levels for the names.
 - Clicking a recipe row opens it in the recipe pane on the right. See [Recipe pane](#recipe-pane).
 - ESC or the corner `x` closes the window and the profession.
-- Close it on Queue or All professions and it reopens there, unless you open a different profession. This lasts until `/reload`.
+- Close it on Queue, History or All professions and it reopens there, unless you open a different profession. This lasts until `/reload`.
 - Otherwise it opens on the open profession. With none open, it opens on Queue while a batch is running, else on All professions.
 - "Blizzard view" switches to Blizzard's window, and its "Marginator" button switches back. The choice lasts until `/reload`.
 - Another player's, a guild's or an NPC's profession stays in Blizzard's window.
@@ -108,7 +108,7 @@ The build queue holds one batch per character and tracks each recipe until it is
 - A ready row turns orange with a warning icon when today's price means a loss, a margin under your thin threshold, or a possible bait listing. That is a nudge to double-check, not a verdict. Hover it for what you spent, what it returns today and the margins.
 - The tracker shows the summary, the countdown, each row's progress, money and state, and the errand lines with Shop and Withdraw. Editing stays on the Queue.
 - Click a tracker row to open the window on the Queue.
-- The tracker hides when the batch finishes or the Queue is on screen. Its `x` turns it off until the next "Start batch" or `/marginator queue`. It can be dragged anywhere.
+- The tracker hides when the batch finishes or the Queue is on screen. Its `x` turns it off until the next "Start batch" or `/marginator queue`. Drag its title bar to move it.
 - Drag the tracker's bottom-right corner to resize it. Size and position stick across `/reload`.
 
 ### All recipes
@@ -186,14 +186,14 @@ Auctionator's total on the Cancelling tab counts what buyers pay, so the mail al
 
 ### Craft log
 
-Every craft from the last 7 days, per character, with its break-even when you made it. Open it with the History icon, the recipe panel's Craft log button or `/marginator log`.
+Every craft from the last 7 days, per character, with its break-even when you made it. The History icon shows it in Marginator's window. The recipe panel's Craft log button and `/marginator log` open it in a window of its own.
 
-- It opens itself at the auction house and closes with it. Open or close it by hand and it stays that way.
+- Its own window opens itself at the auction house and closes with it, unless History is already showing. Open or close it by hand and it stays that way.
 - Back-to-back crafts of one recipe within 10 minutes share a row, so Create All makes one row.
 - Now is today's cheapest listing. It turns red under break-even and green at or above it.
 - Cost is what the reagents were worth when you crafted, not what you paid. Deposits aren't included.
 - Clear empties the log after asking.
-- Drag the bottom-right corner to resize it. Size and position stick across `/reload`.
+- Drag its own window by the title bar, and resize it from the bottom-right corner. Size and position stick across `/reload`.
 
 ## How profit is calculated
 

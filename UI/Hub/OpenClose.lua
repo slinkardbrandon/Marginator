@@ -23,6 +23,11 @@ function Hub.QueueShown()
   return Hub.IsShown() and state.entry.kind == "queue"
 end
 
+-- True while the hub shows the craft log, which the pop-up would repeat.
+function Hub.HistoryShown()
+  return Hub.IsShown() and state.entry.kind == "history"
+end
+
 -- `tab` nil means the tab the player last clicked.
 function Hub.Show(entry, tab)
   if not internal.frame then

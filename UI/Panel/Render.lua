@@ -26,8 +26,9 @@ function Panel.Render()
   internal.renderLearn(tab)
   Panel.pickView:SetShown(tab == "picks")
   Panel.footer:SetShown(tab == "picks")
-  -- Showing the Queue tab fires its OnShow, which rebuilds it.
+  -- Showing Queue or History fires its OnShow, which rebuilds it.
   Panel.queueView.frame:SetShown(tab == "queue")
+  Panel.historyView.frame:SetShown(tab == "history")
   internal.updateFooter()
 end
 

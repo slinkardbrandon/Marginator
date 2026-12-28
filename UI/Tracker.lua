@@ -7,7 +7,6 @@ local Tracker = {}
 ns.Tracker = Tracker
 
 local Style = ns.Style
-local COLORS = Style.COLORS
 
 local BASE_WIDTH = 410
 local VISIBLE_ROWS = 8
@@ -51,42 +50,30 @@ function Tracker.Init()
     return
   end
   local fontSize = ns.Batch.FontSize()
-  local titleHeight = fontSize + 10
-
-  frame = CreateFrame("Frame", "MarginatorTracker", UIParent, "BackdropTemplate")
-  Style.ApplyBackdrop(frame)
+  frame = CreateFrame("Frame", "MarginatorTracker", UIParent)
+  Style.Window(frame)
   frame:SetFrameStrata("MEDIUM")
   frame:SetClampedToScreen(true)
   frame:EnableMouse(true)
   frame:SetMovable(true)
-  frame:RegisterForDrag("LeftButton")
-  frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
-  frame:SetScript("OnDragStop", function(self)
-    self:StopMovingOrSizing()
-    MarginatorDB.queuePosition = { x = self:GetLeft(), y = self:GetTop() }
-    anchor()
-  end)
   frame:Hide()
 
-  local title = Style.CreateText(frame, "GameFontNormal", "LEFT", fontSize)
-  title:SetHeight(titleHeight)
-  title:SetPoint("TOPLEFT", frame, "TOPLEFT", INSET + 2, -INSET)
-  title:SetText("Build queue")
-  Style.SetColor(title, COLORS.GOLD)
-
-  local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-  close:SetSize(titleHeight, titleHeight)
-  close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -INSET + 4, -INSET + 4)
-  close:SetScript("OnClick", function()
+  local bar = Style.TitleBar(frame, "Build queue", fontSize, function()
     MarginatorDB.queueShown = false
     Tracker.Refresh()
   end)
+  bar:SetScript("OnDragStart", function() frame:StartMoving() end)
+  bar:SetScript("OnDragStop", function()
+    frame:StopMovingOrSizing()
+    MarginatorDB.queuePosition = { x = frame:GetLeft(), y = frame:GetTop() }
+    anchor()
+  end)
 
   local view = ns.QueueView.Create(frame, { compact = true, onRowClick = onRowClick })
-  view.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", INSET, -INSET - titleHeight)
+  view.frame:SetPoint("TOPLEFT", frame, "TOPLEFT", INSET, -INSET - bar:GetHeight())
   view.frame:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -INSET, INSET + Style.GRIP_SIZE)
 
-  local fixedHeight = INSET * 2 + Style.GRIP_SIZE + titleHeight + ns.QueueView.ChromeHeight(fontSize, true)
+  local fixedHeight = INSET * 2 + Style.GRIP_SIZE + bar:GetHeight() + ns.QueueView.ChromeHeight(fontSize, true)
   local rowHeight = ns.QueueView.RowHeight(fontSize)
   local bounds = {
     minWidth = Style.Scaled(BASE_WIDTH, fontSize), minHeight = fixedHeight + MIN_ROWS * rowHeight,

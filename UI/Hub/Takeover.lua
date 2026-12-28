@@ -13,6 +13,9 @@ local CLOSE_DELAY = 0.1
 
 -- Left of TSM's own switch button.
 local SWITCH_X, SWITCH_Y = -110, -4
+-- Above everything on Blizzard's title bar, which would take the clicks. The
+-- offset TSM uses for its button there.
+local SWITCH_LEVEL = 600
 
 local function isShown(page)
   return page ~= nil and page:IsShown() == true
@@ -75,7 +78,8 @@ function Hub.Sync()
     internal.land(professionID)
   elseif answer == "stay" then
     blizzard.ParkFrame()
-    -- The open profession may have changed under the Queue or All entry.
+    -- The open profession may have changed under the Queue, All or
+    -- History entry.
     if professionID ~= internal.railProfessionID then
       internal.railProfessionID = professionID
       internal.refreshRail()
@@ -99,10 +103,13 @@ local function onClosed()
     professionID = professionID,
     frameShown = blizzard.IsShown(),
     atService = state.atAuctionHouse or blizzard.IsBankOpen(),
+    entryKind = state.entry.kind,
   })
   ns.Debug.Log("profession closed:", answer)
   if answer == "land" then
     internal.land(nil)
+  elseif answer == "stay" then
+    Hub.Show(state.entry, state.tab)
   elseif answer == "close" then
     Hub.Close()
   end
@@ -148,9 +155,7 @@ local function buildSwitchBack(professionsFrame)
   local button = CreateFrame("Button", "MarginatorSwitchButton", professionsFrame, "UIPanelButtonTemplate")
   button:SetSize(80, 20)
   button:SetPoint("TOPRIGHT", professionsFrame, "TOPRIGHT", SWITCH_X, SWITCH_Y)
-  -- The window's border draws far above the window itself.
-  local close = professionsFrame.CloseButton
-  button:SetFrameLevel(close and close.GetFrameLevel and close:GetFrameLevel() or professionsFrame:GetFrameLevel() + 10)
+  button:SetFrameLevel(professionsFrame:GetFrameLevel() + SWITCH_LEVEL)
   button:SetText("Marginator")
   button:SetScript("OnClick", function() Hub.Request() end)
 end

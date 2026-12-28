@@ -12,8 +12,9 @@ local TAB_LABELS = {
   all = "All recipes",
   learn = "Learn",
   queue = "Queue",
+  history = "History",
 }
-local ALL_TABS = { "picks", "all", "learn", "queue" }
+local ALL_TABS = { "picks", "all", "learn", "queue", "history" }
 
 local TAB_GAP = 4
 local TAB_PADDING = 20
@@ -22,17 +23,16 @@ local INSET = 8
 local buttons = {}
 local scope
 
--- The tab whose content shows: "picks", "all", "learn" or "queue".
+-- The tab whose content shows: "picks", "all", "learn", "queue" or
+-- "history".
 function Hub.ActiveTab()
-  if state.entry.kind == "queue" then
-    return "queue"
-  end
-  return state.tab
+  return Hub.TabFor(state.entry.kind, state.tab)
 end
 
 -- Only a click on a tab is remembered. Landing on one is not.
 local function onTabClick(key)
-  if state.entry.kind == "queue" then
+  -- An entry's only tab is already showing.
+  if #Hub.Tabs(state.entry.kind) == 1 then
     return
   end
   state.tab = key

@@ -182,6 +182,58 @@ function Style.Outline(frame, color, openBottom)
   return edges
 end
 
+-- The hub's window look: body and outline.
+function Style.Window(frame)
+  Style.Fill(frame, Style.THEME.WINDOW)
+  Style.Outline(frame, Style.THEME.OUTLINE)
+end
+
+-- A flat button in the hub's look.
+function Style.FlatButton(parent, label, width, height, fontSize, onClick)
+  local theme = Style.THEME
+  local button = CreateFrame("Button", nil, parent)
+  button:SetSize(width, height)
+  Style.Fill(button, theme.TAB)
+  Style.Outline(button, theme.TAB_EDGE)
+  button.Text = Style.CreateText(button, "GameFontHighlight", "CENTER", fontSize)
+  button.Text:SetAllPoints(button)
+  button.Text:SetText(label)
+  Style.SetColor(button.Text, theme.TAB_TEXT)
+  button:SetScript("OnEnter", function(self) Style.SetColor(self.Text, theme.TAB_TEXT_ACTIVE) end)
+  button:SetScript("OnLeave", function(self) Style.SetColor(self.Text, theme.TAB_TEXT) end)
+  button:SetScript("OnClick", onClick)
+  return button
+end
+
+-- Greys a flat button out while it does nothing.
+function Style.SetEnabled(button, enabled)
+  button:SetEnabled(enabled)
+  button:SetAlpha(enabled and 1 or 0.4)
+end
+
+-- A title bar with a close button. Returns `bar, close`. The bar takes
+-- drags; the caller sets OnDragStart and OnDragStop on it.
+function Style.TitleBar(frame, text, fontSize, onClose)
+  local bar = CreateFrame("Frame", nil, frame)
+  bar:SetHeight(fontSize + 14)
+  bar:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
+  bar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -1)
+  Style.Fill(bar, Style.THEME.TITLE_BAR)
+  bar:EnableMouse(true)
+  bar:RegisterForDrag("LeftButton")
+
+  local title = Style.CreateText(bar, "GameFontNormal", "LEFT", fontSize)
+  title:SetPoint("LEFT", bar, "LEFT", 8, 0)
+  title:SetText(text)
+  Style.SetColor(title, Style.THEME.HEADER_TEXT)
+
+  local close = CreateFrame("Button", nil, bar, "UIPanelCloseButton")
+  close:SetSize(fontSize + 12, fontSize + 12)
+  close:SetPoint("RIGHT", bar, "RIGHT", -1, 0)
+  close:SetScript("OnClick", onClose)
+  return bar, close
+end
+
 function Style.StyleRow(row)
   -- A faint wash. The stock gold highlight tints the coin icons.
   local hover = Style.THEME.HOVER

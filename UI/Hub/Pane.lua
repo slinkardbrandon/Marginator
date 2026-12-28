@@ -165,10 +165,10 @@ local function refreshAction(hasResult)
   local opens = action.kind == "open"
   ui.craft:SetShown(hasResult and not opens)
   ui.craft.Text:SetText(action.text)
-  internal.setEnabled(ui.craft, action.enabled)
+  Style.SetEnabled(ui.craft, action.enabled)
   ui.open:SetShown(opens)
   ui.open.Text:SetText(action.text)
-  internal.setEnabled(ui.open, action.enabled)
+  Style.SetEnabled(ui.open, action.enabled)
 
   -- Placing a secure button hides and shows the ones under the mouse, so
   -- only when this one changes.
@@ -195,13 +195,13 @@ function Hub.RefreshRecipe()
     refreshSummary(result)
     local max = maxCrafts()
     ui.max.Text:SetText("Max " .. max)
-    internal.setEnabled(ui.max, max > 0)
+    Style.SetEnabled(ui.max, max > 0)
   end
   refreshAction(hasResult)
   local atAuctionHouse = hasResult and state.atAuctionHouse
   ui.search:SetShown(atAuctionHouse)
   if atAuctionHouse then
-    internal.setEnabled(ui.search, #searchTerms() > 0)
+    Style.SetEnabled(ui.search, #searchTerms() > 0)
   end
 end
 

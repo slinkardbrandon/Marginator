@@ -93,4 +93,10 @@ function Panel.Init()
   Panel.queueView.frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
   Panel.queueView.frame:Hide()
   ns.Batch.Register(Panel.queueView)
+
+  Panel.historyView = ns.CraftLogList.Create(panel)
+  Panel.historyView.frame:SetPoint("TOPLEFT", tabs, "BOTTOMLEFT", 0, -4)
+  Panel.historyView.frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
+  Panel.historyView.frame:Hide()
+  ns.CraftLogList.ClearButton(Panel.historyView.frame):SetPoint("TOPLEFT", Panel.historyView.frame, "TOPLEFT", 0, 0)
 end

@@ -8,17 +8,18 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 - Marginator has its own window, which opens in place of Blizzard's profession window. Icons on the left switch between All professions, each profession, Queue and History. It can be moved and resized, and remembers both.
 - "Blizzard view" switches to Blizzard's profession window, and a "Marginator" button there switches back. The choice lasts until `/reload`.
-- Closing the window on Queue or All professions reopens it there, until `/reload`.
+- Closing the window on Queue, History or All professions reopens it there, until `/reload`.
 - Recipe pane: clicking a recipe on Craft today, All recipes or Queue opens it beside the list, with its reagents, prices per item, a quantity box and Craft. It no longer switches to Blizzard's window.
 - Recipe pane: "Search AH" searches the item and its reagents in Auctionator, which refreshes the numbers.
 - All recipes: columns now fit the width of the list. Spare width widens them, and a narrow list hides Sells first, then Margin, Cost and Profession, instead of squeezing the recipe name.
 - Auctionator's Cancelling tab: the total on sale and pending now shows what you get after the auction house cut, marked with Marginator's coin icon.
 - Build queue: each row shows Cost, Sale and Profit for its whole target, under a header, on the Queue tab and the tracker. The tracker starts wider to fit them.
 - Craft today: "Unhide N" in the footer brings back recipes hidden with `x`, without a `/reload`.
+- The build queue tracker and the queue's buttons match the look of Marginator's window. The tracker now drags by its title bar.
 - The build queue tracker resizes from its bottom-right corner and remembers its size.
 - The craft log resizes from its bottom-right corner and remembers its size.
 - Recipe panel beside the profession window: the selected recipe's cost, AH cut, profit and break-even per item at today's prices. `/marginator panel` turns it on or off.
-- Craft log: crafts from the last 7 days with break-even at craft time against today's listing. It opens at the auction house; `/marginator log` opens it anywhere.
+- Craft log: crafts from the last 7 days with break-even at craft time against today's listing. History shows it in Marginator's window. At the auction house it opens in a window of its own, in the same style; `/marginator log` opens that anywhere.
 - Cooldown groups: recipes that share a cooldown, such as the Alchemy transmutes, now count as one. Craft today and the build queue suggest only the best of each group, and cooldown recipes stay at one craft even when the client hasn't reported the cooldown yet.
 - Learn tab: a cooldown recipe pays off on what it earns over the best recipe you already know on the same cooldown. One that earns nothing more goes under "Shares a cooldown with a better recipe you know", and the tooltip shows the cooldown length and roughly how many days it takes to pay off.
 - Learn tab: recipes you haven't learned, ranked by how many crafts pay off the recipe. Recipe cost is the cheaper of its lowest auction and its vendor price. Unpriced, losing and slow-selling recipes sit under a collapsed "Hidden" section, and a 14 day trend shows each product's daily low.

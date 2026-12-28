@@ -28,11 +28,9 @@ local function createLine(frame, height, below)
 end
 
 local function createButton(line, label, side, fontSize, onClick)
-  local button = CreateFrame("Button", nil, line, "UIPanelButtonTemplate")
-  button:SetSize(Style.Scaled(BASE_BUTTON_WIDTH, fontSize), line:GetHeight())
+  local button = Style.FlatButton(line, label, Style.Scaled(BASE_BUTTON_WIDTH, fontSize), line:GetHeight(), fontSize,
+    onClick)
   button:SetPoint(side, line, side, 0, 0)
-  button:SetText(label)
-  button:SetScript("OnClick", onClick)
   return button
 end
 
@@ -105,7 +103,7 @@ function View:BuildContents()
     label:SetWidth(width)
     label:SetPoint("RIGHT", frame.MoneyHeader, "RIGHT", -offset, 0)
     label:SetText(internal.MONEY_FIELDS[index])
-    Style.SetColor(label, COLORS.GOLD)
+    Style.SetColor(label, Style.THEME.HEADER_TEXT)
     offset = offset + width
   end
   frame.MoneyHeader:Hide()

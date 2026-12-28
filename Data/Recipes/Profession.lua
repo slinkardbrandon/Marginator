@@ -6,14 +6,21 @@ local blizzard = ns.Integrations.Blizzard
 
 -- Returns professionID, name, rank, maxRank of the open window, or nil when
 -- the client cannot say. The parent is preferred, which keeps the ID stable
--- when the client reports a child skill line.
+-- when the client reports a child skill line. The client reports ID 0 with
+-- an empty name while it has no profession; that counts as none.
 function Recipes.OpenProfession()
   local info = blizzard.BaseProfession()
   if not info then
     return nil
   end
-  return info.parentProfessionID or info.professionID, info.parentProfessionName or info.professionName,
-    info.skillLevel, info.maxSkillLevel
+  local id, name = info.parentProfessionID, info.parentProfessionName
+  if not id or id == 0 then
+    id, name = info.professionID, info.professionName
+  end
+  if not id or id == 0 then
+    return nil
+  end
+  return id, name or info.professionName, info.skillLevel, info.maxSkillLevel
 end
 
 -- True when the profession window is showing this profession's recipes. A

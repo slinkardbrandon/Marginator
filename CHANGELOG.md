@@ -49,6 +49,7 @@ All notable changes to Marginator are documented here. The format follows [Keep 
 
 ### Fixed
 
+- The profession book no longer lists recipes twice, once with a blank profession. Saved duplicates are removed on the next load.
 - The overlay starts below the rank bar, so the window title no longer clips its tabs, and Auctionator's "To Craft / Profit" text no longer draws on top of it.
 
 ### Changed

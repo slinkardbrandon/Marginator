@@ -37,6 +37,7 @@ local function initSavedVariables()
   end
   -- Recipe snapshots, keyed by character, then profession.
   MarginatorDB.snapshots = MarginatorDB.snapshots or {}
+  ns.Snapshot.DropNoProfession(MarginatorDB.snapshots)
   -- Learn tab: whether "Hidden (N)" is open, and the sort.
   if MarginatorDB.learnHiddenOpen == nil then
     MarginatorDB.learnHiddenOpen = false

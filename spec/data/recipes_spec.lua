@@ -121,6 +121,17 @@ describe("Recipes (golden)", function()
       w.base = nil
       assert.is_nil(ns.Recipes.OpenProfession())
     end)
+
+    it("is nil for profession 0, which the client reports while it has none", function()
+      w.base = { professionID = 0, professionName = "", skillLevel = 0, maxSkillLevel = 0 }
+      assert.is_nil(ns.Recipes.OpenProfession())
+    end)
+
+    it("uses the profession itself when the parent is 0", function()
+      w.base.parentProfessionID = 0
+      w.base.parentProfessionName = ""
+      assert.same({ 2259, "Classic Alchemy", 300, 300 }, { ns.Recipes.OpenProfession() })
+    end)
   end)
 
   describe("IsProfessionOpen", function()

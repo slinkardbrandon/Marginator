@@ -7,6 +7,7 @@
 ## OptionalDeps: TradeSkillMaster
 ## SavedVariables: MarginatorDB
 ## X-License: MIT
+## X-Curse-Project-ID: 1916407
 
 Static\Manifest.xml
 Core\Manifest.xml

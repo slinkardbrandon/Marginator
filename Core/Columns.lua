@@ -4,6 +4,20 @@ local _, ns = ...
 local Columns = {}
 ns.Columns = Columns
 
+-- The columns to show, in order: those whose `shown(facts)` is true. A column
+-- with no `shown` always shows.
+-- facts = { scope = "profession"|"all", searching = boolean, hasSaleRate = boolean,
+--           canSkillUp = boolean }
+function Columns.Visible(columns, facts)
+  local visible = {}
+  for _, column in ipairs(columns) do
+    if not column.shown or column.shown(facts) then
+      visible[#visible + 1] = column
+    end
+  end
+  return visible
+end
+
 -- The shown column to drop next: the highest priority number, or nil when
 -- only priority 0 columns are left. A tie drops the one further right.
 local function nextToDrop(columns, dropped)

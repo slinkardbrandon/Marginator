@@ -57,7 +57,8 @@ end
 
 -- One recipe of the open window, learned or not, or nil when it can't be
 -- read or makes no item. `learned` is the client's flag as is: nil means the
--- recipe is still loading.
+-- recipe is still loading. `difficulty` is the client's too: 0 orange,
+-- 1 yellow, 2 green, 3 grey.
 function Recipes.ReadOne(recipeID)
   local info = blizzard.RecipeInfo(recipeID)
   if not info then
@@ -82,18 +83,20 @@ function Recipes.ReadOne(recipeID)
     reagents = readReagents(schematic),
     onCooldown = onCooldown,
     hasCooldown = hasCooldown,
+    difficulty = info.relativeDifficulty,
   }
 end
 
 -- The open window's learned recipes, read live.
 function Recipes.Read()
-  local professionID, professionName = Recipes.OpenProfession()
+  local professionID, professionName, rank, maxRank = Recipes.OpenProfession()
   local recipes = {}
   for _, recipeID in ipairs(blizzard.AllRecipeIDs()) do
     local recipe = Recipes.ReadOne(recipeID)
     if recipe and recipe.learned == true then
       recipe.professionID = professionID
       recipe.professionName = professionName
+      recipe.skillUp = ns.SkillUp.Level(recipe.difficulty, rank, maxRank)
       recipes[#recipes + 1] = recipe
     end
   end

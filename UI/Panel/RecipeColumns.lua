@@ -1,14 +1,45 @@
 local _, ns = ...
 
--- "All recipes" tab: its columns, and fitting them to the view's width.
+-- The recipe table's columns, and fitting them to its width.
 local Panel = ns.Panel
 local internal = Panel.internal
 local Style = ns.Style
 
--- Numeric columns, left to right. `needsSaleRate` columns only show with TSM.
+-- By SkillUp.Level: the icons Blizzard's own recipe list uses.
+local SKILL_ICONS = {
+  [3] = "Professions-Icon-Skill-High",
+  [2] = "Professions-Icon-Skill-Medium",
+  [1] = "Professions-Icon-Skill-Low",
+}
+-- Their width over their height.
+local SKILL_ICON_RATIO = 13 / 15
+
+local function skillIcon(level)
+  local atlas = SKILL_ICONS[level]
+  return atlas and Style.AtlasIcon(atlas, Panel.fontSize, SKILL_ICON_RATIO) or ""
+end
+
+-- Every column, left to right. `shown(facts)` says when one shows, always
+-- without it. See Columns.Visible for the facts. A `leading` column
+-- sits left of the name; list those first. `header()` is the
+-- header's text when it is not the label.
 -- Widths are at a 10px font. Columns.Fit drops the highest `priority` first
 -- and never drops 0.
-local ALL_COLUMNS = {
+local COLUMNS = {
+  {
+    key = "skillUp", label = "Skill", minWidth = 15, maxWidth = 15, priority = 1, leading = true,
+    header = function() return skillIcon(3) end,
+    shown = function(facts) return facts.canSkillUp end,
+    tip = "An arrow means a craft can raise your skill, in the game's colors: "
+      .. "orange always does, yellow often, green rarely.",
+    format = function(result) return skillIcon(result.recipe.skillUp) end,
+  },
+  {
+    key = "profession", label = "Profession", minWidth = 90, maxWidth = 120, priority = 1, justify = "LEFT",
+    shown = function(facts) return facts.scope == "all" end,
+    tip = "The profession that makes it. Open that profession to craft it.",
+    format = function(result) return result.recipe.professionName or "?" end,
+  },
   {
     key = "cost", label = "Cost", minWidth = 80, maxWidth = 110, priority = 2,
     tip = "What the reagents for one craft cost, each at its cheapest source: vendor, auction or crafting it.",
@@ -37,7 +68,8 @@ local ALL_COLUMNS = {
     end,
   },
   {
-    key = "saleRate", label = "Sells", minWidth = 40, maxWidth = 60, priority = 4, needsSaleRate = true,
+    key = "saleRate", label = "Sells", minWidth = 40, maxWidth = 60, priority = 4,
+    shown = function(facts) return facts.hasSaleRate end,
     tip = "TSM's region sale rate: the share of posted auctions that actually sell.",
     format = function(result)
       if result.saleRate == nil then
@@ -48,42 +80,53 @@ local ALL_COLUMNS = {
   },
 }
 
--- Book page only: which profession makes the recipe.
-local PROFESSION_COLUMN = {
-  key = "profession", label = "Profession", minWidth = 90, maxWidth = 120, priority = 1, justify = "LEFT",
-  tip = "The profession that makes it. Open that profession to craft it.",
-  format = function(result) return result.recipe.professionName or "?" end,
-}
-
 -- The recipe name, left of the columns. It never drops.
 local NAME_COLUMN = { minWidth = 120, maxWidth = 260 }
 
 local NAME_INSET = 2
+-- Between a leading column and what follows it, taken from its width.
+local LEADING_GAP = 5
 
 -- Places one header or row from a fit = { visible, nameWidth }. `cells` are
--- its regions in column order, packed against the right edge. Dropped ones hide.
+-- its regions by column key, packed against the right edge, or
+-- the left for leading ones. The rest hide.
 local function applyFit(parent, cells, name, fit)
   local widths = {}
   for _, entry in ipairs(fit.visible) do
-    widths[entry.index] = entry.width
+    widths[entry.key] = entry.width
   end
-  local offset = 0
-  for index = #cells, 1, -1 do
-    local cell, width = cells[index], widths[index]
-    cell:SetShown(width ~= nil)
-    if width then
+  for key, cell in pairs(cells) do
+    cell:SetShown(widths[key] ~= nil)
+  end
+  local left, right = NAME_INSET, 0
+  for _, entry in ipairs(fit.visible) do
+    if entry.leading then
+      local cell = cells[entry.key]
       cell:ClearAllPoints()
-      cell:SetPoint("RIGHT", parent, "RIGHT", -offset, 0)
-      cell:SetWidth(width)
-      offset = offset + width
+      cell:SetPoint("LEFT", parent, "LEFT", left, 0)
+      cell:SetWidth(entry.width - LEADING_GAP)
+      left = left + entry.width
     end
   end
+  for index = #fit.visible, 1, -1 do
+    local entry = fit.visible[index]
+    if not entry.leading then
+      local cell = cells[entry.key]
+      cell:ClearAllPoints()
+      cell:SetPoint("RIGHT", parent, "RIGHT", -right, 0)
+      cell:SetWidth(entry.width)
+      right = right + entry.width
+    end
+  end
+  name:ClearAllPoints()
+  name:SetPoint("LEFT", parent, "LEFT", left, 0)
   -- A width of 0 would size the text to its content instead.
   name:SetWidth(math.max(fit.nameWidth - NAME_INSET, 1))
 end
 
--- Adds view:Layout(width) and keeps the header and every row in view.rows on
--- the current fit. Needs view.columns, view.headerCells and view.nameButton.
+-- Adds view:Layout(width) and view:Refit(), and keeps the header and every row
+-- in view.rows on the current fit. Needs view.columns, view.headerCells and
+-- view.nameButton.
 local function addRecipeLayout(view)
   local nameColumn = {
     minWidth = Style.Scaled(NAME_COLUMN.minWidth, Panel.fontSize),
@@ -104,7 +147,18 @@ local function addRecipeLayout(view)
       return
     end
     self.layoutWidth = width
-    local visible, nameWidth = ns.Columns.Fit(self.columns, width, nameColumn)
+    self:Refit()
+  end
+
+  -- Fits view.columns at the current width. Waits for Layout without one.
+  function view:Refit()
+    if not self.layoutWidth then
+      return
+    end
+    local visible, nameWidth = ns.Columns.Fit(self.columns, self.layoutWidth, nameColumn)
+    for _, entry in ipairs(visible) do
+      entry.leading = self.columns[entry.index].leading
+    end
     self.fit = { visible = visible, nameWidth = nameWidth }
     applyFit(self.header, self.headerCells, self.nameButton, self.fit)
     for _, row in ipairs(self.rows) do
@@ -119,5 +173,4 @@ end
 
 internal.NAME_INSET = NAME_INSET
 internal.addRecipeLayout = addRecipeLayout
-internal.ALL_COLUMNS = ALL_COLUMNS
-internal.PROFESSION_COLUMN = PROFESSION_COLUMN
+internal.COLUMNS = COLUMNS

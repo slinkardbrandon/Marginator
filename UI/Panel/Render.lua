@@ -13,16 +13,18 @@ function Panel.Render()
   local tab = ns.Hub.ActiveTab()
   ns.Hub.RefreshTabs()
 
-  -- By what the results cover, which trails the rail for a moment.
-  local recipeView = Panel.scope == "all" and Panel.recipeViewAll or Panel.recipeView
-  local otherRecipeView = recipeView == Panel.recipeView and Panel.recipeViewAll or Panel.recipeView
-  recipeView:SetItems(internal.buildRecipeList(Panel.results or {}, recipeView.columns))
+  Panel.recipeTable:SetColumns({
+    -- By what the results cover, which trails the rail for a moment.
+    scope = Panel.scope == "all" and "all" or "profession",
+    searching = false,
+    hasSaleRate = ns.SaleRate.IsAvailable(),
+    canSkillUp = ns.SkillUp.Any(Panel.results),
+  })
+  Panel.recipeTable:SetItems(ns.Rank.Rows(Panel.results or {}, Panel.recipeTable:SortKey()))
   Panel.pickView:SetItems(Panel.picks or {})
   Panel.pickView:SetEmptyText(Panel.emptyText or EMPTY_PICKS)
-  internal.updateRecipeHeader(recipeView)
 
-  otherRecipeView:SetShown(false)
-  recipeView:SetShown(tab == "all")
+  Panel.recipeTable:SetShown(tab == "all")
   internal.renderLearn(tab)
   Panel.pickView:SetShown(tab == "picks")
   Panel.footer:SetShown(tab == "picks")

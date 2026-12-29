@@ -73,6 +73,11 @@ function Style.InlineIcon(texture, size)
   return "|T" .. texture .. ":" .. size .. "|t "
 end
 
+-- One of the client's atlas icons, with no space after it.
+function Style.AtlasIcon(atlas, height, ratio)
+  return string.format("|A:%s:%d:%d|a", atlas, height, math.floor(height * ratio + 0.5))
+end
+
 function Style.ItemName(itemID)
   return ns.Integrations.Blizzard.ItemName(itemID) or ("item:" .. itemID)
 end

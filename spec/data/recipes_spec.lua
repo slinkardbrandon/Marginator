@@ -84,6 +84,14 @@ describe("Recipes (golden)", function()
     assert.same({ 17635, 17187, 11479 }, ids)
   end)
 
+  it("Read marks what can still raise the skill, and nothing at the cap", function()
+    w.recipes[17635].info.relativeDifficulty = 1
+    assert.is_nil(ns.Recipes.Read()[1].skillUp)
+    w.base.skillLevel = 290
+    assert.equal(2, ns.Recipes.Read()[1].skillUp)
+    assert.is_nil(ns.Recipes.Read()[2].skillUp)
+  end)
+
   it("IndexByOutput keeps the first recipe per item", function()
     local first = { id = 1, outputItemID = 10 }
     local index = ns.Recipes.IndexByOutput({ first, { id = 2, outputItemID = 10 }, { id = 3, outputItemID = 11 } })

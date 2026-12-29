@@ -46,40 +46,7 @@ function Panel.Init()
   Panel.totalWidth = Style.Scaled(BASE_TOTAL_WIDTH, Panel.fontSize)
   Panel.removeWidth = Style.Scaled(BASE_REMOVE_WIDTH, Panel.fontSize)
 
-  local withSaleRate = ns.SaleRate.IsAvailable()
-  local function scaled(column)
-    return {
-      key = column.key,
-      label = column.label,
-      tip = column.tip,
-      format = column.format,
-      justify = column.justify,
-      priority = column.priority,
-      minWidth = Style.Scaled(column.minWidth, Panel.fontSize),
-      maxWidth = Style.Scaled(column.maxWidth, Panel.fontSize),
-    }
-  end
-  local columns, allColumns = {}, { scaled(internal.PROFESSION_COLUMN) }
-  for _, column in ipairs(internal.ALL_COLUMNS) do
-    if withSaleRate or not column.needsSaleRate then
-      columns[#columns + 1] = scaled(column)
-      allColumns[#allColumns + 1] = scaled(column)
-    end
-  end
-
-  -- One All recipes view per scope: all professions' has a Profession column.
-  local function recipeView(viewColumns)
-    local view
-    view = internal.createView(panel, tabs,
-      function(row, result) internal.initRecipeRow(row, result, view) end, "No recipes")
-    view.columns = viewColumns
-    view.headerButtons, view.headerCells, view.nameButton = internal.buildRecipeHeader(view.header, viewColumns)
-    internal.addRecipeLayout(view)
-    view:SetShown(false)
-    return view
-  end
-  Panel.recipeView = recipeView(columns)
-  Panel.recipeViewAll = recipeView(allColumns)
+  Panel.recipeTable = internal.createRecipeTable(panel, tabs, "No recipes")
 
   internal.createLearnViews(panel, tabs)
 

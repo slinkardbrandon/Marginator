@@ -192,6 +192,66 @@ describe("Rank", function()
     end)
   end)
 
+  describe("Rows", function()
+    -- Recipe names, with dividers as "-- label".
+    local function lines(rows)
+      local list = {}
+      for i, row in ipairs(rows) do
+        list[i] = row.divider and "-- " .. row.label or row.recipe.name
+      end
+      return list
+    end
+
+    local function cooldown(name, fields)
+      local r = result(name, fields)
+      r.recipe.hasCooldown = true
+      return r
+    end
+
+    it("puts cooldown recipes first, then Repeatable, then Losses and unpriced", function()
+      local rows = Rank.Rows({
+        result("NoPrice", { status = "unknown" }),
+        result("Potion", { profit = 5 }),
+        cooldown("BadTransmute", { profit = -3, status = "loss" }),
+        result("Loss", { profit = -20, status = "loss" }),
+        result("Elixir", { profit = 50 }),
+        cooldown("Transmute", { profit = 1 }),
+      }, "profit", true)
+      assert.are.same({
+        "Transmute", "BadTransmute",
+        "-- Repeatable", "Elixir", "Potion",
+        "-- Losses and unpriced", "Loss", "NoPrice",
+      }, lines(rows))
+    end)
+
+    it("adds no divider above an empty section", function()
+      local transmute = cooldown("Transmute", { profit = 1 })
+      local potion = result("Potion", { profit = 5 })
+      local loss = result("Loss", { profit = -20, status = "loss" })
+      assert.are.same({}, lines(Rank.Rows({}, "profit", true)))
+      assert.are.same({ "Transmute" }, lines(Rank.Rows({ transmute }, "profit", true)))
+      assert.are.same({ "Potion" }, lines(Rank.Rows({ potion }, "profit", true)))
+      assert.are.same({ "Loss" }, lines(Rank.Rows({ loss }, "profit", true)))
+      assert.are.same({ "Transmute", "-- Repeatable", "Loss" }, lines(Rank.Rows({ transmute, loss }, "profit", true)))
+    end)
+  end)
+
+  describe("Sort by skillUp", function()
+    it("puts the best chance first, for unpriced recipes too", function()
+      local function skill(name, level, status)
+        local r = result(name, { profit = status ~= "unknown" and 1 or nil, status = status })
+        r.recipe.skillUp = level
+        return r
+      end
+      local list = {
+        skill("A", nil, "profit"), skill("B", 3, "profit"),
+        skill("C", nil, "unknown"), skill("D", 1, "unknown"), skill("E", 3, "unknown"),
+      }
+      assert.are.same({ "B", "A", "E", "D", "C" }, names(Rank.Sort(list, "skillUp", true)))
+      assert.are.same({ "A", "B", "C", "D", "E" }, names(Rank.Sort(list, "skillUp", false)))
+    end)
+  end)
+
   describe("Sort by profession", function()
     it("sorts on the recipe's professionName", function()
       local a = result("A", { profit = 1 })

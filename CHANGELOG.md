@@ -1,8 +1,8 @@
 # Changelog
 
-All notable changes to Marginator are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+All notable changes to Marginator are documented here. release-please writes new entries from commit messages.
 
-## [Unreleased]
+## 0.1.0
 
 ### Added
 

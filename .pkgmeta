@@ -9,3 +9,5 @@ ignore:
   - README.md
   - AGENTS.md
   - CLAUDE.md
+  - CONTEXT.md
+  - release-please-config.json

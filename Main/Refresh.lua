@@ -4,6 +4,7 @@ local MAX_DEPTH = 5
 local REFRESH_DELAY = 0.2
 
 local refreshPending = false
+local priceRefreshPending = false
 
 -- Ranks the open profession's live recipes, or every profession's snapshot
 -- (Core/Hub.lua, Hub.Scope).
@@ -76,7 +77,15 @@ function ns.Refresh()
   ns.Panel.SetLearn(ns.Learn.Build(unlearned, learnCtx), { scope = scope, hasSnapshot = hasSnapshot })
 end
 
--- The only caller of ns.Refresh. Requests inside the delay are absorbed.
+-- The only caller of ns.Refresh. Ranking is wasted work with nothing on
+-- screen to show it.
+local function refreshIfShown()
+  if ns.Hub.IsShown() or ns.Integrations.Blizzard.IsShown() then
+    ns.Refresh()
+  end
+end
+
+-- Requests inside the delay are absorbed.
 function ns.RequestRefresh()
   if refreshPending then
     return
@@ -84,9 +93,22 @@ function ns.RequestRefresh()
   refreshPending = true
   C_Timer.After(REFRESH_DELAY, function()
     refreshPending = false
-    if not ns.Hub.IsShown() and not ns.Integrations.Blizzard.IsShown() then
-      return
-    end
-    ns.Refresh()
+    refreshIfShown()
+  end)
+end
+
+-- After prices change: every screen that shows one. It keeps its own flag, or
+-- a waiting RequestRefresh would swallow it and leave the others stale.
+function ns.RequestPriceRefresh()
+  if priceRefreshPending then
+    return
+  end
+  priceRefreshPending = true
+  C_Timer.After(REFRESH_DELAY, function()
+    priceRefreshPending = false
+    refreshIfShown()
+    ns.CraftLogList.Refresh()
+    -- Also refreshes the tracker.
+    ns.Batch.Refresh()
   end)
 end

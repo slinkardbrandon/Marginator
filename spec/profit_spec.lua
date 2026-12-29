@@ -443,11 +443,24 @@ describe("Profit", function()
       assert.are.equal("unknown", result.status)
     end)
 
-    it("prices at the listing when the ctx has no getUsualPrice", function()
+    it("takes the sale price from getSale, not from the listing", function()
       local recipe = helper.recipe(100, { { 2, 1 } })
       local ctx = helper.ctx({ auction = { [100] = 300, [2] = 100 } })
-      ctx.getUsualPrice = nil
-      assert.are.equal(285, Profit.Evaluate(recipe, ctx).revenue)
+      local sale = { price = 1000 }
+      ctx.getSale = function(itemID) return itemID == 100 and sale or nil end
+      local result = Profit.Evaluate(recipe, ctx)
+      assert.are.equal(sale, result.sale)
+      assert.are.equal(950, result.revenue)
+      assert.are.equal(100, result.cost)
+    end)
+
+    it("has no revenue without a sale, even with a listing", function()
+      local recipe = helper.recipe(100, { { 2, 1 } })
+      local ctx = helper.ctx({ auction = { [100] = 300, [2] = 100 } })
+      ctx.getSale = function() return nil end
+      local result = Profit.Evaluate(recipe, ctx)
+      assert.is_nil(result.revenue)
+      assert.are.equal("unknown", result.status)
     end)
   end)
 

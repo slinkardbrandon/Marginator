@@ -152,7 +152,7 @@ function Debug.Report(uiReady)
     table.sort(reasons)
     write(join("recipes", #results, "picks", #picks, "skipped:", table.concat(reasons, " ")))
     write(join("money", ctx.money, "thinMargin", ctx.thinMargin, "slowSaleRate", ctx.slowSaleRate,
-      "spikeLimit", ctx.spikeLimit))
+      "spikeLimit", MarginatorDB.spikeLimit))
   else
     write("no results yet")
   end

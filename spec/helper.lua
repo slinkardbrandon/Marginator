@@ -110,8 +110,16 @@ function helper.load()
   return helper.loadAddon({ skip = { "Integrations", "Data", "UI", "Main" } })
 end
 
+-- The real sale price rule, loaded once: helper.ctx gets no namespace.
+local sell
+local function priceSell(...)
+  sell = sell or helper.load().Price.Sell
+  return sell(...)
+end
+
 -- overrides: { auction = {[itemID]=copper}, vendor = {...}, saleRate = {...},
---              usual = {[itemID]=copper}, usualSource,
+--              usual = {[itemID]=copper}, usualSource, spikeLimit,
+--              recent = {[itemID]=copper},
 --              recipes = { Recipe, ... }, afterCut, thinMargin, maxDepth,
 --              dismissed = {[recipeID]=true}, overrides = {[recipeID]=quantity},
 --              cooldowns = {[recipeID]={group, seconds}} }
@@ -137,9 +145,10 @@ function helper.ctx(overrides)
     slowSaleRate = overrides.slowSaleRate or 0.4,
     getMarket = function(itemID) return (overrides.market or {})[itemID] end,
     getRecentPrice = function(itemID) return (overrides.recent or {})[itemID] end,
-    getUsualPrice = function(itemID)
-      local u = (overrides.usual or {})[itemID]
-      return u, u and (overrides.usualSource or "market")
+    getSale = function(itemID)
+      local usual = (overrides.usual or {})[itemID]
+      return priceSell(auction[itemID], usual, usual and (overrides.usualSource or "market"),
+        overrides.spikeLimit, (overrides.recent or {})[itemID])
     end,
     marketShare = overrides.marketShare,
     floodDays = overrides.floodDays,
@@ -148,7 +157,6 @@ function helper.ctx(overrides)
     dismissed = overrides.dismissed,
     overrides = overrides.overrides,
     money = overrides.money,
-    spikeLimit = overrides.spikeLimit,
     cooldowns = overrides.cooldowns,
   }
 end

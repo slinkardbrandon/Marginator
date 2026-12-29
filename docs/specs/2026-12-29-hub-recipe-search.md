@@ -158,11 +158,11 @@ When a change turns searching on or off: update ESC, then `Panel.Render()` and `
 ### Title bar
 
 ```
-Marginator        [Search recipes      x] [Can make now] [Blizzard view] X
+Marginator  [o Search recipes      x] [Can make now]        [Blizzard view] X
 ```
 
-- `buildTitleBar` stores the bar as `internal.titleBar`. The toggle sits left of `internal.blizzardButton`, the box left of the toggle, 6 apart.
-- Base widths at font 10: box 130, toggle 90, both scaled. The rest of the bar still drags the hub.
+- `buildTitleBar` stores the bar as `internal.titleBar`. The box sits right after the title with a magnifying glass inside it, the toggle 6 to its right (owner, Dec 29).
+- Base widths at font 10: box 140, toggle 90, both scaled. The rest of the bar still drags the hub.
 - The box is a plain `EditBox` styled like the pane's quantity box: `SetAutoFocus(false)`, `SetMaxLetters(40)`, left aligned.
 - Placeholder "Search recipes" in `THEME.MUTED_TEXT` while empty and unfocused. A small "x" shows while there is text; it clears the text only.
 - The toggle is built like a tab and painted with the tab's active and inactive colors. `Tabs.lua` exposes `paint` as `internal.paintButton`.
@@ -171,7 +171,8 @@ Marginator        [Search recipes      x] [Can make now] [Blizzard view] X
 
 - In the search box: ESC calls `Hub.ClearSearch` and clears focus. Enter only clears focus.
 - In the pane's quantity box: unchanged. ESC leaves the box, and the next one ends the search.
-- With no box focused: the client's ESC closes every shown frame named in `UISpecialFrames`. While searching, `"MarginatorHub"` is taken out of that list and `"MarginatorSearchEscape"` is in it. TSM takes its own window out the same way (`LibTSMUI/Source/Frames/ApplicationFrame.lua:269`).
+- With no box focused, out of combat: `MarginatorSearchEscape` takes the key itself with `SetPropagateKeyboardInput`, as Auctionator's `EscapeToClose.lua` does, and calls `Hub.ClearSearch`. The client's own ESC would likely also close Blizzard's parked window, and the hub closes with that.
+- In combat addons cannot block a key, so the list below is all there is: the client's ESC closes every shown frame named in `UISpecialFrames`. While searching, `"MarginatorHub"` is taken out of that list and `"MarginatorSearchEscape"` is in it. TSM takes its own window out the same way (`LibTSMUI/Source/Frames/ApplicationFrame.lua:269`).
 - `MarginatorSearchEscape` is an empty child frame of the hub, shown only while searching. Its `OnHide` calls `Hub.ClearSearch`, unless `self:IsShown()` is still true, which means only a parent was hidden.
 - `Hub.ClearSearch` empties the state before it hides that frame, so `OnHide` does not run it twice.
 - Putting `"MarginatorHub"` back waits for `C_Timer.After(0)`, then checks `Hub.Searching()` again. Done at once, the same ESC press could go on to close the hub.
@@ -245,7 +246,7 @@ The owner's game loads this folder live, so every step must leave the addon work
 1. Recipe table, tests 1 to 4. **Stop for the owner to check All recipes looks and sorts the same.**
 2. `Core/Search.lua`, tests 5 to 20.
 3. Adapter with tests 21 and 22, `UI/Hub/Search.lua`, the `canMake` column and all wiring, as one step.
-4. `README.md`, `CHANGELOG.md`, and "Recipe table" in `CONTEXT.md`.
+4. `README.md` and "Recipe table" in `CONTEXT.md`.
 
 After each step run lint and all the tests. The parts do not depend on each other, so run them together:
 

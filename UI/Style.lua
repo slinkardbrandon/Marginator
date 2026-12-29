@@ -236,7 +236,7 @@ function Style.TitleBar(frame, text, fontSize, onClose)
   close:SetSize(fontSize + 12, fontSize + 12)
   close:SetPoint("RIGHT", bar, "RIGHT", -1, 0)
   close:SetScript("OnClick", onClose)
-  return bar, close
+  return bar, close, title
 end
 
 function Style.StyleRow(row)

@@ -9,13 +9,14 @@ local CONTRACT = contracts.Blizzard
 -- Globals the adapters read, on top of the ones spec/data/game.lua stubs.
 local EXTRA = {
   "UnitName", "GetRealmName", "GetMoney", "ProfessionsFrameTabSideBar", "HideUIPanel", "GetCVarBool",
+  "Item",
 }
 
 local FUNCTIONS = {
   "GetSpellBaseCooldown", "UnitCastingInfo", "GetProfessions", "GetProfessionInfo", "GetItemCount",
   "UnitName", "GetRealmName", "GetMoney", "HideUIPanel", "GetCVarBool",
 }
-local NAMESPACES = { "C_TradeSkillUI", "C_Container", "C_Item", "C_Spell" }
+local NAMESPACES = { "C_TradeSkillUI", "C_Container", "C_Item", "C_Spell", "Item" }
 local FRAMES = { "ProfessionsFrame", "BankFrame", "ProfessionsFrameTabSideBar" }
 
 local function boom()
@@ -42,7 +43,7 @@ local function throwingNamespace()
     "GetRecipeRequirements", "GetBaseProfessionInfo", "GetTradeSkillLineForRecipe", "IsTradeSkillLinked",
     "IsTradeSkillGuild", "IsNPCCrafting", "CraftRecipe", "GetContainerNumSlots", "GetContainerItemInfo",
     "UseContainerItem", "GetItemCount", "GetItemNameByID", "GetItemInfo", "GetSpellInfo",
-    "CloseTradeSkill",
+    "CloseTradeSkill", "CreateFromItemID",
   }
   local namespace = {}
   for _, name in ipairs(functionNames) do
@@ -143,6 +144,7 @@ describe("Blizzard adapter contract", function()
     end
     _G.C_Item = { GetItemCount = counted, GetItemNameByID = counted, GetItemInfo = counted }
     _G.GetItemCount = counted
+    _G.Item = { CreateFromItemID = counted }
     local adapter = helper.loadAddon().Integrations.Blizzard
     for name, spec in pairs(CONTRACT) do
       if spec.itemArg then
@@ -244,6 +246,28 @@ describe("Blizzard adapter contract", function()
       assert.equal(w.containers[6][3], adapter.ContainerItem(6, 3))
       assert.is_true(adapter.UseContainerItem(7, 2))
       assert.same({ { 7, 2 } }, w.used)
+    end)
+
+    it("LoadItem asks for the item and passes the callback on", function()
+      local asked, loaded = nil, 0
+      _G.Item = {
+        CreateFromItemID = function(_, itemID)
+          asked = itemID
+          return { ContinueOnItemLoad = function(_, callback) callback() end }
+        end,
+      }
+      assert.is_true(adapter.LoadItem(13510, function() loaded = loaded + 1 end))
+      assert.equal(13510, asked)
+      assert.equal(1, loaded)
+    end)
+
+    it("LoadItem is false when the client refuses the item", function()
+      _G.Item = {
+        CreateFromItemID = function()
+          return { ContinueOnItemLoad = function() error("item is empty") end }
+        end,
+      }
+      assert.is_false(adapter.LoadItem(13510, function() end))
     end)
 
     it("ItemCount prefers C_Item, else the global", function()

@@ -11,6 +11,7 @@ local FENCES = {
   BankFrame = "Integrations/Blizzard/",
   C_Container = "Integrations/Blizzard/",
   C_Item = "Integrations/Blizzard/",
+  Item = "Integrations/Blizzard/",
   GetItemCount = "Integrations/Blizzard/",
   Constants = "Integrations/Blizzard/",
   NUM_BAG_SLOTS = "Integrations/Blizzard/",

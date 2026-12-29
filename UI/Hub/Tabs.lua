@@ -31,6 +31,7 @@ end
 
 -- Only a click on a tab is remembered. Landing on one is not.
 local function onTabClick(key)
+  Hub.ClearSearch()
   -- An entry's only tab is already showing.
   if #Hub.Tabs(state.entry.kind) == 1 then
     return
@@ -49,8 +50,10 @@ local function paint(button, active)
   end
   Style.SetColor(button.Text, active and THEME.TAB_TEXT_ACTIVE or THEME.TAB_TEXT)
 end
+internal.paintButton = paint
 
 -- Shows the selected entry's tabs, left to right, with the active one lit.
+-- None is lit while search results cover them.
 function Hub.RefreshTabs()
   local header = Hub.tabHeader
   if not header then
@@ -59,7 +62,7 @@ function Hub.RefreshTabs()
   for _, button in pairs(buttons) do
     button:Hide()
   end
-  local active = Hub.ActiveTab()
+  local active = not Hub.Searching() and Hub.ActiveTab()
   local offset = 0
   for _, key in ipairs(Hub.Tabs(state.entry.kind)) do
     local button = buttons[key]

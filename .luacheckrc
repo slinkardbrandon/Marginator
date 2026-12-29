@@ -26,7 +26,7 @@ files["Integrations/Auctionator/**/*.lua"] = { read_globals = { "Auctionator", "
 files["Integrations/TSM/**/*.lua"] = { read_globals = { "TSM_API", "TSM_APPHELPER_LOAD_DATA" } }
 files["Integrations/Blizzard/**/*.lua"] = {
   read_globals = {
-    "C_TradeSkillUI", "BankFrame", "C_Container", "C_Item", "GetItemCount", "Constants", "NUM_BAG_SLOTS",
+    "C_TradeSkillUI", "BankFrame", "C_Container", "C_Item", "Item", "GetItemCount", "Constants", "NUM_BAG_SLOTS",
     "GetSpellBaseCooldown", "C_Spell", "UnitCastingInfo", "UnitName", "GetRealmName", "GetMoney",
     "GetProfessions", "GetProfessionInfo", "ProfessionsFrame", "HideUIPanel", "GetCVarBool",
     "ProfessionsFrameTabSideBar",

@@ -8,7 +8,8 @@ All recipes did not say which crafts still raise a profession's skill. A sortabl
 | --- | --- |
 | A column, not a colored recipe name | The name's color already means profit, thin, loss or unpriced. |
 | An arrow in the game's colors: orange, yellow or green. Nothing for grey or unknown. | Owner, Dec 29: an icon beats words. |
-| `Media/SkillUp.tga` is our own white arrow, tinted per row | No stock texture is confirmed on Forever. |
+| Atlases `Professions-Icon-Skill-High`, `-Medium` and `-Low` | Owner, Dec 29: the game's own icons. All three are in the atlas table of build 1.60.1.71619. |
+| Far left, headed by the orange icon, 5px before the name | Owner, Dec 29. The word "Skill" made the column three times as wide as its arrows. Divider labels still start at the edge. |
 | Hidden when no listed recipe can give a point | It is noise once a profession is capped. |
 | At the current cap nothing counts, even orange: 75/75, 225/225 and 300/300 hide it, 50/75 and 225/300 show it | Owner, Dec 29. A craft gives no point until the next rank is trained. |
 | Sorting by it also orders unpriced recipes; the profit sections stay | Low level recipes are mostly unpriced. |
@@ -23,9 +24,9 @@ All recipes did not say which crafts still raise a profession's skill. A sortabl
 
 ## What the owner checks in-game
 
-- [ ] After a full client restart, Cooking shows the arrows, and their colors match Blizzard's view.
+- [ ] Cooking shows the arrows, and their colors match Blizzard's view.
 - [ ] A craft that turns a recipe yellow, green or grey updates its row without a `/reload`.
 - [ ] Clicking the header arrow puts orange first within each section, unpriced ones included.
-- [ ] A capped profession has no arrows or arrow header.
+- [ ] A capped profession has no arrows and no arrow header.
 - [ ] All professions shows it after opening each profession once.
 - [ ] The columns still fit with the recipe pane open and in a narrow window.

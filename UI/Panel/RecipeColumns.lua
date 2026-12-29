@@ -5,42 +5,40 @@ local Panel = ns.Panel
 local internal = Panel.internal
 local Style = ns.Style
 
--- A white arrow, so it takes any colour.
-local SKILL_ICON = "Interface\\AddOns\\Marginator\\Media\\SkillUp"
-
--- By SkillUp.Level, in the game's own difficulty colours.
-local SKILL_COLORS = {
-  [3] = { 1, 0.5, 0.25 },
-  [2] = { 1, 1, 0 },
-  [1] = { 0.25, 0.75, 0.25 },
+-- By SkillUp.Level: the icons Blizzard's own recipe list uses.
+local SKILL_ICONS = {
+  [3] = "Professions-Icon-Skill-High",
+  [2] = "Professions-Icon-Skill-Medium",
+  [1] = "Professions-Icon-Skill-Low",
 }
+-- Their width over their height.
+local SKILL_ICON_RATIO = 13 / 15
 
-local function skillIcon(color)
-  return Style.TintedIcon(SKILL_ICON, Panel.fontSize, 32, color)
+local function skillIcon(level)
+  local atlas = SKILL_ICONS[level]
+  return atlas and Style.AtlasIcon(atlas, Panel.fontSize, SKILL_ICON_RATIO) or ""
 end
 
 -- Every column, left to right. `shown(facts)` says when one shows, always
--- without it. See Columns.Visible for the facts. `header()` is
--- the header's text when it is not the label.
+-- without it. See Columns.Visible for the facts. A `leading` column
+-- sits left of the name; list those first. `header()` is the
+-- header's text when it is not the label.
 -- Widths are at a 10px font. Columns.Fit drops the highest `priority` first
 -- and never drops 0.
 local COLUMNS = {
+  {
+    key = "skillUp", label = "Skill", minWidth = 15, maxWidth = 15, priority = 1, leading = true,
+    header = function() return skillIcon(3) end,
+    shown = function(facts) return facts.canSkillUp end,
+    tip = "An arrow means a craft can raise your skill, in the game's colors: "
+      .. "orange always does, yellow often, green rarely.",
+    format = function(result) return skillIcon(result.recipe.skillUp) end,
+  },
   {
     key = "profession", label = "Profession", minWidth = 90, maxWidth = 120, priority = 1, justify = "LEFT",
     shown = function(facts) return facts.scope == "all" end,
     tip = "The profession that makes it. Open that profession to craft it.",
     format = function(result) return result.recipe.professionName or "?" end,
-  },
-  {
-    key = "skillUp", label = "Skill-up", minWidth = 20, maxWidth = 20, priority = 1, justify = "CENTER",
-    header = function() return skillIcon(Style.COLORS.GOLD) end,
-    shown = function(facts) return facts.canSkillUp end,
-    tip = "An arrow means a craft can raise your skill, in the game's colors: "
-      .. "orange always does, yellow often, green rarely.",
-    format = function(result)
-      local color = SKILL_COLORS[result.recipe.skillUp]
-      return color and skillIcon(color) or ""
-    end,
   },
   {
     key = "cost", label = "Cost", minWidth = 80, maxWidth = 110, priority = 2,
@@ -86,9 +84,12 @@ local COLUMNS = {
 local NAME_COLUMN = { minWidth = 120, maxWidth = 260 }
 
 local NAME_INSET = 2
+-- Between a leading column and what follows it, taken from its width.
+local LEADING_GAP = 5
 
 -- Places one header or row from a fit = { visible, nameWidth }. `cells` are
--- its regions by column key, packed against the right edge. The rest hide.
+-- its regions by column key, packed against the right edge, or
+-- the left for leading ones. The rest hide.
 local function applyFit(parent, cells, name, fit)
   local widths = {}
   for _, entry in ipairs(fit.visible) do
@@ -97,15 +98,28 @@ local function applyFit(parent, cells, name, fit)
   for key, cell in pairs(cells) do
     cell:SetShown(widths[key] ~= nil)
   end
-  local offset = 0
+  local left, right = NAME_INSET, 0
+  for _, entry in ipairs(fit.visible) do
+    if entry.leading then
+      local cell = cells[entry.key]
+      cell:ClearAllPoints()
+      cell:SetPoint("LEFT", parent, "LEFT", left, 0)
+      cell:SetWidth(entry.width - LEADING_GAP)
+      left = left + entry.width
+    end
+  end
   for index = #fit.visible, 1, -1 do
     local entry = fit.visible[index]
-    local cell = cells[entry.key]
-    cell:ClearAllPoints()
-    cell:SetPoint("RIGHT", parent, "RIGHT", -offset, 0)
-    cell:SetWidth(entry.width)
-    offset = offset + entry.width
+    if not entry.leading then
+      local cell = cells[entry.key]
+      cell:ClearAllPoints()
+      cell:SetPoint("RIGHT", parent, "RIGHT", -right, 0)
+      cell:SetWidth(entry.width)
+      right = right + entry.width
+    end
   end
+  name:ClearAllPoints()
+  name:SetPoint("LEFT", parent, "LEFT", left, 0)
   -- A width of 0 would size the text to its content instead.
   name:SetWidth(math.max(fit.nameWidth - NAME_INSET, 1))
 end
@@ -142,6 +156,9 @@ local function addRecipeLayout(view)
       return
     end
     local visible, nameWidth = ns.Columns.Fit(self.columns, self.layoutWidth, nameColumn)
+    for _, entry in ipairs(visible) do
+      entry.leading = self.columns[entry.index].leading
+    end
     self.fit = { visible = visible, nameWidth = nameWidth }
     applyFit(self.header, self.headerCells, self.nameButton, self.fit)
     for _, row in ipairs(self.rows) do

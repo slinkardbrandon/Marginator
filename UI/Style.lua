@@ -73,10 +73,9 @@ function Style.InlineIcon(texture, size)
   return "|T" .. texture .. ":" .. size .. "|t "
 end
 
--- A white square texture of `pixels` a side, tinted, with no space after it.
-function Style.TintedIcon(texture, size, pixels, color)
-  return string.format("|T%s:%d:%d:0:0:%d:%d:0:%d:0:%d:%d:%d:%d|t", texture, size, size,
-    pixels, pixels, pixels, pixels, color[1] * 255, color[2] * 255, color[3] * 255)
+-- One of the client's atlas icons, with no space after it.
+function Style.AtlasIcon(atlas, height, ratio)
+  return string.format("|A:%s:%d:%d|a", atlas, height, math.floor(height * ratio + 0.5))
 end
 
 function Style.ItemName(itemID)

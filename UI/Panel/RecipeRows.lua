@@ -33,6 +33,10 @@ local function buildRecipeRow(row, view)
 
   row.Name = Style.CreateText(row, "GameFontHighlight", "LEFT", Panel.fontSize)
   row.Name:SetPoint("LEFT", row, "LEFT", internal.NAME_INSET, 0)
+  -- A divider's label. The name may start further in, after a leading column.
+  row.Label = Style.CreateText(row, "GameFontHighlight", "LEFT", Panel.fontSize)
+  row.Label:SetPoint("LEFT", row, "LEFT", internal.NAME_INSET, 0)
+  Style.SetColor(row.Label, COLORS.GOLD)
   view.rows[#view.rows + 1] = row
   view:LayoutRow(row)
 
@@ -50,8 +54,8 @@ local function initDividerRow(row, divider)
   row.result = nil
   row:EnableMouse(false)
   row.Divider:Show()
-  row.Name:SetText(divider.label)
-  Style.SetColor(row.Name, COLORS.GOLD)
+  row.Label:SetText(divider.label)
+  row.Name:SetText("")
   for _, cell in pairs(row.cells) do
     cell:SetText("")
   end
@@ -69,6 +73,7 @@ local function initRecipeRow(row, result, view)
   row.result = result
   row:EnableMouse(true)
   row.Divider:Hide()
+  row.Label:SetText("")
 
   local color = internal.STATUS_COLORS[result.status] or internal.STATUS_COLORS.profit
   local dim = result.slow and SLOW_DIM or 1

@@ -11,8 +11,7 @@ All notable changes to Marginator are documented here. release-please writes new
 - Closing the window on Queue, History or All professions reopens it there, until `/reload`.
 - Recipe pane: clicking a recipe on Craft today, All recipes or Queue opens it beside the list, with its reagents, prices per item, a quantity box and Craft. It no longer switches to Blizzard's window.
 - Recipe pane: "Search AH" searches the item and its reagents in Auctionator, which refreshes the numbers.
-- All recipes: an arrow marks each craft that can raise your skill, in the game's colors. Click the arrow in the header to list the best ones first. It hides at your current skill cap, such as 225/225.
-- All recipes: columns now fit the width of the list. Spare width widens them, and a narrow list hides Sells first, then Margin, Cost, Profession and Skill, instead of squeezing the recipe name.
+- All recipes: columns now fit the width of the list. Spare width widens them, and a narrow list hides Sells first, then Margin, Cost and Profession, instead of squeezing the recipe name.
 - Auctionator's Cancelling tab: the total on sale and pending now shows what you get after the auction house cut, marked with Marginator's coin icon.
 - Build queue: each row shows Cost, Sale and Profit for its whole target, under a header, on the Queue tab and the tracker. The tracker starts wider to fit them.
 - Craft today: "Unhide N" in the footer brings back recipes hidden with `x`, without a `/reload`.

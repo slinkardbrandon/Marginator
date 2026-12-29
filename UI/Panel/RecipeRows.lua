@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- "All recipes" tab: its rows.
+-- The recipe table's rows.
 local Panel = ns.Panel
 local internal = Panel.internal
 local Style = ns.Style
@@ -27,8 +27,8 @@ local function buildRecipeRow(row, view)
   Style.StyleRow(row)
 
   row.cells = {}
-  for index, column in ipairs(view.columns) do
-    row.cells[index] = Style.CreateText(row, "GameFontHighlight", column.justify or "RIGHT", Panel.fontSize)
+  for _, column in ipairs(view.allColumns) do
+    row.cells[column.key] = Style.CreateText(row, "GameFontHighlight", column.justify or "RIGHT", Panel.fontSize)
   end
 
   row.Name = Style.CreateText(row, "GameFontHighlight", "LEFT", Panel.fontSize)
@@ -52,7 +52,7 @@ local function initDividerRow(row, divider)
   row.Divider:Show()
   row.Name:SetText(divider.label)
   Style.SetColor(row.Name, COLORS.GOLD)
-  for _, cell in ipairs(row.cells) do
+  for _, cell in pairs(row.cells) do
     cell:SetText("")
   end
 end
@@ -74,8 +74,8 @@ local function initRecipeRow(row, result, view)
   local dim = result.slow and SLOW_DIM or 1
   row.Name:SetText(internal.recipeLabel(result))
   Style.SetColor(row.Name, color, dim)
-  for index, column in ipairs(view.columns) do
-    local cell = row.cells[index]
+  for _, column in ipairs(view.columns) do
+    local cell = row.cells[column.key]
     cell:SetText(column.format(result))
     if result.slow and column.key == "saleRate" then
       Style.SetColor(cell, COLORS.WARNING)

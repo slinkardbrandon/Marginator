@@ -5,12 +5,17 @@ local _, ns = ...
 -- profession and the Learn tab list recipes not yet learned. Pure; the
 -- capture in Data/Snapshot/ passes in what the client reports.
 --
--- Snapshot = { name, rank, maxRank, syncedAt, signature,
+-- Snapshot = { name, rank, maxRank, syncedAt, signature, format,
 --              recipes = { [recipeID] = { id, name, icon, outputItemID, yield,
---                                         learned, reagents, hasCooldown } } }
+--                                         learned, reagents, hasCooldown,
+--                                         difficulty } } }
 -- snapshots = { [professionID] = Snapshot }, one character's.
 local Snapshot = {}
 ns.Snapshot = Snapshot
+
+-- Raise it when a snapshot gains a field, so older ones are saved again.
+-- 2 added difficulty.
+Snapshot.FORMAT = 2
 
 -- "rank:maxRank:learned:total". The total catches recipes a patch adds.
 function Snapshot.Signature(rank, maxRank, learnedCount, totalCount)
@@ -73,6 +78,7 @@ function Snapshot.Build(professionID, name, rank, maxRank, recipes, now)
         learned = recipe.learned == true,
         reagents = copyReagents(recipe.reagents),
         hasCooldown = recipe.hasCooldown == true,
+        difficulty = recipe.difficulty,
       }
       totalCount = totalCount + 1
       if recipe.learned then
@@ -90,12 +96,13 @@ function Snapshot.Build(professionID, name, rank, maxRank, recipes, now)
     maxRank = maxRank,
     syncedAt = now,
     signature = Snapshot.Signature(rank, maxRank, learnedCount, totalCount),
+    format = Snapshot.FORMAT,
     recipes = saved,
   }
 end
 
 function Snapshot.ShouldSave(existing, signature)
-  return not (existing and existing.signature == signature)
+  return not (existing and existing.signature == signature and existing.format == Snapshot.FORMAT)
 end
 
 local function sortedIDs(map)
@@ -132,6 +139,7 @@ function Snapshot.Merge(snapshots)
       local recipe = snapshot.recipes[recipeID]
       if recipe.learned then
         local copy = tagged(recipe, professionID, snapshot)
+        copy.skillUp = ns.SkillUp.Level(recipe.difficulty, snapshot.rank, snapshot.maxRank)
         recipes[#recipes + 1] = copy
         if not index[copy.outputItemID] then
           index[copy.outputItemID] = copy

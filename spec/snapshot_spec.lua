@@ -85,8 +85,13 @@ describe("Snapshot", function()
   end)
 
   describe("Signature and ShouldSave", function()
+    it("is true for a snapshot saved before difficulty was, with the same signature", function()
+      local signature = Snapshot.Signature(250, 300, 10, 40)
+      assert.is_true(Snapshot.ShouldSave({ signature = signature }, signature))
+    end)
+
     it("is false when the signature is unchanged", function()
-      local existing = { signature = Snapshot.Signature(250, 300, 10, 40) }
+      local existing = { signature = Snapshot.Signature(250, 300, 10, 40), format = Snapshot.FORMAT }
       assert.is_false(Snapshot.ShouldSave(existing, Snapshot.Signature(250, 300, 10, 40)))
     end)
 
@@ -108,6 +113,16 @@ describe("Snapshot", function()
   end)
 
   describe("Merge", function()
+    it("marks what can still raise the skill, by the snapshot's own rank", function()
+      local saved = {
+        [171] = snapshot(171, "Alchemy", 250, { read(1, 11, true, { difficulty = 0 }) }),
+        [185] = snapshot(185, "Cooking", 300, { read(2, 12, true, { difficulty = 0 }) }),
+      }
+      local recipes = Snapshot.Merge(saved)
+      assert.are.equal(3, recipes[1].skillUp)
+      assert.is_nil(recipes[2].skillUp)
+    end)
+
     local function two()
       return {
         [171] = snapshot(171, "Alchemy", 250, { read(1, 11, true), read(2, 12, false), read(3, 13, true) }),

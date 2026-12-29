@@ -114,3 +114,36 @@ describe("Columns.Fit", function()
     assert.are.equal(3, visible[2].index)
   end)
 end)
+
+describe("Columns.Visible", function()
+  local Columns
+
+  local COLUMNS = {
+    { key = "profession", shown = function(facts) return facts.scope == "all" end },
+    { key = "cost" },
+    { key = "saleRate", shown = function(facts) return facts.hasSaleRate end },
+    { key = "margin" },
+  }
+
+  before_each(function()
+    Columns = helper.load().Columns
+  end)
+
+  local function keys(facts)
+    local list = {}
+    for _, column in ipairs(Columns.Visible(COLUMNS, facts)) do
+      list[#list + 1] = column.key
+    end
+    return list
+  end
+
+  it("keeps display order and drops a column whose rule says no", function()
+    assert.are.same({ "profession", "cost", "saleRate", "margin" }, keys({ scope = "all", hasSaleRate = true }))
+    assert.are.same({ "cost", "saleRate", "margin" }, keys({ scope = "profession", hasSaleRate = true }))
+    assert.are.same({ "profession", "cost", "margin" }, keys({ scope = "all", hasSaleRate = false }))
+  end)
+
+  it("always shows a column with no rule", function()
+    assert.are.same({ "cost", "margin" }, keys({}))
+  end)
+end)

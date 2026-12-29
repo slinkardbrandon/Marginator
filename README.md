@@ -118,7 +118,7 @@ Every learned recipe with the full numbers.
 - Click a column header to sort by it. Click again to flip the direction.
 - Click a row to open that recipe in the recipe pane.
 - Hover a column header to see what it means.
-- When the list is too narrow for every column, Sells hides first, then Margin, Cost and Profession. Profit always stays.
+- When the list is too narrow for every column, Sells hides first, then Margin, Cost, Skill-up and Profession. Profit always stays.
 - Hover a row for market detail: the price it is figured at, market value on your realm, how many sell per day, your own sales, and what recent Auctionator scans saw.
 - Recipes with a cooldown, such as transmutes, sit above the "Repeatable" divider. Everything below it can be crafted back to back.
 - Slow sellers (under 40% sale rate) are dimmed and drop below the recipes that sell.
@@ -126,6 +126,7 @@ Every learned recipe with the full numbers.
 
 | Column | Meaning |
 | --- | --- |
+| Skill-up (arrow) | A craft can raise your skill, in the game's colors: orange always, yellow often, green rarely. No arrow means it can't. Hidden at your current skill cap, such as 225/225. |
 | Cost | What the reagents for one craft cost, each at its cheapest source. |
 | Profit | Sale price after the auction house cut, minus reagent cost, per craft. |
 | Margin | Profit as a percentage of reagent cost. |

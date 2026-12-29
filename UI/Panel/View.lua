@@ -35,6 +35,7 @@ local function createView(panel, tabs, initializer, emptyText, bottomAnchor)
   view.emptyLabel:SetText(emptyText)
 
   function view:SetShown(shown)
+    self.shown = shown
     self.header:SetShown(shown)
     self.scrollBox:SetShown(shown)
     self.scrollBar:SetShown(shown)
@@ -45,9 +46,12 @@ local function createView(panel, tabs, initializer, emptyText, bottomAnchor)
     self.emptyLabel:SetText(text)
   end
 
-  function view:SetItems(items)
+  -- Keeps the scroll position unless `resetScroll` is true.
+  function view:SetItems(items, resetScroll)
     self.isEmpty = #items == 0
-    self.scrollBox:SetDataProvider(CreateDataProvider(items), ScrollBoxConstants.RetainScrollPosition)
+    self.scrollBox:SetDataProvider(CreateDataProvider(items),
+      not resetScroll and ScrollBoxConstants.RetainScrollPosition)
+    self.emptyLabel:SetShown(self.shown == true and self.isEmpty)
   end
 
   return view

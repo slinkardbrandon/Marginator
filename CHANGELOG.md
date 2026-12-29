@@ -2,6 +2,19 @@
 
 All notable changes to Marginator are documented here. release-please writes new entries from commit messages.
 
+## [0.2.0](https://github.com/slinkardbrandon/Marginator/compare/v0.1.0...v0.2.0) (2026-12-29)
+
+
+### Added
+
+* mark recipes that can raise your skill ([feda259](https://github.com/slinkardbrandon/Marginator/commit/feda25913c68063b90b4e733b54556ee17cb4d57))
+* mark recipes that can raise your skill with an arrow ([20d7dac](https://github.com/slinkardbrandon/Marginator/commit/20d7dac6ef129a541ee3f37239a6237c74528121))
+
+
+### Fixed
+
+* wire the release workflow up to CurseForge ([abf823a](https://github.com/slinkardbrandon/Marginator/commit/abf823a5cce35f977ed472bad13715e37b079e6e))
+
 ## 0.1.0
 
 ### Added

@@ -96,6 +96,7 @@ The short version:
 - `GetItemCount(itemID, true)` includes the bank. The bank's containers come straight after the bags and the reagent bag.
 - Money is always copper. The auction house keeps 5 percent; read the factor from `Auctionator.Constants.AfterAHCut`.
 - Item names can be nil until the client has loaded them. Always have a fallback.
+- Marginator's windows stay on `MEDIUM` strata, like Blizzard's own, or they would always cover bags and the auction house. If something draws over them, check its strata before raising ours: BetterBlizzFrames' "Increase Aura Frame Strata" puts buffs on `FULLSCREEN`.
 
 ## Architecture
 
@@ -184,7 +185,7 @@ Not confirmed in-game as of 2026-12-01. Guard these and ask the owner before bui
 - `C_TradeSkillUI.GetRecipeRequirements` behaves on Forever as described above.
 - The build queue, now the hub's Queue plus the tracker. Its spec lists the manual checks.
 - `ProfessionsFrame.CraftingPage.RecipeList:SelectRecipe` selecting a recipe without taint on Create.
-- The hub, Marginator's own window (`UI/Hub/`), over a parked `ProfessionsFrame`. `docs/specs/2026-12-27-hub-window-shell.md` and `docs/specs/2026-12-28-hub-recipe-pane.md` list the manual checks.
+- The hub (`UI/Hub/`) in combat, and opening another profession from it. The owner said on 2026-12-28 that the hub and recipe pane work in normal use, but has not reported on every manual check in `docs/specs/2026-12-27-hub-window-shell.md`, `docs/specs/2026-12-28-hub-recipe-pane.md` and `docs/specs/2026-12-28-hub-history-page.md`.
 
 ## Adding a feature
 

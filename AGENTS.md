@@ -192,7 +192,7 @@ Not confirmed in-game as of 2026-12-01. Guard these and ask the owner before bui
 1. Anything that touches more than one folder gets a spec first, in `docs/specs/YYYY-MM-DD-<name>.md`. The build queue spec is the model: data shapes, function contracts, UI states, tests, manual checks.
 2. Build `Core/` first with tests, then `Data/`, then `UI/`.
 3. A new file goes in its folder's `Manifest.xml`. Order in the `.toc` and the manifests is load order.
-4. The same change updates `README.md` and `CHANGELOG.md` when the player would notice it.
+4. The same change updates `README.md` when the player would notice it. Do not edit `CHANGELOG.md`; release-please writes it from commit messages.
 5. Finish by listing what the owner has to check in-game. Lint and tests passing is not "works".
 
 ## Splitting work between agents
@@ -208,5 +208,6 @@ Not confirmed in-game as of 2026-12-01. Guard these and ask the owner before bui
 - Do not commit or push unless the owner asks. Never add co-author or tool-attribution lines.
 - No em dashes anywhere: code, comments, docs, commit messages.
 - The owner's game loads this folder directly through a directory junction. A saved file is live on the next `/reload`, so do not leave the tree in a broken state between steps.
-- Releases are cut by pushing a `v*` tag. The BigWigsMods packager builds the zip; `.pkgmeta` controls what ships.
+- Releases are cut by merging the release PR that release-please keeps open. That tags the version, and the BigWigsMods packager uploads the zip to CurseForge and GitHub Releases. `.pkgmeta` controls what ships.
+- `feat:` and `fix:` commit subjects become the player's changelog, so write them for players. Use `refactor:`, `chore:`, `ci:`, `test:` or `docs:` for anything a player would not notice.
 - `docs/specs/2026-11-30-marginator-v1.md` is the original plan and is partly out of date. The code and the newest spec win.

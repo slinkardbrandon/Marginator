@@ -3,12 +3,14 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   test:
+    if: github.ref_type == 'tag'
     uses: ./.github/workflows/ci.yml
 
   package:

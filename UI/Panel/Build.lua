@@ -47,6 +47,7 @@ function Panel.Init()
   Panel.removeWidth = Style.Scaled(BASE_REMOVE_WIDTH, Panel.fontSize)
 
   Panel.recipeTable = internal.createRecipeTable(panel, tabs, "No recipes")
+  Panel.searchTable = internal.createRecipeTable(panel, tabs, "No recipes match")
 
   internal.createLearnViews(panel, tabs)
 

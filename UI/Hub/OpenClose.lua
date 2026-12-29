@@ -19,13 +19,14 @@ function Hub.IsShown()
 end
 
 -- True while the hub shows the queue, which the tracker would repeat.
+-- Search results cover it.
 function Hub.QueueShown()
-  return Hub.IsShown() and state.entry.kind == "queue"
+  return Hub.IsShown() and state.entry.kind == "queue" and not Hub.Searching()
 end
 
 -- True while the hub shows the craft log, which the pop-up would repeat.
 function Hub.HistoryShown()
-  return Hub.IsShown() and state.entry.kind == "history"
+  return Hub.IsShown() and state.entry.kind == "history" and not Hub.Searching()
 end
 
 -- `tab` nil means the tab the player last clicked.
@@ -34,6 +35,7 @@ function Hub.Show(entry, tab)
     return
   end
   state.dismissed = false
+  internal.keepSearchOnMove(state.entry, entry, false)
   state.entry = entry
   internal.keepRecipeOnLand(entry)
   state.tab = tab or Hub.Tab(MarginatorDB.hub.tab)
@@ -70,6 +72,7 @@ function Hub.Request(entry)
     Style.Chat("Can't switch views in combat.")
     return
   end
+  Hub.ClearSearch()
   state.preferBlizzard = false
   blizzard.ParkFrame()
   local professionID = Hub.OpenProfession()
@@ -136,6 +139,7 @@ local function onHide(self)
     return
   end
   internal.hideSecure()
+  Hub.ClearSearch()
   -- Puts the width back before the hub shows again.
   Hub.CloseRecipe()
   ns.Tracker.Refresh()
@@ -156,6 +160,7 @@ function Hub.Init()
   internal.buildTabs()
   internal.buildRail()
   internal.buildPane()
+  internal.buildSearch()
   ns.Panel.Init()
   internal.frame:SetScript("OnHide", onHide)
   internal.frame:SetScript("OnShow", internal.placeSecure)

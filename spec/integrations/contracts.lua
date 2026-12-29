@@ -68,6 +68,7 @@ contracts.Blizzard = {
   -- Items
   ItemName = { returns = "value", itemArg = true },
   ItemInfo = { returns = "value", itemArg = true },
+  LoadItem = { returns = "boolean", itemArg = true, args = { function() end } },
   -- Spells
   BaseCooldown = { returns = "value", args = { contracts.RECIPE_ID } },
   SpellInfo = { returns = "value", args = { contracts.RECIPE_ID } },

@@ -41,6 +41,12 @@ local COLUMNS = {
     format = function(result) return result.recipe.professionName or "?" end,
   },
   {
+    key = "canMake", label = "Can make", minWidth = 60, maxWidth = 80, priority = 0,
+    shown = function(facts) return facts.searching end,
+    tip = "How many crafts your bags cover right now. The bank does not count.",
+    format = function(result) return tostring(result.canMake) end,
+  },
+  {
     key = "cost", label = "Cost", minWidth = 80, maxWidth = 110, priority = 2,
     tip = "What the reagents for one craft cost, each at its cheapest source: vendor, auction or crafting it.",
     format = function(result)

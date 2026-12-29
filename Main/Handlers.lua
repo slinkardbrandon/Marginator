@@ -24,6 +24,8 @@ end
 local function refreshQueue()
   ns.Batch.Refresh()
   ns.Hub.RefreshRecipe()
+  -- "Can make" counts the bags.
+  ns.Panel.RenderSearch()
 end
 
 local function refreshQueueTwice()

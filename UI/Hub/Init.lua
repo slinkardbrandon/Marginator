@@ -29,6 +29,8 @@ Hub.state = {
   closed = nil,
   -- The recipe open in the right pane, or nil (Pane.lua).
   pane = nil,
+  -- The title bar's search box and "Can make now" toggle (Search.lua).
+  search = { text = "", canMakeOnly = false },
 }
 
 -- From just before combat lockdown starts until it ends.

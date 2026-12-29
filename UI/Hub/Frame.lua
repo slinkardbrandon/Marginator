@@ -175,7 +175,8 @@ end
 
 local function buildTitleBar()
   local fontSize = internal.fontSize
-  local bar, close = Style.TitleBar(frame, "Marginator", fontSize, function() Hub.Close() end)
+  local bar, close, title = Style.TitleBar(frame, "Marginator", fontSize, function() Hub.Close() end)
+  internal.titleBar, internal.titleText = bar, title
   bar:SetScript("OnDragStart", function()
     internal.hideSecure()
     frame:StartMoving()

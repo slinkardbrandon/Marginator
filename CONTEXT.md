@@ -35,6 +35,13 @@ _Avoid_: sidebar; Forever's own profession icons (`ProfessionsFrame.Professions<
 The hub's right pane, showing one recipe with its reagents, numbers, quantity and Craft button.
 _Avoid_: recipe panel (that is `UI/RecipePanel.lua`, beside Blizzard's window), detail view
 
+**Recipe table**:
+The shared list with sortable columns behind All recipes and the search results.
+_Avoid_: recipe view
+
+**Search**:
+Active while the hub's search box has text other than spaces or "Can make now" is on. Its results cover the current page.
+
 **Batch running**:
 A queue exists and at least one item still has crafts remaining.
 _Avoid_: active queue

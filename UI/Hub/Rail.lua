@@ -48,6 +48,7 @@ end
 
 -- Shows an entry without opening or closing any profession.
 local function select(entry)
+  internal.keepSearchOnMove(state.entry, entry, true)
   state.entry = entry
   internal.keepRecipeOnLand(entry)
   internal.refreshRail()

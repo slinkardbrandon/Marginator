@@ -5,25 +5,56 @@ local internal = Panel.internal
 
 local EMPTY_PICKS = "Nothing worth crafting right now"
 
--- Shows the active tab and refills it from the last results.
+local function columnFacts(searching)
+  return {
+    -- By what the results cover, which trails the rail for a moment.
+    scope = Panel.scope == "all" and "all" or "profession",
+    searching = searching,
+    hasSaleRate = ns.SaleRate.IsAvailable(),
+    canSkillUp = ns.SkillUp.Any(Panel.results),
+  }
+end
+
+-- Refills the search results from the last ranking and the bags. Does
+-- nothing unless searching. `resetScroll` true goes back to the top.
+function Panel.RenderSearch(resetScroll)
+  local searchTable = Panel.searchTable
+  if not searchTable or not ns.Hub.Searching() then
+    return
+  end
+  local search = ns.Hub.state.search
+  local hasText = ns.Search.Query(search.text) ~= ""
+  if hasText then
+    ns.Hub.LoadItemNames()
+  end
+  searchTable:SetColumns(columnFacts(true))
+  local found = ns.Search.Find(Panel.results or {}, search.text, search.canMakeOnly, {
+    -- Not Style.ItemName, which makes up a name for an item not loaded yet.
+    getItemName = ns.Integrations.Blizzard.ItemName,
+    getInBags = ns.Cart.InBags,
+  })
+  searchTable:SetEmptyText(hasText and "No recipes match" or "Nothing your bags cover")
+  searchTable:SetItems(ns.Search.Rows(found, hasText, searchTable:SortKey()), resetScroll)
+end
+
+-- Shows the active tab, or the search results over it, and refills it from
+-- the last results.
 function Panel.Render()
   if not Panel.frame then
     return
   end
-  local tab = ns.Hub.ActiveTab()
+  local searching = ns.Hub.Searching()
+  -- No tab's content shows while searching.
+  local tab = not searching and ns.Hub.ActiveTab() or nil
   ns.Hub.RefreshTabs()
 
-  Panel.recipeTable:SetColumns({
-    -- By what the results cover, which trails the rail for a moment.
-    scope = Panel.scope == "all" and "all" or "profession",
-    searching = false,
-    hasSaleRate = ns.SaleRate.IsAvailable(),
-    canSkillUp = ns.SkillUp.Any(Panel.results),
-  })
+  Panel.recipeTable:SetColumns(columnFacts(false))
   Panel.recipeTable:SetItems(ns.Rank.Rows(Panel.results or {}, Panel.recipeTable:SortKey()))
   Panel.pickView:SetItems(Panel.picks or {})
   Panel.pickView:SetEmptyText(Panel.emptyText or EMPTY_PICKS)
 
+  Panel.searchTable:SetShown(searching)
+  Panel.RenderSearch()
   Panel.recipeTable:SetShown(tab == "all")
   internal.renderLearn(tab)
   Panel.pickView:SetShown(tab == "picks")

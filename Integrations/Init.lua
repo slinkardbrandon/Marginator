@@ -67,6 +67,7 @@ local FALLBACKS = {
     ItemCount = returnNil,
     ItemName = returnNil,
     ItemInfo = returnNil,
+    LoadItem = returnFalse,
     BaseCooldown = returnNil,
     SpellInfo = returnNil,
     IsCasting = returnFalse,

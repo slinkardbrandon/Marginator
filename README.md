@@ -33,12 +33,22 @@ Open a profession and Marginator's window opens in place of Blizzard's. `/margin
 - All professions and each profession have three tabs: Craft today, All recipes and Learn. The window remembers the last one you clicked.
 - The right end of the tab row says what is being ranked: the profession, or every profession's icon and skill level. Hover the levels for the names.
 - Clicking a recipe row opens it in the recipe pane on the right. See [Recipe pane](#recipe-pane).
-- ESC or the corner `x` closes the window and the profession.
+- ESC or the corner `x` closes the window and the profession. While you are searching, the first ESC only ends the search.
 - Close it on Queue, History or All professions and it reopens there, unless you open a different profession. This lasts until `/reload`.
 - Otherwise it opens on the open profession. With none open, it opens on Queue while a batch is running, else on All professions.
 - "Blizzard view" switches to Blizzard's window, and its "Marginator" button switches back. The choice lasts until `/reload`.
 - Another player's, a guild's or an NPC's profession stays in Blizzard's window.
 - Drag the title bar to move the window and the bottom-right corner to resize it. Size and position stick across `/reload`.
+
+### Search
+
+The box and the "Can make now" button in the title bar search the recipes you know. On All professions that is every profession, otherwise the open one.
+
+- Text finds recipes by name first, then recipes that use a matching ingredient.
+- "Can make now" lists only recipes your bags cover right now. The bank does not count, and recipes on cooldown are left out. It works with or without text.
+- Results have the same columns as All recipes, plus Can make: how many crafts your bags cover.
+- Click a result to open it in the recipe pane. The results stay.
+- Clicking a tab, Queue or History ends the search. So does another profession's icon, unless the open recipe belongs to it.
 
 ### All professions
 

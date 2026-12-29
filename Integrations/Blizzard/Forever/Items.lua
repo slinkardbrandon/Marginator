@@ -26,3 +26,16 @@ end
 function Adapter.ItemInfo(itemID)
   return item("GetItemInfo", itemID)
 end
+
+-- Asks the client to load an item, then calls `onLoaded` with no arguments,
+-- at once if it already has it. True when the request went through.
+function Adapter.LoadItem(itemID, onLoaded)
+  local api = Item
+  if type(api) ~= "table" or type(api.CreateFromItemID) ~= "function"
+    or type(itemID) ~= "number" or type(onLoaded) ~= "function" then
+    return false
+  end
+  return (pcall(function()
+    api:CreateFromItemID(itemID):ContinueOnItemLoad(function() onLoaded() end)
+  end))
+end

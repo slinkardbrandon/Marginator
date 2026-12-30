@@ -113,6 +113,8 @@ The short version:
 - A large module is a folder, like `UI/Panel/`: its `Init.lua` creates the module table and loads first in the folder's `Manifest.xml`. Files in it share private helpers and state through `<Module>.internal` (and `Batch.state`), never through new globals.
 - New logic that can be pure goes in `Core/` with tests written first.
 - A missing price is nil and shown as unknown. It is never treated as zero.
+- Listings come from `ns.Prices.GetAuctionPrice` and sale prices from `ns.Market.Sale` (`ctx.getSale` in `Core/`). Do not call `Price.Sell` elsewhere.
+- When prices change, `ns.RequestPriceRefresh` in `Main/Refresh.lua` redraws every screen that shows one. A new screen with prices goes there; it does not subscribe on its own.
 - Before writing a small helper inline, look for one in `Core/` or `UI/Style.lua`.
 
 ## Lint and tests

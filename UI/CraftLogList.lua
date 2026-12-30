@@ -112,6 +112,7 @@ local function refreshList(list)
 end
 
 -- Redraws every list on screen. A hidden one catches up when it shows.
+-- Main/Refresh.lua calls this when prices change.
 function CraftLogList.Refresh()
   for _, list in ipairs(lists) do
     if list.frame:IsVisible() then
@@ -138,10 +139,6 @@ local function init()
     hideOnEscape = true,
     preferredIndex = 3,
   }
-
-  -- Today's listings change after a scan. Auctionator has no unregister, so
-  -- this registers once.
-  ns.Prices.OnUpdate(CraftLogList.Refresh)
 end
 
 local function heading(parent, text)

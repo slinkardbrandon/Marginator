@@ -30,11 +30,13 @@ describe("Prices (golden)", function()
     assert.equal(0.95, ns.Prices.AfterCut())
   end)
 
-  it("OnUpdate registers the callback under Marginator", function()
-    local callback = function() end
-    ns.Prices.OnUpdate(callback)
+  it("OnUpdate runs every callback in order from one registration", function()
+    local ran = {}
+    ns.Prices.OnUpdate(function(...) ran[#ran + 1] = { "first", select("#", ...) } end)
+    ns.Prices.OnUpdate(function(...) ran[#ran + 1] = { "second", select("#", ...) } end)
     assert.equal(1, #w.registered)
     assert.equal("Marginator", w.registered[1].callerID)
-    assert.equal(callback, w.registered[1].callback)
+    w.registered[1].callback("ignored")
+    assert.same({ { "first", 0 }, { "second", 0 } }, ran)
   end)
 end)

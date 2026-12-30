@@ -16,6 +16,11 @@ describe("Pane", function()
     return function(itemID) return map[itemID] end
   end
 
+  -- The sale price rule on a list of listings alone.
+  local function saleFrom(prices)
+    return function(itemID) return ns.Price.Sell(prices[itemID]) end
+  end
+
   local function recipe(overrides)
     local base = {
       id = 11466,
@@ -32,6 +37,7 @@ describe("Pane", function()
   local function evaluate(prices, vendor, recipeOverrides)
     return ns.Profit.Evaluate(recipe(recipeOverrides), {
       getAuctionPrice = counts(prices),
+      getSale = saleFrom(prices),
       getVendorPrice = counts(vendor or {}),
       getSaleRate = function() return nil end,
       afterCut = AFTER_CUT,
@@ -204,15 +210,16 @@ describe("Pane", function()
     local function noParts() return {} end
 
     before_each(function()
+      local listings = { [GIFT] = 1000, [TEARS] = 100, [VIAL] = 20 }
       ctx = {
-        getAuctionPrice = counts({ [GIFT] = 1000, [TEARS] = 100, [VIAL] = 20 }),
+        getAuctionPrice = counts(listings),
+        getSale = saleFrom(listings),
         getVendorPrice = counts({}),
         getSaleRate = counts({}),
         recipesByOutput = {},
         afterCut = AFTER_CUT,
         thinMargin = 0.05,
         slowSaleRate = 0.4,
-        spikeLimit = 0.5,
         maxDepth = 5,
       }
     end)

@@ -12,11 +12,10 @@ local _, ns = ...
 --                     only crafts parts in the recipe's own profession),
 --   afterCut = number, thinMargin = number, maxDepth = number,
 --   slowSaleRate = number|nil (sale rate below this marks a slow seller),
---   spikeLimit = number|nil (Price.Sell; nil means its default),
---   getUsualPrice   = function(itemID) -> copper|nil, "market"|"history"|nil
---                     (optional; the price a listing is judged against),
+--   getSale         = function(itemID) -> Price.Sell result|nil (what the
+--                     output sells for),
 --   getRecentPrice  = function(itemID) -> copper|nil (optional; the recent
---                     scan median, used when nothing is listed),
+--                     scan median, a reagent's cost when nothing is listed),
 -- }
 local Profit = {}
 ns.Profit = Profit
@@ -182,12 +181,7 @@ function Profit.Evaluate(recipe, ctx)
     result.cost = math.ceil(total - EPSILON) + 0
   end
 
-  local usual, usualSource
-  if ctx.getUsualPrice then
-    usual, usualSource = ctx.getUsualPrice(recipe.outputItemID)
-  end
-  local recent = ctx.getRecentPrice and ctx.getRecentPrice(recipe.outputItemID)
-  result.sale = ns.Price.Sell(ctx.getAuctionPrice(recipe.outputItemID), usual, usualSource, ctx.spikeLimit, recent)
+  result.sale = ctx.getSale(recipe.outputItemID)
   if result.sale then
     result.revenue = Profit.Revenue(result.sale.price, recipe.yield, ctx.afterCut)
   end

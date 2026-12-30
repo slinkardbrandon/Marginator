@@ -102,7 +102,7 @@ The build queue holds one batch per character and tracks each recipe until it is
 | `Craft 20` | Your bags cover that many. Click it to craft them. |
 | `+12% (18%)` | The target is met and the row sits under "Ready to list". It shows the margin at today's price, with the margin planned at batch start in brackets. |
 
-- Cost, Sale and Profit show each row's money for its whole target. Cost is what the reagents were worth at batch start, Sale is today's cheapest listing after the auction house cut, so the rows add up to the summary's Profit. `?` means the item has no price in your last scan. Part rows leave these blank.
+- Cost, Sale and Profit show each row's money for its whole target. Cost is what the reagents were worth at batch start, Sale is today's cheapest listing after the auction house cut, so the rows add up to the summary's Profit. `?` means the item has no price in your last scan. Part rows leave these blank. Sale and Profit update after each Auctionator scan or shopping search, here and in the tracker.
 - Hover a row for its reagents: how many are needed, how many are in the bank and how many to buy.
 - Click a row to open its recipe in the recipe pane. A part row opens the part's recipe.
 - Three errand lines cover what is left of the whole batch: what to buy at the auction house, what to buy from a vendor, and what to fetch from your bank.

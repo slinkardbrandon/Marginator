@@ -12,7 +12,7 @@ Its public API lives in `Auctionator.API.v1`. Every call takes a caller ID strin
 | --- | --- | --- |
 | `GetAuctionPriceByItemID(callerID, itemID)` | copper or nil | **Throws** if `itemID` is not a number. |
 | `GetVendorPriceByItemID(callerID, itemID)` | copper or nil | Only knows items from vendors the player has opened. Can be fractional (`4.6`). |
-| `RegisterForDBUpdate(callerID, callback)` | | Fires after scans. There is no unregister. |
+| `RegisterForDBUpdate(callerID, callback)` | | Fires after scans and shopping searches. There is no unregister. Only `Data/Prices.lua` registers; everything else uses `ns.Prices.OnUpdate`. |
 | `CreateShoppingList(callerID, name, searchStrings)` | | Replaces a named list. Build quantities with `ConvertToSearchString`. At the auction house it starts searching at once. |
 | `MultiSearchAdvanced(callerID, terms)` | | Switches to the Shopping tab and searches a temporary list named `Marginator (temporary)`, so the `Marginator` list survives. Terms are `{ searchString, isExact, quantity }`. **Throws** if any value contains `;` or `^`. Unlike `MultiSearch`, it does not check that the auction house is open (`Source/API/v1/MultiSearch.lua:99-108`). |
 

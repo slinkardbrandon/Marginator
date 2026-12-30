@@ -9,14 +9,14 @@ local CONTRACT = contracts.Blizzard
 -- Globals the adapters read, on top of the ones spec/data/game.lua stubs.
 local EXTRA = {
   "UnitName", "GetRealmName", "GetMoney", "ProfessionsFrameTabSideBar", "HideUIPanel", "GetCVarBool",
-  "Item",
+  "Item", "C_AuctionHouse",
 }
 
 local FUNCTIONS = {
   "GetSpellBaseCooldown", "UnitCastingInfo", "GetProfessions", "GetProfessionInfo", "GetItemCount",
   "UnitName", "GetRealmName", "GetMoney", "HideUIPanel", "GetCVarBool",
 }
-local NAMESPACES = { "C_TradeSkillUI", "C_Container", "C_Item", "C_Spell", "Item" }
+local NAMESPACES = { "C_TradeSkillUI", "C_Container", "C_Item", "C_Spell", "Item", "C_AuctionHouse" }
 local FRAMES = { "ProfessionsFrame", "BankFrame", "ProfessionsFrameTabSideBar" }
 
 local function boom()
@@ -44,6 +44,8 @@ local function throwingNamespace()
     "IsTradeSkillGuild", "IsNPCCrafting", "CraftRecipe", "GetContainerNumSlots", "GetContainerItemInfo",
     "UseContainerItem", "GetItemCount", "GetItemNameByID", "GetItemInfo", "GetSpellInfo",
     "CloseTradeSkill", "CreateFromItemID",
+    "GetNumCommoditySearchResults", "GetCommoditySearchResultInfo", "GetNumItemSearchResults",
+    "GetItemSearchResultInfo",
   }
   local namespace = {}
   for _, name in ipairs(functionNames) do
@@ -145,6 +147,7 @@ describe("Blizzard adapter contract", function()
     _G.C_Item = { GetItemCount = counted, GetItemNameByID = counted, GetItemInfo = counted }
     _G.GetItemCount = counted
     _G.Item = { CreateFromItemID = counted }
+    _G.C_AuctionHouse = { GetNumCommoditySearchResults = counted, GetCommoditySearchResultInfo = counted }
     local adapter = helper.loadAddon().Integrations.Blizzard
     for name, spec in pairs(CONTRACT) do
       if spec.itemArg then
@@ -153,6 +156,63 @@ describe("Blizzard adapter contract", function()
       end
     end
     assert.are.equal(0, calls)
+  end)
+
+  describe("auction search results", function()
+    local ITEM_KEY = { itemID = 13510, itemSuffix = 0 }
+    local adapter, rows
+
+    before_each(function()
+      rows = {}
+      local function count(wanted)
+        return function(key) return key == wanted and #rows or 0 end
+      end
+      local function row(wanted)
+        return function(key, index) return key == wanted and rows[index] or nil end
+      end
+      _G.C_AuctionHouse = {
+        GetNumCommoditySearchResults = count(13510),
+        GetCommoditySearchResultInfo = row(13510),
+        GetNumItemSearchResults = count(ITEM_KEY),
+        GetItemSearchResultInfo = row(ITEM_KEY),
+      }
+      adapter = helper.loadAddon().Integrations.Blizzard
+    end)
+
+    it("CommodityLow is the lowest unit price of unsorted rows", function()
+      rows = { { unitPrice = 300 }, { unitPrice = 100 }, { unitPrice = 200 } }
+      assert.equal(100, adapter.CommodityLow(13510))
+    end)
+
+    it("CommodityLow only counts positive numbers", function()
+      rows = { { unitPrice = 0 }, { unitPrice = "5" }, {}, { unitPrice = 200 } }
+      assert.equal(200, adapter.CommodityLow(13510))
+    end)
+
+    it("ItemLow is the lowest buyout, skipping bid-only auctions", function()
+      rows = { { bidAmount = 5 }, { buyoutAmount = 300 }, { buyoutAmount = 250 }, { bidAmount = 1, buyoutAmount = 0 } }
+      assert.equal(250, adapter.ItemLow(ITEM_KEY))
+    end)
+
+    it("ItemLow is nil when every auction is bid-only", function()
+      rows = { { bidAmount = 5 }, { bidAmount = 6 } }
+      assert.is_nil(adapter.ItemLow(ITEM_KEY))
+    end)
+
+    it("is nil with no rows, or when a row throws", function()
+      assert.is_nil(adapter.CommodityLow(13510))
+      assert.is_nil(adapter.ItemLow(ITEM_KEY))
+      rows = { { unitPrice = 100, buyoutAmount = 100 } }
+      _G.C_AuctionHouse.GetCommoditySearchResultInfo = boom
+      _G.C_AuctionHouse.GetItemSearchResultInfo = boom
+      assert.is_nil(adapter.CommodityLow(13510))
+      assert.is_nil(adapter.ItemLow(ITEM_KEY))
+    end)
+
+    it("ItemLow is nil for a key that is not a table", function()
+      assert.is_nil(adapter.ItemLow(13510))
+      assert.is_nil(adapter.ItemLow(nil))
+    end)
   end)
 
   describe("with the game API present", function()

@@ -61,6 +61,21 @@ describe("Market (golden)", function()
         capped = false, spike = false, bait = false, fallback = true,
       }, ns.Market.Sale(13510))
     end)
+
+    it("uses a live listing under the spike limit", function()
+      ns.Prices.RecordLive(13510, 300000)
+      local sale = ns.Market.Sale(13510)
+      assert.equal(300000, sale.price)
+      assert.equal(300000, sale.listed)
+    end)
+
+    it("still caps a live listing past the spike limit", function()
+      ns.Prices.RecordLive(13510, 400000)
+      local sale = ns.Market.Sale(13510)
+      assert.equal(238962, sale.price)
+      assert.equal(400000, sale.listed)
+      assert.is_true(sale.capped)
+    end)
   end)
 
   it("Recent is the median low of the five scan days before today", function()

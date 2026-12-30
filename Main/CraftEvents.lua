@@ -62,6 +62,23 @@ function handlers.AUCTION_HOUSE_CLOSED()
   ns.Hub.RefreshRecipe()
 end
 
+-- Search results from any auction house tab or addon carry live prices.
+function handlers.COMMODITY_SEARCH_RESULTS_UPDATED(itemID)
+  ns.Prices.RecordLive(itemID, ns.Integrations.Blizzard.CommodityLow(itemID))
+end
+
+function handlers.ITEM_SEARCH_RESULTS_UPDATED(itemKey)
+  if type(itemKey) ~= "table" then
+    return
+  end
+  -- "of the Bear" and the like sell at their own price, not the plain item's.
+  local suffix = itemKey.itemSuffix
+  if type(suffix) == "number" and suffix ~= 0 then
+    return
+  end
+  ns.Prices.RecordLive(itemKey.itemID, ns.Integrations.Blizzard.ItemLow(itemKey))
+end
+
 local function craftStopped(unit, _, spellID)
   if unit ~= "player" then
     return

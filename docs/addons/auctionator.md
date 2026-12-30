@@ -41,6 +41,7 @@ File: `WTF/Account/<account>/SavedVariables/Auctionator.lua`.
 
 - Prices are per machine. They are empty until the owner scans on that machine.
 - A shopping search updates the price database and fires the `RegisterForDBUpdate` callbacks, like a scan does (`Source_ModernAH/IncrementalScan/Mixins/Frame.lua:159-164`).
+- Its Selling tab and the player's own posts save prices through `Database:SetPrice` without firing `RegisterForDBUpdate` (`Source_ModernAH/Tabs/Selling/Mixins/SaleItem.lua:503`, `:562`, `:762`). `Data/Prices.lua` copes by comparing prices, not by waiting for the signal.
 - A missing price is nil. Show it as unknown, never as zero.
 - The auction house cut is 5 percent; read the factor from `Auctionator.Constants.AfterAHCut`.
 

@@ -2,6 +2,21 @@
 
 All notable changes to Marginator are documented here. release-please writes new entries from commit messages.
 
+## [0.2.0](https://github.com/slinkardbrandon/Marginator/compare/v0.1.0...v0.2.0) (2026-12-30)
+
+
+### Added
+
+* search recipes by name or ingredient in the hub ([0bc047a](https://github.com/slinkardbrandon/Marginator/commit/0bc047a8a677567090f94039dec879654410ada8))
+* search recipes by name or ingredient in the hub, with a "Can make now" filter ([4aae16f](https://github.com/slinkardbrandon/Marginator/commit/4aae16fad51db9d7608ef8942178f3d986ed64d8))
+* update prices from the auction house listings you open ([b4ead85](https://github.com/slinkardbrandon/Marginator/commit/b4ead850ffc383b8fe180d839eb30817739f12fc))
+* update prices from the auction house listings you open ([f4a272c](https://github.com/slinkardbrandon/Marginator/commit/f4a272c1679e110bd5a31af6b2aaaa8bbd7eea71))
+
+
+### Fixed
+
+* update the queue and tracker prices after an auction scan ([69beae4](https://github.com/slinkardbrandon/Marginator/commit/69beae4edf8160dd02ed88ae5399c48c0cc16520))
+
 ## 0.1.0
 
 ### Added

@@ -102,7 +102,7 @@ The build queue holds one batch per character and tracks each recipe until it is
 | `Craft 20` | Your bags cover that many. Click it to craft them. |
 | `+12% (18%)` | The target is met and the row sits under "Ready to list". It shows the margin at today's price, with the margin planned at batch start in brackets. |
 
-- Cost, Sale and Profit show each row's money for its whole target. Cost is what the reagents were worth at batch start, Sale is today's cheapest listing after the auction house cut, so the rows add up to the summary's Profit. `?` means the item has no price in your last scan. Part rows leave these blank. Sale and Profit update after each Auctionator scan or shopping search, here and in the tracker.
+- Cost, Sale and Profit show each row's money for its whole target. Cost is what the reagents were worth at batch start, Sale is today's cheapest listing after the auction house cut, so the rows add up to the summary's Profit. `?` means the item has no known price. Part rows leave these blank. Sale and Profit update after each Auctionator scan and whenever you open an item's listings at the auction house, here and in the tracker.
 - Hover a row for its reagents: how many are needed, how many are in the bank and how many to buy.
 - Click a row to open its recipe in the recipe pane. A part row opens the part's recipe.
 - Three errand lines cover what is left of the whole batch: what to buy at the auction house, what to buy from a vendor, and what to fetch from your bank.
@@ -201,7 +201,7 @@ Every craft from the last 7 days, per character, with its break-even when you ma
 
 - Its own window opens itself at the auction house and closes with it, unless History is already showing. Open or close it by hand and it stays that way.
 - Back-to-back crafts of one recipe within 10 minutes share a row, so Create All makes one row.
-- Now is today's cheapest listing. It turns red under break-even and green at or above it.
+- Now is the cheapest listing. It updates when you open the item's listings at the auction house, in Blizzard's tabs or Auctionator's. It turns red under break-even and green at or above it.
 - Cost is what the reagents were worth when you crafted, not what you paid. Deposits aren't included.
 - Clear empties the log after asking.
 - Drag its own window by the title bar, and resize it from the bottom-right corner. Size and position stick across `/reload`.
@@ -209,7 +209,7 @@ Every craft from the last 7 days, per character, with its break-even when you ma
 ## How profit is calculated
 
 - Revenue is the sell price of the output, times the yield, minus the auction house cut.
-- The sell price is the cheapest Auctionator listing. Both tabs and the build queue use this same price.
+- The sell price is the cheapest listing: from the last Auctionator scan, or from the auction house if you've opened that item's listings since. Both tabs and the build queue use this same price.
 - A listing up to 50% above the usual price counts as a real spike, like the night before raid reset, and sells at the listing. "Craft today" shows its total in gold, and the tooltip says how far above usual it is. Past the limit, the listing is treated as a fluke and the usual price is used. Change the limit with `/marginator spike`.
 - The usual price is your realm's TSM market value. Without TSM, it is the median daily low over Auctionator's last 5 scan days. With neither, the listing is used as is.
 - A listing under half of the usual price is flagged as likely bait. Profit still uses the listing, since a patch can drop a whole market for real. The tooltip shows the usual price next to it.
@@ -224,7 +224,7 @@ Every craft from the last 7 days, per character, with its break-even when you ma
 - All professions only knows professions you have opened at least once on that character.
 - Recipe kinds and vendor costs come from Classic data and may differ on Forever.
 - Sale rate needs TradeSkillMaster with its desktop app data.
-- Prices are the lowest listing from your last Auctionator scan. They say nothing about depth.
+- Prices are the lowest listing from your last Auctionator scan, or from the item's listings if you've opened them since. Those live prices last until `/reload` or logout. Neither says anything about depth.
 
 ## Development
 

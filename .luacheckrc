@@ -29,6 +29,6 @@ files["Integrations/Blizzard/**/*.lua"] = {
     "C_TradeSkillUI", "BankFrame", "C_Container", "C_Item", "Item", "GetItemCount", "Constants", "NUM_BAG_SLOTS",
     "GetSpellBaseCooldown", "C_Spell", "UnitCastingInfo", "UnitName", "GetRealmName", "GetMoney",
     "GetProfessions", "GetProfessionInfo", "ProfessionsFrame", "HideUIPanel", "GetCVarBool",
-    "ProfessionsFrameTabSideBar",
+    "ProfessionsFrameTabSideBar", "C_AuctionHouse",
   },
 }

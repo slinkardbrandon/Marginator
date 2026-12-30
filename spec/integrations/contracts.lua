@@ -65,6 +65,9 @@ contracts.Blizzard = {
   ContainerItem = { returns = "value", args = { 6, 1 } },
   UseContainerItem = { returns = "boolean", args = { 6, 1 } },
   ItemCount = { returns = "value", itemArg = true, args = { true } },
+  -- AuctionHouse
+  CommodityLow = { returns = "value", itemArg = true },
+  ItemLow = { returns = "value", args = { { itemID = contracts.ITEM_ID, itemSuffix = 0 } } },
   -- Items
   ItemName = { returns = "value", itemArg = true },
   ItemInfo = { returns = "value", itemArg = true },

@@ -117,3 +117,59 @@ function Strategy.Resolve(saved)
   dials.custom = custom
   return dials
 end
+
+-- Words the player can type for a preset, lowercase.
+local PRESET_WORDS = {
+  classic = "classic",
+  peddler = "peddler",
+  prince = "merchantPrince",
+  merchantprince = "merchantPrince",
+  hermit = "hermit",
+}
+
+-- A preset key from a typed word, any case, or nil.
+function Strategy.PresetKey(word)
+  return PRESET_WORDS[tostring(word or ""):lower()]
+end
+
+-- Dials that hold one number, sorted by name.
+function Strategy.NumericDials()
+  local names = {}
+  for name, value in pairs(Strategy.PRESETS.classic) do
+    if type(value) == "number" then
+      names[#names + 1] = name
+    end
+  end
+  table.sort(names)
+  return names
+end
+
+-- Numeric dials that must stay above 0 (they divide), and those that are a
+-- share from 0 to 1.
+local POSITIVE = { patienceDays = true, lookbackDays = true, defaultUnitsPerPost = true }
+local SHARE = { reserve = true, marketShare = true }
+
+-- A numeric dial's name from a typed word, any case, or nil.
+function Strategy.DialName(word)
+  word = tostring(word or ""):lower()
+  for _, name in ipairs(Strategy.NumericDials()) do
+    if name:lower() == word then
+      return name
+    end
+  end
+  return nil
+end
+
+-- Whether value is allowed for the numeric dial `name`.
+function Strategy.ValidDial(name, value)
+  if type(value) ~= "number" or value ~= value or value == math.huge or value < 0 then
+    return false
+  end
+  if POSITIVE[name] and value <= 0 then
+    return false
+  end
+  if SHARE[name] and value > 1 then
+    return false
+  end
+  return true
+end

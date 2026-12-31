@@ -471,3 +471,39 @@ describe("Strategy", function()
     end)
   end)
 end)
+
+describe("Strategy slash helpers", function()
+  local Strategy
+
+  before_each(function()
+    Strategy = helper.load().Strategy
+  end)
+
+  it("maps typed preset words to keys", function()
+    assert.are.equal("merchantPrince", Strategy.PresetKey("prince"))
+    assert.are.equal("merchantPrince", Strategy.PresetKey("MerchantPrince"))
+    assert.are.equal("peddler", Strategy.PresetKey("PEDDLER"))
+    assert.is_nil(Strategy.PresetKey("goblin"))
+    assert.is_nil(Strategy.PresetKey(nil))
+  end)
+
+  it("finds numeric dials by name in any case and skips the others", function()
+    assert.are.equal("worthOfHour", Strategy.DialName("worthofhour"))
+    assert.is_nil(Strategy.DialName("goal"))
+    assert.is_nil(Strategy.DialName("hassle"))
+    assert.is_nil(Strategy.DialName("goblins"))
+    local names = Strategy.NumericDials()
+    assert.are.equal("confidenceHours", names[1])
+    for _, name in ipairs(names) do
+      assert.is_number(Strategy.PRESETS.classic[name])
+    end
+  end)
+
+  it("rejects dial values that would break the math", function()
+    assert.is_true(Strategy.ValidDial("worthOfHour", 0))
+    assert.is_false(Strategy.ValidDial("worthOfHour", -1))
+    assert.is_false(Strategy.ValidDial("patienceDays", 0))
+    assert.is_false(Strategy.ValidDial("reserve", 1.5))
+    assert.is_false(Strategy.ValidDial("maxPicks", 0 / 0))
+  end)
+end)

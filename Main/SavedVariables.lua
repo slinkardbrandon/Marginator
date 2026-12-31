@@ -31,6 +31,8 @@ local function initSavedVariables()
   MarginatorDB.queues = MarginatorDB.queues or {}
   -- Craft logs, keyed by character.
   MarginatorDB.craftLogs = MarginatorDB.craftLogs or {}
+  -- Auction logs, keyed by character.
+  MarginatorDB.auctionLogs = MarginatorDB.auctionLogs or {}
   -- The recipe panel beside the profession window, until its x is clicked.
   if MarginatorDB.recipePanelShown == nil then
     MarginatorDB.recipePanelShown = true

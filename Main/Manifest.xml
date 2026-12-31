@@ -5,6 +5,7 @@
   <Script file="SavedVariables.lua"/>
   <Script file="Handlers.lua"/>
   <Script file="CraftEvents.lua"/>
+  <Script file="AuctionEvents.lua"/>
   <Script file="Events.lua"/>
   <Script file="Slash.lua"/>
 </Ui>

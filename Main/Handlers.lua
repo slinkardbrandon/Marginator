@@ -47,6 +47,7 @@ function handlers.ADDON_LOADED(name)
     ns.Batch.Init()
     ns.Hub.Init()
     ns.Tracker.Init()
+    ns.AuctionEvents.OnAddonLoaded()
   end
   if MarginatorDB then
     initUI()

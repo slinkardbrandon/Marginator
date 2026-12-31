@@ -41,3 +41,14 @@ function ns.GetCraftLog()
   end
   return log
 end
+
+-- This character's auction log, oldest first (Core/AuctionLog.lua).
+function ns.GetAuctionLog()
+  local key = ns.CharKey()
+  local log = MarginatorDB.auctionLogs[key]
+  if not log or type(log.events) ~= "table" then
+    log = { events = {} }
+    MarginatorDB.auctionLogs[key] = log
+  end
+  return log
+end

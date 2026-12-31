@@ -26,7 +26,7 @@ The public API is the global `TSM_API`. Marginator uses `TSM_API.GetCustomPriceV
 | `AvgSell` | the player's average sale price | this account |
 | `SaleRate` | the player's sales / (sales + expired + cancelled), see below | this account |
 
-- Region figures cover every realm. On the owner's realm, prices run several times higher than the region average, so `DBRegionSaleAvg` is misleading and is not used. Price from realm sources.
+- Region figures cover every realm (`Forever-US`; the realm key is `PvP-Alliance`). In the owner's saved variables on Dec 31, region and realm prices sat within about 10% of each other. `DBRegionSaleAvg` is still not used: price from realm sources. TSM has no realm-level sale data on Forever, so sale rate and sold per day are region only.
 - `DBRegionSoldPerDay` is large for common items (thousands a day), so suggested quantities often hit the cap.
 
 ## AppData file

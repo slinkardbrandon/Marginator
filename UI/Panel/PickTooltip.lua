@@ -29,6 +29,9 @@ local function showPickTooltip(row)
   if pick.soldPerDay then
     Style.StatLine("Sold per day", string.format("%.1f", pick.soldPerDay))
   end
+  if pick.demandPerHour then
+    Style.StatLine("Sold per hour listed", string.format("%.1f", pick.demandPerHour))
+  end
   if pick.overridden then
     Style.StatLine("Suggested", pick.suggested and ("x" .. pick.suggested) or "?")
   end
@@ -45,8 +48,15 @@ local function showPickTooltip(row)
   elseif pick.quantity == nil then
     Style.NoteLine("No sales data for a quantity. TradeSkillMaster supplies it.", COLORS.GREY)
   end
+  if pick.fromTSM then
+    local hours = pick.own and pick.own.hours or 0
+    Style.NoteLine(string.format("Based on TSM's region data: you have %.1f hours listed of your own.", hours),
+      COLORS.GREY)
+  end
   if pick.budgetCapped then
-    Style.NoteLine("Cut back to fit your gold, keeping 15% in reserve.", COLORS.WARNING)
+    local reserve = ns.Strategy.Dial(Panel.ctx, "reserve")
+    Style.NoteLine("Cut back to fit your gold, keeping " .. math.floor(reserve * 100 + 0.5) .. "% in reserve.",
+      COLORS.WARNING)
   end
   if pick.overridden then
     Style.NoteLine("Your quantity. Right-click Make to reset.", COLORS.GREY)

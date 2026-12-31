@@ -50,7 +50,8 @@ local function throwingNamespace()
     "CloseTradeSkill", "CreateFromItemID",
     "GetNumCommoditySearchResults", "GetCommoditySearchResultInfo", "GetNumItemSearchResults",
     "GetItemSearchResultInfo",
-    "PostItem", "PostCommodity", "CancelAuction", "QueryOwnedAuctions", "GetNumOwnedAuctions",
+    "PostItem", "PostCommodity", "ConfirmPostItem", "ConfirmPostCommodity", "CancelAuction",
+    "QueryOwnedAuctions", "GetNumOwnedAuctions",
     "GetOwnedAuctionInfo", "GetItemID",
   }
   local namespace = {}
@@ -237,6 +238,8 @@ describe("Blizzard adapter contract", function()
       _G.C_AuctionHouse = {
         PostItem = function() end,
         PostCommodity = function() end,
+        ConfirmPostItem = function() end,
+        ConfirmPostCommodity = function() end,
         CancelAuction = function() end,
         GetNumOwnedAuctions = function() return 3 end,
         GetOwnedAuctionInfo = function(index)
@@ -280,7 +283,12 @@ describe("Blizzard adapter contract", function()
       hooks.PostCommodity.handler({ itemID = 13510 }, 1, 5, 9000)
       hooks.PostItem.handler({ itemID = 13511 }, 2, 4, nil, 40000)
       hooks.PostItem.handler({ itemID = 13511 }, 9, 0, nil, 40000)
-      assert.same({ { 13510, 5, 7200, 9000, false }, { 13511, 4, 28800, 10000, true } }, posts)
+      hooks.ConfirmPostCommodity.handler({ itemID = 13510 }, 3, 2, 8000)
+      hooks.ConfirmPostItem.handler({ itemID = 13511 }, 1, 1, nil, 500)
+      assert.same({
+        { 13510, 5, 7200, 9000, false, false }, { 13511, 4, 28800, 10000, true, false },
+        { 13510, 2, 86400, 8000, false, true }, { 13511, 1, 7200, 500, true, true },
+      }, posts)
     end)
 
     it("HookCancel passes the auction ID, and a throwing callback never escapes", function()

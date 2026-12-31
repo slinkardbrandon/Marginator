@@ -44,15 +44,17 @@ local function wholeNumber(value)
   return type(value) == "number" and value >= 1 and value == math.floor(value)
 end
 
--- fn(itemID, units, durationSeconds, unitPrice, isItem) after each
--- PostItem or PostCommodity call. isItem is true for PostItem, whose
+-- fn(itemID, units, durationSeconds, unitPrice, isItem, isConfirm) after
+-- each PostItem or PostCommodity call, and after ConfirmPostItem or
+-- ConfirmPostCommodity, which the game asks for when a price looks off
+-- (ForeverLedger Post.lua). isItem is true for the item calls, whose
 -- multi-unit posts finish on AUCTION_MULTISELL_UPDATE instead of
 -- AUCTION_HOUSE_AUCTION_CREATED. unitPrice may be nil.
 function Adapter.HookPosts(fn)
   if type(fn) ~= "function" then
     return
   end
-  local function report(isItem, itemLocation, duration, quantity, unitPrice)
+  local function report(isItem, isConfirm, itemLocation, duration, quantity, unitPrice)
     local itemID = itemIDOf(itemLocation)
     if not itemID or not wholeNumber(quantity) then
       return
@@ -60,15 +62,23 @@ function Adapter.HookPosts(fn)
     if type(unitPrice) ~= "number" then
       unitPrice = nil
     end
-    fn(itemID, quantity, DURATION_SECONDS[duration], unitPrice, isItem)
+    fn(itemID, quantity, DURATION_SECONDS[duration], unitPrice, isItem, isConfirm)
   end
-  hook("PostItem", function(item, duration, quantity, _, buyout)
-    report(true, item, duration, quantity, type(buyout) == "number" and wholeNumber(quantity)
-      and buyout / quantity or nil)
-  end)
-  hook("PostCommodity", function(item, duration, quantity, unitPrice)
-    report(false, item, duration, quantity, unitPrice)
-  end)
+  local function item(isConfirm)
+    return function(itemLocation, duration, quantity, _, buyout)
+      report(true, isConfirm, itemLocation, duration, quantity,
+        type(buyout) == "number" and wholeNumber(quantity) and buyout / quantity or nil)
+    end
+  end
+  local function commodity(isConfirm)
+    return function(itemLocation, duration, quantity, unitPrice)
+      report(false, isConfirm, itemLocation, duration, quantity, unitPrice)
+    end
+  end
+  hook("PostItem", item(false))
+  hook("PostCommodity", commodity(false))
+  hook("ConfirmPostItem", item(true))
+  hook("ConfirmPostCommodity", commodity(true))
 end
 
 -- fn(auctionID) after each CancelAuction call.

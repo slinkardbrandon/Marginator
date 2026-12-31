@@ -74,7 +74,7 @@ local function dropStalePosts(now)
   end
 end
 
-local function onPost(itemID, units, duration, unitPrice, isItem)
+local function onPost(itemID, units, duration, unitPrice, isItem, isConfirm)
   if not crafted[itemID] then
     return
   end
@@ -84,6 +84,17 @@ local function onPost(itemID, units, duration, unitPrice, isItem)
     itemID = itemID, units = units, duration = duration, price = unitPrice, isItem = isItem,
     money = blizzard.Money(), t = now,
   }
+  -- A confirm finishes a post the game held back, so it takes that post's
+  -- place, with the money and time from now.
+  if isConfirm then
+    for index, other in ipairs(pendingPosts) do
+      if other.itemID == itemID and other.units == units and other.isItem == isItem then
+        pending.shared = other.shared
+        pendingPosts[index] = pending
+        return
+      end
+    end
+  end
   -- Two posts in flight share one money drop, so neither gets a deposit.
   if #pendingPosts > 0 then
     pending.shared = true

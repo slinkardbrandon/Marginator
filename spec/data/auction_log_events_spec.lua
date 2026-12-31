@@ -81,6 +81,17 @@ describe("Auction log events", function()
     assert.is_nil(events()[2].deposit)
   end)
 
+  it("lets a confirm take the place of the post the game held back", function()
+    onPost(TITANS, 5, 7200, 9000, false, false)
+    clock = clock + 4
+    onPost(TITANS, 5, 7200, 9000, false, true)
+    clock = clock + 4
+    money = 9960
+    handlers.AUCTION_HOUSE_AUCTION_CREATED()
+    assert.equal(1, #events())
+    assert.equal(40, events()[1].deposit)
+  end)
+
   it("drops a post the game does not confirm within 5 seconds", function()
     onPost(TITANS, 5, 7200, 9000, false)
     clock = clock + 6

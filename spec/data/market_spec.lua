@@ -98,6 +98,29 @@ describe("Market (golden)", function()
     assert.same({ marketValue = 238962, soldPerDay = 62.352, available = 320 }, ns.Market.GetForPicks(13510))
   end)
 
+  it("GetForPicks reads no auction log for Classic", function()
+    ns.GetAuctionLog = function() error("Classic must not read the auction log") end
+    local market = ns.Market.GetForPicks(13510, ns.Strategy.Resolve(nil))
+    assert.is_nil(market.own)
+  end)
+
+  it("GetForPicks adds the player's own daily buckets for ownHourly", function()
+    local now = world.NOW
+    local log = { events = {
+      { at = now - 3600, kind = "post", itemID = 13510, units = 4, duration = 7200, source = "live" },
+      { at = now - 1800, kind = "sale", itemID = 13510, units = 3, source = "live" },
+    } }
+    ns.GetAuctionLog = function() return log end
+    local dials = ns.Strategy.Resolve({ preset = "peddler", dials = { lookbackDays = 3 } })
+    local market = ns.Market.GetForPicks(13510, dials)
+    assert.equal(3, #market.own)
+    assert.equal(3, market.own[1].sold)
+    assert.equal(4, market.own[1].posted)
+    -- Listed from an hour ago until now.
+    assert.equal(1, market.own[1].hours)
+    assert.equal(62.352, market.soldPerDay)
+  end)
+
   it("Get has every tooltip field and five scan days", function()
     assert.same({
       marketValue = 238962,

@@ -40,6 +40,9 @@ function ns.Refresh()
     overrides = ns.pickEdits.overrides,
     money = ns.Integrations.Blizzard.Money(),
     cooldowns = ns.cooldowns,
+    -- The Craft today strategy (Core/Strategy/), from the saved preset and dials.
+    strategy = ns.Strategy.Resolve(MarginatorDB.strategy),
+    getCastTime = ns.Recipes.CastTime,
   }
   local results = ns.Profit.EvaluateAll(recipes, ctx)
   local view = { scope = scope }

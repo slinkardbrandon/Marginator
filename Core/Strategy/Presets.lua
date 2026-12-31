@@ -88,7 +88,8 @@ end
 -- Returns the preset's dials with the saved ones laid over, plus `preset`
 -- (the key) and `custom` (true when a saved dial differs from the preset).
 -- A nil saved table or an unknown preset gives Classic. A saved dial with an
--- unknown name, or of another type than the preset's, is ignored.
+-- unknown name, of another type than the preset's, or a number ValidDial
+-- refuses, is ignored.
 function Strategy.Resolve(saved)
   local key = type(saved) == "table" and saved.preset
   if not Strategy.PRESETS[key] then
@@ -103,7 +104,9 @@ function Strategy.Resolve(saved)
   local overrides = type(saved) == "table" and type(saved.dials) == "table" and saved.dials or {}
   for name, value in pairs(overrides) do
     local default = base[name]
-    if default ~= nil and type(value) == type(default) then
+    local usable = type(value) == type(default)
+      and (type(value) ~= "number" or Strategy.ValidDial(name, value))
+    if default ~= nil and usable then
       if type(value) == "table" then
         dials[name] = copyTable(value)
         custom = custom or not sameTable(value, default)
@@ -146,8 +149,12 @@ end
 
 -- Numeric dials that must stay above 0 (they divide), and those that are a
 -- share from 0 to 1.
-local POSITIVE = { patienceDays = true, lookbackDays = true, defaultUnitsPerPost = true }
+local POSITIVE = {
+  patienceDays = true, lookbackDays = true, defaultUnitsPerPost = true, sellingHours = true, maxQuantity = true,
+}
 local SHARE = { reserve = true, marketShare = true }
+-- Counts: whole numbers only.
+local WHOLE = { maxPicks = true, maxQuantity = true, positionLimit = true, lookbackDays = true }
 
 -- A numeric dial's name from a typed word, any case, or nil.
 function Strategy.DialName(word)
@@ -169,6 +176,9 @@ function Strategy.ValidDial(name, value)
     return false
   end
   if SHARE[name] and value > 1 then
+    return false
+  end
+  if WHOLE[name] and value ~= math.floor(value) then
     return false
   end
   return true

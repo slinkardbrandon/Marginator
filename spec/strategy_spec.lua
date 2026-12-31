@@ -50,6 +50,13 @@ describe("Strategy", function()
       assert.is_false(dials.custom)
     end)
 
+    it("ignores a saved number the dial can't take", function()
+      local dials = Strategy.Resolve({ preset = "peddler", dials = { defaultUnitsPerPost = 0, maxPicks = 2.5 } })
+      assert.are.equal(5, dials.defaultUnitsPerPost)
+      assert.are.equal(8, dials.maxPicks)
+      assert.is_false(dials.custom)
+    end)
+
     it("counts a hassle entry as custom and does not share the preset's table", function()
       local dials = Strategy.Resolve({ preset = "classic", dials = { hassle = { [7] = 2 } } })
       assert.is_true(dials.custom)
@@ -173,7 +180,7 @@ describe("Strategy", function()
       local r = rng(seed)
       local count = r.int(1, 12)
       local recipes, auction, usual, market = {}, {}, {}, {}
-      local overrides, dismissed, cooldowns = {}, {}, {}
+      local overrides, dismissed, cooldowns, castMs = {}, {}, {}, {}
       for index = 1, count do
         local reagentID = 1000 + index
         local outputID = 100 + index
@@ -205,6 +212,9 @@ describe("Strategy", function()
         if r.chance(0.1) then
           dismissed[recipe.id] = true
         end
+        if r.chance(0.7) then
+          castMs[recipe.id] = r.int(0, 5000)
+        end
         if r.chance(0.25) then
           cooldowns[recipe.id] = { group = "c" .. r.int(1, 3), seconds = 86400 }
         end
@@ -217,6 +227,7 @@ describe("Strategy", function()
         overrides = overrides,
         dismissed = dismissed,
         cooldowns = cooldowns,
+        castMs = castMs,
         money = r.chance(0.6) and r.int(0, 20000) or nil,
         maxPicks = r.chance(0.5) and r.int(1, 8) or nil,
         marketShare = r.chance(0.2) and (r.int(1, 100) / 100) or nil,
@@ -374,6 +385,38 @@ describe("Strategy", function()
     end)
   end)
 
+  describe("a non-Classic preset end to end", function()
+    -- Quick: small profit, instant cast. Slow: big profit, an hour a craft.
+    local function select(goal, money)
+      local quick, slow = helper.recipe(101, { { 2, 1 } }, 1, "Quick"), helper.recipe(102, { { 2, 1 } }, 1, "Slow")
+      local own = { { age = 0, hours = 10, sold = 20, posted = 20, posts = 20, churned = 0 } }
+      local ctx = helper.ctx({
+        auction = { [101] = 200, [102] = 2000, [2] = 100 },
+        market = { [101] = { own = own }, [102] = { own = own } },
+        castMs = { [101] = 0, [102] = 3600000 },
+        money = money,
+        strategy = Strategy.Resolve({ preset = "merchantPrince", dials = { goal = goal } }),
+      })
+      return Picks.Select(Profit.EvaluateAll({ quick, slow }, ctx), ctx)
+    end
+
+    it("sorts by the strategy's goal inside Select", function()
+      assert.are.equal("Slow", select("net")[1].result.recipe.name)
+      assert.are.equal("Quick", select("perHour")[1].result.recipe.name)
+    end)
+
+    it("budgets in goal order with the preset's reserve", function()
+      -- 2 sold per hour x 2h: 4 crafts each at 100. Merchant Prince keeps
+      -- 10%, so 540 of 600: Quick takes 400, Slow gets the 140 left.
+      local selected = select("perHour", 600)
+      assert.are.equal("Quick", selected[1].result.recipe.name)
+      assert.are.equal(4, selected[1].quantity)
+      assert.is_nil(selected[1].budgetCapped)
+      assert.are.equal(1, selected[2].quantity)
+      assert.is_true(selected[2].budgetCapped)
+    end)
+  end)
+
   describe("TimeCost", function()
     local dials = { defaultUnitsPerPost = 5, secondsPerPost = 3600 }
 
@@ -505,5 +548,8 @@ describe("Strategy slash helpers", function()
     assert.is_false(Strategy.ValidDial("patienceDays", 0))
     assert.is_false(Strategy.ValidDial("reserve", 1.5))
     assert.is_false(Strategy.ValidDial("maxPicks", 0 / 0))
+    assert.is_false(Strategy.ValidDial("maxPicks", 2.5))
+    assert.is_false(Strategy.ValidDial("sellingHours", 0))
+    assert.is_true(Strategy.ValidDial("sellingHours", 1.5))
   end)
 end)

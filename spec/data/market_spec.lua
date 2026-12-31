@@ -119,6 +119,11 @@ describe("Market (golden)", function()
     -- Listed from an hour ago until now.
     assert.equal(1, market.own[1].hours)
     assert.equal(62.352, market.soldPerDay)
+
+    -- A new event shows up on the next call, though the split is cached.
+    log.events[#log.events + 1] = { at = now - 60, kind = "sale", itemID = 13510, units = 1, source = "live" }
+    assert.equal(4, ns.Market.GetForPicks(13510, dials).own[1].sold)
+    assert.equal(0, ns.Market.GetForPicks(9088, dials).own[1].posted)
   end)
 
   it("Get has every tooltip field and five scan days", function()

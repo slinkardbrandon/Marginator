@@ -49,9 +49,10 @@ local function showPickTooltip(row)
     Style.NoteLine("No sales data for a quantity. TradeSkillMaster supplies it.", COLORS.GREY)
   end
   if pick.fromTSM then
-    local hours = pick.own and pick.own.hours or 0
-    Style.NoteLine(string.format("Based on TSM's region data: you have %.1f hours listed of your own.", hours),
-      COLORS.GREY)
+    -- The weighted hours the badge is decided on, so the two agree.
+    Style.NoteLine(string.format("Based on TSM's region data: you have %.1f hours listed of your own.",
+      pick.ownHours or 0), COLORS.GREY)
+    Style.NoteLine("Older listings count for less.", COLORS.GREY)
   end
   if pick.budgetCapped then
     local reserve = ns.Strategy.Dial(Panel.ctx, "reserve")

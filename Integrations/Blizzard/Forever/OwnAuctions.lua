@@ -66,8 +66,8 @@ function Adapter.HookPosts(fn)
   end
   local function item(isConfirm)
     return function(itemLocation, duration, quantity, _, buyout)
-      report(true, isConfirm, itemLocation, duration, quantity,
-        type(buyout) == "number" and wholeNumber(quantity) and buyout / quantity or nil)
+      -- The buyout is each auction's, one unit each (ForeverLedger Post.lua:541).
+      report(true, isConfirm, itemLocation, duration, quantity, buyout)
     end
   end
   local function commodity(isConfirm)

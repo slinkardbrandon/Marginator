@@ -286,7 +286,7 @@ describe("Blizzard adapter contract", function()
       hooks.ConfirmPostCommodity.handler({ itemID = 13510 }, 3, 2, 8000)
       hooks.ConfirmPostItem.handler({ itemID = 13511 }, 1, 1, nil, 500)
       assert.same({
-        { 13510, 5, 7200, 9000, false, false }, { 13511, 4, 28800, 10000, true, false },
+        { 13510, 5, 7200, 9000, false, false }, { 13511, 4, 28800, 40000, true, false },
         { 13510, 2, 86400, 8000, false, true }, { 13511, 1, 7200, 500, true, true },
       }, posts)
     end)

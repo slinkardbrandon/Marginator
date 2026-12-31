@@ -74,6 +74,9 @@ describe("Auction log events", function()
     money = 9900
     handlers.AUCTION_HOUSE_AUCTION_CREATED()
     handlers.AUCTION_HOUSE_AUCTION_CREATED()
+    -- The linen's confirmation took the linen's place, not the second flask's.
+    assert.equal(1, #events())
+    handlers.AUCTION_HOUSE_AUCTION_CREATED()
     assert.equal(2, #events())
     assert.equal(5, events()[1].units)
     assert.equal(7, events()[2].units)
@@ -107,6 +110,18 @@ describe("Auction log events", function()
     handlers.AUCTION_MULTISELL_UPDATE(3, 3)
     assert.equal(1, #events())
     assert.equal(3, events()[1].units)
+  end)
+
+  it("keeps a long multisell alive while it reports progress", function()
+    onPost(TITANS, 20, 7200, 9000, true)
+    for created = 1, 19 do
+      clock = clock + 1
+      handlers.AUCTION_MULTISELL_UPDATE(created, 20)
+    end
+    clock = clock + 1
+    handlers.AUCTION_MULTISELL_UPDATE(20, 20)
+    assert.equal(1, #events())
+    assert.equal(20, events()[1].units)
   end)
 
   it("records a partial fill from the owned list at the lot's price, only at the auction house", function()
@@ -162,6 +177,17 @@ describe("Auction log events", function()
     assert.equal(2, #events())
     assert.equal(5, events()[2].mailed)
     assert.equal(50000, events()[2].gross)
+  end)
+
+  it("counts two identical mails looted one after another at the same index", function()
+    mails[1] = {
+      header = { subject = "Auction successful: Flask of Distilled Wisdom", money = 9500, daysLeft = 29 },
+      invoice = { type = "seller", itemName = "Flask of Distilled Wisdom", gross = 10000, cut = 500, units = 1 },
+    }
+    onLoot(1)
+    clock = clock + 2
+    onLoot(1)
+    assert.equal(2, #events())
   end)
 
   it("records an unmatched sale mail as a mail sale at the backdated time", function()

@@ -11,6 +11,8 @@ local blizzard = ns.Integrations.Blizzard
 -- How long a post or a cancel waits for the game to confirm it.
 local CONFIRM_WINDOW = 5
 local MAIL_DAYS = 30
+-- Loot hooks this close together on one mail key are the same mail.
+local MAIL_REPEAT = 0.5
 local DAY = 86400
 
 local AuctionEvents = {}
@@ -25,7 +27,9 @@ local pendingPosts = {}
 local pendingCancels = {}
 -- The last OwnedAuctions() list since the auction house opened, or nil.
 local lastOwned
--- Mails handled this mailbox visit, so two loot hooks count a mail once.
+-- When each mail key was last handled, so two loot hooks on one mail count
+-- it once. A looted mail is deleted and the next one moves up to its index,
+-- so a key only blocks for a moment: identical mails stay countable.
 local handledMail = {}
 local hooked = false
 
@@ -74,15 +78,14 @@ local function dropStalePosts(now)
   end
 end
 
+-- Every post is queued, crafted or not, so another item's confirmation
+-- never lands on a crafted post; only crafted ones are recorded.
 local function onPost(itemID, units, duration, unitPrice, isItem, isConfirm)
-  if not crafted[itemID] then
-    return
-  end
   local now = GetTime()
   dropStalePosts(now)
   local pending = {
     itemID = itemID, units = units, duration = duration, price = unitPrice, isItem = isItem,
-    money = blizzard.Money(), t = now,
+    money = blizzard.Money(), t = now, crafted = crafted[itemID] == true,
   }
   -- A confirm finishes a post the game held back, so it takes that post's
   -- place, with the money and time from now.
@@ -112,6 +115,9 @@ local function confirmPost(accept)
   for index, pending in ipairs(pendingPosts) do
     if accept(pending) then
       table.remove(pendingPosts, index)
+      if not pending.crafted then
+        return
+      end
       local deposit
       local money = blizzard.Money()
       if not pending.shared and type(pending.money) == "number" and type(money) == "number"
@@ -137,7 +143,17 @@ function handlers.AUCTION_HOUSE_AUCTION_CREATED()
 end
 
 function handlers.AUCTION_MULTISELL_UPDATE(created, total)
-  if type(created) ~= "number" or created ~= total then
+  if type(created) ~= "number" or type(total) ~= "number" then
+    return
+  end
+  if created < total then
+    -- Still going: a long multisell keeps its post from going stale.
+    for _, pending in ipairs(pendingPosts) do
+      if pending.isItem and pending.units == total then
+        pending.t = GetTime()
+        break
+      end
+    end
     return
   end
   confirmPost(function(pending)
@@ -250,13 +266,14 @@ local function onMailLoot(index)
     return
   end
   local key = tostring(header.subject) .. tostring(header.money) .. tostring(header.daysLeft) .. tostring(index)
-  if handledMail[key] then
+  local seen = handledMail[key]
+  if seen and GetTime() - seen < MAIL_REPEAT then
     return
   end
   local at = mailTime(header.daysLeft)
   local invoice = blizzard.Invoice(index)
   if invoice and invoice.type == "seller" then
-    handledMail[key] = true
+    handledMail[key] = GetTime()
     local itemID = itemIDFor(invoice.itemName)
     if itemID and invoice.units then
       ns.AuctionLog.RecordMailSale(log(), {
@@ -269,7 +286,7 @@ local function onMailLoot(index)
   end
   local expired = blizzard.ExpiredSubject()
   if expired and header.subject and header.subject:find(expired, 1, true) then
-    handledMail[key] = true
+    handledMail[key] = GetTime()
     local attachment = blizzard.Attachment(index)
     if not attachment then
       ns.Debug.Log("auction log: expired mail with no attachment after loot", tostring(index))

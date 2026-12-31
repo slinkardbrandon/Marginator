@@ -11,6 +11,7 @@
   <Script file="Pane.lua"/>
   <Script file="Search.lua"/>
   <Script file="CraftLog.lua"/>
+  <Script file="AuctionLog.lua"/>
   <Script file="CraftTime.lua"/>
   <Script file="SkillUp.lua"/>
   <Script file="Snapshot.lua"/>

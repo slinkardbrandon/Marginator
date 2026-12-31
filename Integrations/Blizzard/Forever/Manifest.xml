@@ -2,6 +2,8 @@
   <Script file="TradeSkill.lua"/>
   <Script file="Bank.lua"/>
   <Script file="AuctionHouse.lua"/>
+  <Script file="OwnAuctions.lua"/>
+  <Script file="Mail.lua"/>
   <Script file="Items.lua"/>
   <Script file="Spells.lua"/>
   <Script file="Player.lua"/>

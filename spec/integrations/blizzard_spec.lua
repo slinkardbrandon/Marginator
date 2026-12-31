@@ -9,12 +9,16 @@ local CONTRACT = contracts.Blizzard
 -- Globals the adapters read, on top of the ones spec/data/game.lua stubs.
 local EXTRA = {
   "UnitName", "GetRealmName", "GetMoney", "ProfessionsFrameTabSideBar", "HideUIPanel", "GetCVarBool",
-  "Item", "C_AuctionHouse",
+  "Item", "C_AuctionHouse", "hooksecurefunc",
+  "GetInboxInvoiceInfo", "GetInboxHeaderInfo", "GetInboxItem", "TakeInboxMoney", "TakeInboxItem",
+  "AutoLootMailItem", "AUCTION_EXPIRED_MAIL_SUBJECT",
 }
 
 local FUNCTIONS = {
   "GetSpellBaseCooldown", "UnitCastingInfo", "GetProfessions", "GetProfessionInfo", "GetItemCount",
   "UnitName", "GetRealmName", "GetMoney", "HideUIPanel", "GetCVarBool",
+  "GetInboxInvoiceInfo", "GetInboxHeaderInfo", "GetInboxItem", "TakeInboxMoney", "TakeInboxItem",
+  "AutoLootMailItem", "hooksecurefunc",
 }
 local NAMESPACES = { "C_TradeSkillUI", "C_Container", "C_Item", "C_Spell", "Item", "C_AuctionHouse" }
 local FRAMES = { "ProfessionsFrame", "BankFrame", "ProfessionsFrameTabSideBar" }
@@ -46,6 +50,8 @@ local function throwingNamespace()
     "CloseTradeSkill", "CreateFromItemID",
     "GetNumCommoditySearchResults", "GetCommoditySearchResultInfo", "GetNumItemSearchResults",
     "GetItemSearchResultInfo",
+    "PostItem", "PostCommodity", "CancelAuction", "QueryOwnedAuctions", "GetNumOwnedAuctions",
+    "GetOwnedAuctionInfo", "GetItemID",
   }
   local namespace = {}
   for _, name in ipairs(functionNames) do
@@ -74,6 +80,7 @@ local SCENARIOS = {
       setEach(FRAMES, 42)
       _G.Constants = 42
       _G.NUM_BAG_SLOTS = "4"
+      _G.AUCTION_EXPIRED_MAIL_SUBJECT = 42
     end,
   },
   wrongFields = {
@@ -212,6 +219,107 @@ describe("Blizzard adapter contract", function()
     it("ItemLow is nil for a key that is not a table", function()
       assert.is_nil(adapter.ItemLow(13510))
       assert.is_nil(adapter.ItemLow(nil))
+    end)
+  end)
+
+  describe("own auctions and mail", function()
+    local adapter, hooks
+
+    before_each(function()
+      hooks = {}
+      _G.hooksecurefunc = function(target, name, handler)
+        if type(target) == "string" then
+          target, name, handler = _G, target, name
+        end
+        hooks[name] = { target = target, handler = handler }
+      end
+      _G.C_Item = { GetItemID = function(location) return location.itemID end }
+      _G.C_AuctionHouse = {
+        PostItem = function() end,
+        PostCommodity = function() end,
+        CancelAuction = function() end,
+        GetNumOwnedAuctions = function() return 3 end,
+        GetOwnedAuctionInfo = function(index)
+          return ({
+            { auctionID = 11, itemKey = { itemID = 13510 }, quantity = 17, status = 0 },
+            { auctionID = 12, itemKey = { itemID = 13511 }, status = 1 },
+            { auctionID = 13 },
+          })[index]
+        end,
+      }
+      _G.Enum = { AuctionStatus = { Sold = 1 } }
+      _G.TakeInboxMoney = function() end
+      _G.TakeInboxItem = function() end
+      _G.AutoLootMailItem = function() end
+      _G.GetInboxInvoiceInfo = function(index)
+        if index == 1 then
+          return "seller", "Flask of the Titans", "Buyer", 50000, 50000, 120, 2500, nil, 1, 0, 5
+        end
+      end
+      _G.GetInboxHeaderInfo = function(index)
+        if index == 1 then
+          return nil, nil, "Auction House", "Auction successful: Flask of the Titans", 47620, 0, 29.5
+        end
+      end
+      _G.GetInboxItem = function(index, attachment)
+        if index == 2 and attachment == 1 then
+          return "Flask of the Titans", 13510, 134829, 4
+        end
+      end
+      _G.AUCTION_EXPIRED_MAIL_SUBJECT = "Auction expired: %s"
+      adapter = helper.loadAddon().Integrations.Blizzard
+    end)
+
+    after_each(function()
+      _G.Enum = nil
+    end)
+
+    it("HookPosts reports item, units, seconds and unit price from both post calls", function()
+      local posts = {}
+      adapter.HookPosts(function(...) posts[#posts + 1] = { ... } end)
+      hooks.PostCommodity.handler({ itemID = 13510 }, 1, 5, 9000)
+      hooks.PostItem.handler({ itemID = 13511 }, 2, 4, nil, 40000)
+      hooks.PostItem.handler({ itemID = 13511 }, 9, 0, nil, 40000)
+      assert.same({ { 13510, 5, 7200, 9000, false }, { 13511, 4, 28800, 10000, true } }, posts)
+    end)
+
+    it("HookCancel passes the auction ID, and a throwing callback never escapes", function()
+      local seen
+      adapter.HookCancel(function(auctionID)
+        seen = auctionID
+        error("boom")
+      end)
+      assert.has_no.errors(function() hooks.CancelAuction.handler(11) end)
+      assert.equal(11, seen)
+    end)
+
+    it("OwnedAuctions maps rows and skips one with no item", function()
+      assert.same({
+        { auctionID = 11, itemID = 13510, units = 17, status = 0 },
+        { auctionID = 12, itemID = 13511, units = 1, status = 1 },
+      }, adapter.OwnedAuctions())
+    end)
+
+    it("HookMailLoot hooks all three loot calls by name", function()
+      local looted = {}
+      adapter.HookMailLoot(function(index) looted[#looted + 1] = index end)
+      for _, name in ipairs({ "TakeInboxMoney", "TakeInboxItem", "AutoLootMailItem" }) do
+        assert.equal(_G, hooks[name].target, name)
+        hooks[name].handler(3)
+      end
+      assert.same({ 3, 3, 3 }, looted)
+    end)
+
+    it("reads the invoice, header, attachment and expired subject", function()
+      assert.same({ type = "seller", itemName = "Flask of the Titans", gross = 50000, cut = 2500, units = 5 },
+        adapter.Invoice(1))
+      assert.is_nil(adapter.Invoice(2))
+      assert.same({ subject = "Auction successful: Flask of the Titans", money = 47620, daysLeft = 29.5 },
+        adapter.Header(1))
+      assert.is_nil(adapter.Header(2))
+      assert.same({ itemID = 13510, units = 4 }, adapter.Attachment(2))
+      assert.is_nil(adapter.Attachment(1))
+      assert.equal("Auction expired: ", adapter.ExpiredSubject())
     end)
   end)
 

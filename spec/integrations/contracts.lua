@@ -68,6 +68,17 @@ contracts.Blizzard = {
   -- AuctionHouse
   CommodityLow = { returns = "value", itemArg = true },
   ItemLow = { returns = "value", args = { { itemID = contracts.ITEM_ID, itemSuffix = 0 } } },
+  -- OwnAuctions
+  HookPosts = { returns = "none", args = { function() end } },
+  HookCancel = { returns = "none", args = { function() end } },
+  QueryOwned = { returns = "none" },
+  OwnedAuctions = { returns = "list" },
+  -- Mail
+  HookMailLoot = { returns = "none", args = { function() end } },
+  Invoice = { returns = "value", args = { 1 } },
+  Header = { returns = "value", args = { 1 } },
+  Attachment = { returns = "value", args = { 1 } },
+  ExpiredSubject = { returns = "value" },
   -- Items
   ItemName = { returns = "value", itemArg = true },
   ItemInfo = { returns = "value", itemArg = true },

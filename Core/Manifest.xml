@@ -3,6 +3,7 @@
   <Script file="Profit.lua"/>
   <Script file="Rank.lua"/>
   <Script file="Cooldown.lua"/>
+  <Include file="Strategy\Manifest.xml"/>
   <Script file="Picks.lua"/>
   <Script file="Freshness.lua"/>
   <Script file="Shopping.lua"/>

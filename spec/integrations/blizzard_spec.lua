@@ -244,7 +244,7 @@ describe("Blizzard adapter contract", function()
         GetNumOwnedAuctions = function() return 3 end,
         GetOwnedAuctionInfo = function(index)
           return ({
-            { auctionID = 11, itemKey = { itemID = 13510 }, quantity = 17, status = 0 },
+            { auctionID = 11, itemKey = { itemID = 13510 }, quantity = 17, status = 0, timeLeftSeconds = 7200 },
             { auctionID = 12, itemKey = { itemID = 13511 }, status = 1 },
             { auctionID = 13 },
           })[index]
@@ -303,7 +303,7 @@ describe("Blizzard adapter contract", function()
 
     it("OwnedAuctions maps rows and skips one with no item", function()
       assert.same({
-        { auctionID = 11, itemID = 13510, units = 17, status = 0 },
+        { auctionID = 11, itemID = 13510, units = 17, status = 0, left = 7200 },
         { auctionID = 12, itemID = 13511, units = 1, status = 1 },
       }, adapter.OwnedAuctions())
     end)

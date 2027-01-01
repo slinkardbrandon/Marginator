@@ -217,28 +217,100 @@ describe("AuctionLog", function()
     end)
   end)
 
-  describe("DiffOwned", function()
-    local function owned(auctionID, units, status, itemID)
-      return { auctionID = auctionID, itemID = itemID or ITEM, units = units, status = status or 0 }
+  describe("TrackOwned", function()
+    local HOUR = 3600
+    local track
+
+    local function up(auctionID, units, left, itemID)
+      return { auctionID = auctionID, itemID = itemID or ITEM, units = units, status = 0, left = left or HOUR }
+    end
+    local function sold(auctionID, units, itemID)
+      return { auctionID = auctionID, itemID = itemID or ITEM, units = units, status = 1, left = HOUR }
+    end
+    local function see(now, rows, cancels)
+      return AuctionLog.TrackOwned(track, rows, now, cancels or {})
     end
 
+    before_each(function() track = {} end)
+
     it("gives a sale of 3 for a partial fill of 20 to 17", function()
-      local sales = AuctionLog.DiffOwned({ owned(1, 20) }, { owned(1, 17) }, {})
-      assert.same({ { itemID = ITEM, units = 3 } }, sales)
+      assert.same({}, see(0, { up(1, 20) }))
+      assert.same({ { kind = "sale", itemID = ITEM, units = 3 } }, see(1, { up(1, 17) }))
     end)
 
     it("gives a sale of the auction's units when its status goes from 0 to 1", function()
-      local sales = AuctionLog.DiffOwned({ owned(1, 5), owned(2, 4, 0, OTHER) },
-        { owned(1, 5, 1), owned(2, 4, 1, OTHER) }, {})
-      assert.same({ { itemID = ITEM, units = 5 }, { itemID = OTHER, units = 4 } }, sales)
+      see(0, { up(1, 5), up(2, 4, HOUR, OTHER) })
+      assert.same({ { kind = "sale", itemID = ITEM, units = 5 }, { kind = "sale", itemID = OTHER, units = 4 } },
+        see(1, { sold(1, 5), sold(2, 4, OTHER) }))
     end)
 
-    it("gives no sale for a vanished auction, a pending cancel or a first snapshot", function()
-      assert.same({}, AuctionLog.DiffOwned({ owned(1, 5) }, {}, {}))
-      assert.same({}, AuctionLog.DiffOwned({ owned(1, 5) }, { owned(1, 2) }, { [1] = true }))
-      assert.same({}, AuctionLog.DiffOwned(nil, { owned(1, 5, 1) }, {}))
-      assert.same({}, AuctionLog.DiffOwned({}, { owned(9, 5) }, nil))
-      assert.same({}, AuctionLog.DiffOwned({ owned(1, 5, 1) }, { owned(1, 5, 1) }, {}))
+    -- Forever lists each buyer's part as its own sold row, all under the
+    -- auction's one ID (ForeverLedger's saved lists, Dec 31, 2026).
+    it("counts each buyer's row once, however often the list refreshes", function()
+      see(0, { up(1, 10) })
+      assert.same({ { kind = "sale", itemID = ITEM, units = 2 } }, see(1, { sold(1, 2), up(1, 8) }))
+      for now = 2, 9 do
+        assert.same({}, see(now, { up(1, 8), sold(1, 2) }))
+      end
+      assert.same({ { kind = "sale", itemID = ITEM, units = 3 } }, see(10, { sold(1, 2), sold(1, 3), up(1, 5) }))
+      assert.same({ { kind = "sale", itemID = ITEM, units = 5 } }, see(11, { sold(1, 2), sold(1, 3), sold(1, 5) }))
+      assert.same({}, see(40, { sold(1, 2), sold(1, 3), sold(1, 5) }))
+    end)
+
+    it("does not count a sold row again after it was left out of an answer", function()
+      see(0, { up(1, 10) })
+      see(1, { up(1, 8), sold(1, 2) })
+      assert.same({}, see(2, { up(1, 8) }))
+      assert.same({}, see(3, { up(1, 8), sold(1, 2) }))
+    end)
+
+    it("still counts a sale after earlier sold rows went to the mail", function()
+      see(0, { up(1, 10) })
+      see(1, { up(1, 6), sold(1, 4) })
+      assert.same({ { kind = "sale", itemID = ITEM, units = 1 } }, see(2, { up(1, 5), sold(1, 1) }))
+    end)
+
+    it("counts nothing already sold at the first look", function()
+      assert.same({}, see(0, { up(1, 8), sold(1, 2), sold(2, 5) }))
+      assert.same({}, see(1, { up(1, 8), sold(1, 2), sold(2, 5) }))
+    end)
+
+    it("gives a cancel of what was left as soon as a cancelled auction is gone", function()
+      see(0, { up(1, 10) })
+      see(1, { up(1, 7), sold(1, 3) })
+      assert.same({}, see(2, { up(1, 7), sold(1, 3) }, { [1] = true }))
+      assert.same({ { kind = "cancel", itemID = ITEM, units = 7 } }, see(3, { sold(1, 3) }, { [1] = true }))
+      assert.same({}, see(30, { sold(1, 3) }))
+    end)
+
+    it("gives a cancel nobody reported once the auction stays gone", function()
+      see(0, { up(1, 7) })
+      local changes, waiting = see(1, {})
+      assert.same({}, changes)
+      assert.is_true(waiting)
+      changes, waiting = see(1 + AuctionLog.GONE_CONFIRM, {})
+      assert.same({ { kind = "cancel", itemID = ITEM, units = 7 } }, changes)
+      assert.is_false(waiting)
+      assert.same({}, see(60, {}))
+    end)
+
+    it("gives no cancel for an auction only left out of one answer", function()
+      see(0, { up(1, 7) })
+      see(1, {})
+      assert.same({}, see(3, { up(1, 7) }))
+      assert.same({}, see(20, { up(1, 7) }))
+    end)
+
+    it("gives no cancel for an auction that ran out of time, or whose time is unknown", function()
+      see(0, { up(1, 7, 30), { auctionID = 2, itemID = ITEM, units = 4, status = 0 } })
+      see(40, {})
+      assert.same({}, see(60, {}))
+    end)
+
+    it("splits an auction that sold in part and was then cancelled between two looks", function()
+      see(0, { up(1, 10) })
+      assert.same({ { kind = "sale", itemID = ITEM, units = 4 }, { kind = "cancel", itemID = ITEM, units = 6 } },
+        see(1, { sold(1, 4) }, { [1] = true }))
     end)
   end)
 

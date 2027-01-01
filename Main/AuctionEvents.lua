@@ -1,15 +1,17 @@
 local _, ns = ...
 
--- Records the auction log (Core/AuctionLog.lua): posts and cancels from
--- secure hooks, live sales from owned-auction updates at the auction house,
--- and sale and expired mail when looted. Only items a known recipe makes.
+-- Records the auction log (Core/AuctionLog.lua): posts from secure hooks,
+-- live sales and cancels from owned-auction updates at the auction house, and
+-- sale and expired mail when looted. Only items a known recipe makes.
 -- Unverified in-game: docs/specs/2026-12-31-craft-today-strategies.md.
 local Main = ns.Main
 local handlers = Main.handlers
 local blizzard = ns.Integrations.Blizzard
 
--- How long a post or a cancel waits for the game to confirm it.
+-- How long a post waits for the game to confirm it, and then for its deposit.
 local CONFIRM_WINDOW = 5
+-- How long a cancel waits for the auction to leave the owned list.
+local CANCEL_WINDOW = 30
 local MAIL_DAYS = 30
 -- Loot hooks this close together on one mail key are the same mail.
 local MAIL_REPEAT = 0.5
@@ -22,11 +24,14 @@ local crafted = {}
 local nameToID = {}
 -- Posts hooked and not yet confirmed, oldest first.
 local pendingPosts = {}
--- [auctionID] = { itemID, units, t } for cancels not yet confirmed; units
--- is nil when the auction was not in the last snapshot.
+-- { event|nil, money, t } for the last confirmed post whose deposit has not
+-- left the player's gold yet, or nil. No event for an item nobody crafts.
+local awaitingDeposit
+-- [auctionID] = true for auctions the player just asked to cancel.
 local pendingCancels = {}
--- The last OwnedAuctions() list since the auction house opened, or nil.
-local lastOwned
+-- AuctionLog.TrackOwned's memory of this auction house visit.
+local track = {}
+local settling = false
 -- When each mail key was last handled, so two loot hooks on one mail count
 -- it once. A looted mail is deleted and the next one moves up to its index,
 -- so a key only blocks for a moment: identical mails stay countable.
@@ -99,6 +104,10 @@ local function onPost(itemID, units, duration, unitPrice, isItem, isConfirm)
     end
   end
   -- Two posts in flight share one money drop, so neither gets a deposit.
+  if awaitingDeposit then
+    pending.shared = now - awaitingDeposit.t <= CONFIRM_WINDOW
+    awaitingDeposit = nil
+  end
   if #pendingPosts > 0 then
     pending.shared = true
     for _, other in ipairs(pendingPosts) do
@@ -115,22 +124,40 @@ local function confirmPost(accept)
   for index, pending in ipairs(pendingPosts) do
     if accept(pending) then
       table.remove(pendingPosts, index)
-      if not pending.crafted then
-        return
-      end
       local deposit
       local money = blizzard.Money()
-      if not pending.shared and type(pending.money) == "number" and type(money) == "number"
-        and pending.money - money > 0 then
+      local measurable = not pending.shared and type(pending.money) == "number" and type(money) == "number"
+      if measurable and pending.money > money then
         deposit = pending.money - money
       end
-      record({
-        at = time(), kind = "post", itemID = pending.itemID, units = pending.units,
-        duration = pending.duration, price = pending.price, deposit = deposit, source = "live",
-      })
-      blizzard.QueryOwned()
+      local event
+      if pending.crafted then
+        event = {
+          at = time(), kind = "post", itemID = pending.itemID, units = pending.units,
+          duration = pending.duration, price = pending.price, deposit = deposit, source = "live",
+        }
+        record(event)
+        blizzard.QueryOwned()
+      end
+      if measurable and not deposit then
+        awaitingDeposit = { event = event, money = pending.money, t = GetTime() }
+      end
       return
     end
+  end
+end
+
+-- From PLAYER_MONEY: the gold usually leaves after the post is confirmed.
+function AuctionEvents.OnMoney()
+  local waiting = awaitingDeposit
+  if not waiting then
+    return
+  end
+  awaitingDeposit = nil
+  local money = blizzard.Money()
+  if waiting.event and GetTime() - waiting.t <= CONFIRM_WINDOW and type(money) == "number"
+    and waiting.money > money then
+    waiting.event.deposit = waiting.money - money
   end
 end
 
@@ -161,64 +188,24 @@ function handlers.AUCTION_MULTISELL_UPDATE(created, total)
   end)
 end
 
-local function findOwned(auctionID)
-  for _, auction in ipairs(lastOwned or {}) do
-    if auction.auctionID == auctionID then
-      return auction
-    end
-  end
-end
-
 local function onCancel(auctionID)
+  ns.Debug.Log("auction log: cancel asked for", tostring(auctionID))
   if auctionID == nil then
     return
   end
-  local auction = findOwned(auctionID)
-  local pending = { t = GetTime() }
-  if auction then
-    pending.itemID, pending.units = auction.itemID, auction.units
-  else
-    ns.Debug.Log("auction log: cancelled auction not in the owned list", tostring(auctionID))
-  end
-  pendingCancels[auctionID] = pending
-  C_Timer.After(CONFIRM_WINDOW, function()
-    if pendingCancels[auctionID] == pending then
-      pendingCancels[auctionID] = nil
-    end
+  pendingCancels[auctionID] = true
+  C_Timer.After(CANCEL_WINDOW, function()
+    pendingCancels[auctionID] = nil
   end)
 end
 
--- The oldest cancel still waiting, for an event that names no auction.
-local function oldestCancel()
-  local foundID, found
-  for auctionID, pending in pairs(pendingCancels) do
-    if not found or pending.t < found.t then
-      foundID, found = auctionID, pending
-    end
-  end
-  return foundID, found
-end
-
--- Fires for a cancel and also when an auction sells, so only a pending
--- cancel counts. TSM sees a cancel's event carry auction ID 0.
+-- Fires for a cancel and also when an auction sells. The owned list shows
+-- which.
 function handlers.AUCTION_CANCELED(auctionID)
-  local pending = auctionID ~= nil and pendingCancels[auctionID]
-  if not pending and (auctionID == nil or auctionID == 0) then
-    auctionID, pending = oldestCancel()
+  ns.Debug.Log("auction log: AUCTION_CANCELED", tostring(auctionID))
+  if ns.Hub.state.atAuctionHouse then
+    blizzard.QueryOwned()
   end
-  if not pending then
-    -- An auction sold: the owned list will show it.
-    if ns.Hub.state.atAuctionHouse then
-      blizzard.QueryOwned()
-    end
-    return
-  end
-  pendingCancels[auctionID] = nil
-  if GetTime() - pending.t > CONFIRM_WINDOW or not pending.units then
-    return
-  end
-  record({ at = time(), kind = "cancel", itemID = pending.itemID, units = pending.units, source = "live" })
-  blizzard.QueryOwned()
 end
 
 -- The price each of the oldest lot of the item with units left, or nil.
@@ -236,19 +223,24 @@ function handlers.OWNED_AUCTIONS_UPDATED()
   if not ns.Hub.state.atAuctionHouse then
     return
   end
-  local owned = blizzard.OwnedAuctions()
-  local cancelIDs = {}
-  for auctionID in pairs(pendingCancels) do
-    cancelIDs[auctionID] = true
-  end
-  local now = time()
-  for _, sale in ipairs(ns.AuctionLog.DiffOwned(lastOwned, owned, cancelIDs)) do
+  local changes, waiting = ns.AuctionLog.TrackOwned(track, blizzard.OwnedAuctions(), GetTime(), pendingCancels)
+  for _, change in ipairs(changes) do
+    local isSale = change.kind == "sale"
+    ns.Debug.Log("auction log:", change.kind, change.itemID, "x" .. change.units)
     record({
-      at = now, kind = "sale", itemID = sale.itemID, units = sale.units, price = lotPrice(sale.itemID),
-      source = "live",
+      at = time(), kind = change.kind, itemID = change.itemID, units = change.units,
+      price = isSale and lotPrice(change.itemID) or nil, source = "live",
     })
   end
-  lastOwned = owned
+  if waiting and not settling then
+    settling = true
+    C_Timer.After(ns.AuctionLog.GONE_CONFIRM + 1, function()
+      settling = false
+      if ns.Hub.state.atAuctionHouse then
+        blizzard.QueryOwned()
+      end
+    end)
+  end
 end
 
 local function mailTime(daysLeft)
@@ -313,8 +305,8 @@ function AuctionEvents.OnAddonLoaded()
   blizzard.HookMailLoot(onMailLoot)
 end
 
--- From AUCTION_HOUSE_SHOW: a new visit starts with no snapshot.
+-- From AUCTION_HOUSE_SHOW: a new visit starts with no list to compare to.
 function AuctionEvents.OnAuctionHouseShow()
-  lastOwned = nil
+  track = {}
   blizzard.QueryOwned()
 end

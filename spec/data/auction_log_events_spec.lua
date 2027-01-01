@@ -67,6 +67,36 @@ describe("Auction log events", function()
     assert.equal(1, queries)
   end)
 
+  it("takes the deposit from the money event when the gold leaves after the confirmation", function()
+    onPost(TITANS, 5, 7200, 9000, false)
+    handlers.AUCTION_HOUSE_AUCTION_CREATED()
+    assert.is_nil(events()[1].deposit)
+    money = 9960
+    ns.AuctionEvents.OnMoney()
+    assert.equal(40, events()[1].deposit)
+    -- A later purchase is not a deposit.
+    money = 5000
+    ns.AuctionEvents.OnMoney()
+    assert.equal(40, events()[1].deposit)
+  end)
+
+  it("takes no deposit from money that moves too late, or after another post", function()
+    onPost(TITANS, 5, 7200, 9000, false)
+    handlers.AUCTION_HOUSE_AUCTION_CREATED()
+    clock = clock + 6
+    money = 9000
+    ns.AuctionEvents.OnMoney()
+    assert.is_nil(events()[1].deposit)
+
+    onPost(TITANS, 5, 7200, 9000, false)
+    handlers.AUCTION_HOUSE_AUCTION_CREATED()
+    onPost(LINEN, 20, 7200, 10, false)
+    money = 8900
+    ns.AuctionEvents.OnMoney()
+    handlers.AUCTION_HOUSE_AUCTION_CREATED()
+    assert.is_nil(events()[2].deposit)
+  end)
+
   it("records overlapping posts without a deposit, and ignores items no recipe makes", function()
     onPost(TITANS, 5, 7200, 9000, false)
     onPost(LINEN, 20, 7200, 10, false)
@@ -151,6 +181,23 @@ describe("Auction log events", function()
     handlers.OWNED_AUCTIONS_UPDATED()
     assert.equal(1, #events())
     assert.same({ "cancel", TITANS, 17 }, { events()[1].kind, events()[1].itemID, events()[1].units })
+  end)
+
+  it("asks for the list again to settle an auction that left it with no cancel seen", function()
+    ns.AuctionEvents.OnAuctionHouseShow()
+    owned = { { auctionID = 4, itemID = TITANS, units = 17, status = 0, left = 7200 } }
+    handlers.OWNED_AUCTIONS_UPDATED()
+    owned = {}
+    handlers.OWNED_AUCTIONS_UPDATED()
+    handlers.OWNED_AUCTIONS_UPDATED()
+    assert.equal(0, #events())
+    assert.equal(1, #timers)
+    local before = queries
+    clock = clock + 11
+    timers[1]()
+    assert.equal(before + 1, queries)
+    handlers.OWNED_AUCTIONS_UPDATED()
+    assert.same({ "cancel", 17 }, { events()[1].kind, events()[1].units })
   end)
 
   it("ignores AUCTION_CANCELED with no pending cancel, which is a sale", function()

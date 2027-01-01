@@ -106,8 +106,10 @@ function Adapter.QueryOwned()
   pcall(fn, sorts)
 end
 
--- { { auctionID, itemID, units, status }, ... } from the last answer.
--- status is 0 while up and 1 once sold. Rows that fail to read are left out.
+-- { { auctionID, itemID, units, status, left|nil }, ... } from the last
+-- answer. status is 0 while up and 1 once sold; left is seconds. An auction
+-- bought in parts has one sold row per buyer, all with its one auctionID.
+-- Rows that fail to read are left out.
 function Adapter.OwnedAuctions()
   local list = {}
   local countFn, infoFn = api("GetNumOwnedAuctions"), api("GetOwnedAuctionInfo")
@@ -130,6 +132,7 @@ function Adapter.OwnedAuctions()
         itemID = key.itemID,
         units = type(units) == "number" and units or 1,
         status = info.status == sold and 1 or 0,
+        left = type(info.timeLeftSeconds) == "number" and info.timeLeftSeconds or nil,
       }
     end
   end

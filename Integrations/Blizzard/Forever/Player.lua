@@ -22,8 +22,18 @@ local function pack(ok, ...)
   end
 end
 
+-- The player's full name. Forever names have a first and last name, and
+-- UnitName returns them as two values ("Mrs", "Poppy"). Elsewhere the second
+-- value is a realm or nothing, so the first alone is the name.
 function Adapter.Name()
-  return call(UnitName, "player")
+  local first, last = call(UnitName, "player")
+  if type(first) ~= "string" then
+    return nil
+  end
+  if type(last) == "string" and last ~= "" and not last:find("-", 1, true) then
+    return first .. " " .. last
+  end
+  return first
 end
 
 function Adapter.Realm()

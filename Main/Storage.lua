@@ -1,10 +1,28 @@
 local _, ns = ...
 
+-- Saved tables filed by character (Core/CharKeys.lua).
+local PER_CHARACTER = { "queues", "snapshots", "craftLogs", "auctionLogs" }
+
 -- Queues and snapshots are saved per character: bags, bank, mailbox and
 -- recipes are per character. Computed on each call, not cached at load.
+-- The first time a character with a two-word name is seen, its data moves
+-- from the first-name key older versions used.
 function ns.CharKey()
   local blizzard = ns.Integrations.Blizzard
-  return (blizzard.Name() or "?") .. "-" .. (blizzard.Realm() or "?")
+  local name, realm = blizzard.Name(), blizzard.Realm()
+  local key = ns.CharKeys.Build(name, realm)
+  local old = ns.CharKeys.Old(name, realm)
+  if old and type(MarginatorDB) == "table" then
+    MarginatorDB.charKeysMoved = MarginatorDB.charKeysMoved or {}
+    if not MarginatorDB.charKeysMoved[key] then
+      MarginatorDB.charKeysMoved[key] = true
+      local moved = ns.CharKeys.Move(MarginatorDB, PER_CHARACTER, old, key)
+      if moved > 0 and ns.Debug then
+        ns.Debug.Log("saved data moved", old, key, moved)
+      end
+    end
+  end
+  return key
 end
 local queueKey = ns.CharKey
 

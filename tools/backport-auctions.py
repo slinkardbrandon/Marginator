@@ -194,9 +194,10 @@ def split_key(key):
 
 
 def name_matches(source_name, marginator_name):
-    """A source character's name against a Marginator key's name part. Forever's
-    UnitName can give only the first word of a two-word name, so either an exact
-    match or a first-word match counts."""
+    """A source character's name against a Marginator key's name part. Keys
+    from before the full-name fix hold only the first word of a two-word name,
+    so either an exact match or a first-word match counts. The game moves an
+    old key's data to the full-name key the first time that character logs in."""
     if not source_name or not marginator_name:
         return False
     return source_name == marginator_name or source_name.split(" ")[0] == marginator_name

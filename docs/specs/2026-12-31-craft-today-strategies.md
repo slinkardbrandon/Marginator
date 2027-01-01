@@ -72,12 +72,12 @@ Paths are under `<WoW>\_forever_\Interface\AddOns\`. FL = ForeverLedger.
 | --- | --- | --- |
 | Post | `hooksecurefunc` on `C_AuctionHouse.PostItem(item, duration, quantity, bid, buyout)` and `PostCommodity(item, duration, quantity, unitPrice)`; item ID via `C_Item.GetItemID(itemLocation)` | FL `Auctions.lua:241-255`, TSM `LibTSMWoW/Source/API/AuctionHouse.lua:660-666` |
 | Post confirmed | `AUCTION_HOUSE_AUCTION_CREATED` within 5s; a multi-quantity `PostItem` finishes on `AUCTION_MULTISELL_UPDATE` (created == total) | TSM `AuctionHouseWrapper.lua:190-204` |
-| Deposit | `GetMoney()` at the hook; the drop since then, read when the post is confirmed, is the deposit (FL uses `PLAYER_MONEY` within 5s; we read at confirmation instead) | FL `Auctions.lua:256-267` |
+| Deposit | `GetMoney()` at the hook; the drop since then is the deposit, read when the post is confirmed or, when the gold has not left yet, at the next `PLAYER_MONEY` within 5s. Reading only at confirmation measured none of 111 posts on Dec 31 | FL `Auctions.lua:256-267` |
 | Duration | Index 1/2/3 means 2/8/24h on Forever | FL `Deposits.lua:8-9` |
 | Cancel | `hooksecurefunc` on `C_AuctionHouse.CancelAuction(auctionID)`; map the ID to the last owned-auctions snapshot for item and units | TSM `AuctionHouse.lua:243-249`, FL `Auctions.lua:136-138` |
 | `AUCTION_CANCELED` | Also fires when an auction sells. Only trust it when matched to a pending cancel | TSM `AuctionHouseWrapper.lua:1008-1016` |
 | Owned auctions | `C_AuctionHouse.QueryOwnedAuctions(sorts)`, wait for `OWNED_AUCTIONS_UPDATED`, read `GetNumOwnedAuctions()` / `GetOwnedAuctionInfo(i)`: `auctionID, itemKey.itemID, quantity, status` (0 active, 1 sold). Only at an open AH; ignore updates when closed | FL `Auctions.lua:39-56, 114-138, 361-363` |
-| Partial fill | Same auction, smaller `quantity` | FL `Auctions.lua:169-174` |
+| Partial fill | The open row's `quantity` shrinks, and each buyer gets a sold row of their own under the same `auctionID` (seen in FL's saved lists, Dec 31). Sold rows leave once their gold is mailed | FL `Auctions.lua:169-174` |
 | Sale notice | `AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION` with `Enum.AuctionHouseNotification.AuctionSold` (item name), or `CHAT_MSG_SYSTEM` matching `ERR_AUCTION_SOLD_S`. Name only | TSM `AuctionHouse.lua:485-490, 738-751`, FL `History.lua:875-883` |
 | Sale mail | `GetInboxInvoiceInfo(i)`: `type, itemName, playerName, bid, buyout, deposit, consignment, _, etaHour, etaMin, count`; `type == "seller"` is a sale; `bid` is gross, `consignment` the cut, `count` the units | TSM `Inbox.lua:90, 128-135` |
 | Expired mail | No invoice; subject matches `AUCTION_EXPIRED_MAIL_SUBJECT` with `%s` stripped | TSM `Inbox.lua:44-45, 160-168` |
@@ -132,13 +132,10 @@ MarginatorDB.strategy = { preset = "classic", dials = { [dialName] = value } }  
 - `AuctionLog.HoursListed(log, itemID, from, to)`: the length of the union of every lot's `[at, endAt]`, clipped to `[from, to]`, in hours.
 - `AuctionLog.Daily(log, itemID, now, days)`: a list of `days` buckets `{ age, sold, hours, posted, posts, churned, deposits, depositUnits }`. Bucket `age = k` covers `[now - (k + 1) * 86400, now - k * 86400)`. Rolling 24h buckets avoid time zones. `hours` is `HoursListed` over that bucket. `churned` is cancelled plus expired units. `deposits` sums only posts with a measured deposit, and `depositUnits` counts those posts' units.
 - `AuctionLog.Crafted(recipes)`: a set `{ [outputItemID] = true }`.
-- `AuctionLog.DiffOwned(before, after, pendingCancels)`, where `pendingCancels` is a set `{ [auctionID] = true }`: compares two `OwnedAuctions()` lists, keyed by `auctionID`. It returns `{ { itemID, units } }`, the live sales to record:
-  - same ID, smaller `units`: a sale of the difference;
-  - same ID, `status` changed from 0 to 1: a sale of its `units`;
-  - an ID gone from `after`: nothing (a cancel is recorded by its hook, and a sold auction was counted when its status changed);
-  - an ID in `after` only: nothing (a new post, or IDs renumbered after a reload);
-  - an ID in `pendingCancels`: nothing.
-  - `before = nil` (first snapshot since the AH opened) returns `{}`.
+- `AuctionLog.TrackOwned(track, rows, now, cancels)`: takes each `OwnedAuctions()` list of one auction house visit. `track` starts as `{}` and is kept between calls. Returns `{ { kind, itemID, units } }` to record, and whether an auction is missing without an answer yet.
+  - Rows are added up per `auctionID`. A sale is the growth in units sold, so a sold row is counted once however often it is listed.
+  - The first look at an auction only sets its starting point. Units already sold come in by mail.
+  - An open auction that leaves the list is a cancel of its remaining units: at once when its ID is in `cancels`, else when it is still gone `GONE_CONFIRM` (10) seconds later. One that may have run out of time gives nothing; its expired mail records it.
 
 ### PR 1: `Integrations/Blizzard/Forever/` (guarded)
 
@@ -147,7 +144,7 @@ MarginatorDB.strategy = { preset = "classic", dials = { [dialName] = value } }  
   - `HookPosts(fn)`, with `fn(itemID, units, durationSeconds, unitPrice)`, called from secure hooks on `PostItem` and `PostCommodity`. Contract kind `none`.
   - `HookCancel(fn)`, with `fn(auctionID)`. Contract kind `none`.
   - `QueryOwned()`. Kind `none`.
-  - `OwnedAuctions()`, returning `{ { auctionID, itemID, units, status } }`. Kind `list`.
+  - `OwnedAuctions()`, returning `{ { auctionID, itemID, units, status, left } }`. Kind `list`.
   - A live sale's `price` is the `price` of the oldest lot of that item with `remaining > 0`, read before the sale is recorded, so the adapter needs no buyout field.
 - `Mail.lua`:
   - `HookMailLoot(fn)`, with `fn(index)`, called from secure hooks on `TakeInboxMoney`, `TakeInboxItem` and `AutoLootMailItem`. `hooksecurefunc` runs after the call; ForeverLedger reads the invoice in the same post-hook (`ForeverLedger/History.lua:931-932`), so do the same. This is unverified in-game: if `Invoice` or `Attachment` returns nil there, print one debug line through `ns.Debug` so the owner can report it. Kind `none`.
@@ -166,14 +163,14 @@ MarginatorDB.strategy = { preset = "classic", dials = { [dialName] = value } }  
 - `ns.GetAuctionLog()` in `Storage.lua`, like `ns.GetCraftLog`, creating `{ events = {} }` when missing.
 - The crafted set comes from `AuctionLog.Crafted(ns.Snapshot.Merge(ns.Snapshot.All()))`, rebuilt on `ADDON_LOADED` and at the end of `capture()` in `Data/Snapshot/Capture.lua` (one call to `ns.RebuildCraftedSet`, defined in `Main/AuctionEvents.lua`). `ns.Recipes.Read()` is not used, because it is empty away from a profession window.
 - Name to ID: built from the crafted set through `ns.Integrations.Blizzard.ItemName`. Skip nil names, and rebuild once when a mail name misses.
-- Post: the hook stores a pending post with `GetMoney()`. It's recorded on `AUCTION_HOUSE_AUCTION_CREATED`, or `AUCTION_MULTISELL_UPDATE` with created == total, within 5s; a pending post with no confirmation is dropped. The deposit is the money drop since the hook, or nil if another post was pending at the same time.
-- Cancel: the hook adds the ID to `pendingCancels` and looks up the auction in the last `OwnedAuctions()` snapshot. It's recorded as a cancel of that auction's remaining units when `AUCTION_CANCELED` fires within 5s. The ID leaves `pendingCancels` on that event or after 5s. A lookup miss prints one debug line and records nothing.
+- Post: the hook stores a pending post with `GetMoney()`. It's recorded on `AUCTION_HOUSE_AUCTION_CREATED`, or `AUCTION_MULTISELL_UPDATE` with created == total, within 5s; a pending post with no confirmation is dropped. The deposit is the money drop since the hook, read at confirmation or at the next `PLAYER_MONEY`, or nil if another post was pending at the same time.
+- Cancel: the hook adds the ID to `pendingCancels` for 30s. `TrackOwned` records the cancel when the auction leaves the owned list, with or without the hook. `AUCTION_CANCELED` only asks for the list again.
 - Call `QueryOwned()` after each confirmed post and each recorded cancel, so the snapshot knows new auction IDs.
-- Live sale: only from `AuctionLog.DiffOwned` at an open AH, recorded at `time()`. Updates while the AH is closed are ignored. The sale notice by name is not used.
+- Live sale: only from `AuctionLog.TrackOwned` at an open AH, recorded at `time()`. Updates while the AH is closed are ignored. The sale notice by name is not used.
 - Sale mail: `type == "seller"` goes to `RecordMailSale`, with `at = time() + (daysLeft - 30) * 86400`.
 - Expired mail: a subject matching `ExpiredSubject()` records an expire with `Attachment(index)`'s item and units, at the backdated time.
 - One mail can fire both hooks. Skip a mail already handled this mailbox visit, keyed by `subject .. money .. daysLeft .. index`; clear the set on `MAIL_SHOW`.
-- Owned-auction updates go through `AuctionLog.DiffOwned` with the previous snapshot and the pending cancel IDs. Reset the previous snapshot to nil on `AUCTION_HOUSE_SHOW`.
+- Owned-auction updates go through `AuctionLog.TrackOwned`. Its `track` is reset on `AUCTION_HOUSE_SHOW`.
 - Register `AUCTION_HOUSE_AUCTION_CREATED`, `AUCTION_MULTISELL_UPDATE`, `AUCTION_CANCELED`, `OWNED_AUCTIONS_UPDATED` and `MAIL_SHOW` in the `Main/Events.lua` list. `OnAuctionHouseShow` resets the previous snapshot and calls `QueryOwned()`.
 
 ### PR 1: `tools/backport-auctions.py`
@@ -308,9 +305,9 @@ Classic ignores the dials its `tsmDaily` model doesn't read.
 - a repost of cancelled units is a new post and adds no sold units
 - a mail for 5 units after live sales of 3 and 4 fills money on the 3 and 2 of the 4, and records nothing new
 - a mail with more units than the unmatched live sales records the extra as a mail sale
-- DiffOwned: a partial fill of 20 to 17 gives a sale of 3
-- DiffOwned: status 0 to 1 gives a sale of the auction's units
-- DiffOwned: a vanished auction, a pending cancel and a first snapshot give no sale
+- TrackOwned: a partial fill of 20 to 17 gives a sale of 3
+- TrackOwned: a sold row under a shared ID is counted once across repeated lists
+- TrackOwned: a vanished auction gives a cancel of what was left, unless it came back or ran out of time
 - Daily buckets hours and sales by rolling 24h age
 - `spec/integrations/`: every new adapter returns its failure value when the API is missing
 

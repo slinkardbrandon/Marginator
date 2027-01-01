@@ -15,10 +15,14 @@ ns.AuctionLog = AuctionLog
 AuctionLog.MAX_AGE = 28 * 86400
 -- How far back a sale mail may match a live sale.
 AuctionLog.MATCH_AGE = 30 * 86400
+-- Seconds an auction must stay out of the owned list to count as gone.
+AuctionLog.GONE_CONFIRM = 10
 
 local DAY = 86400
 -- A post with no duration counts as the shortest one.
 local DEFAULT_DURATION = 7200
+-- An auction gone with less time left than this may have expired.
+local EXPIRY_MARGIN = 60
 
 local KINDS = { post = true, sale = true, cancel = true, expire = true }
 local CLOSES = { sale = true, cancel = true, expire = true }
@@ -260,35 +264,93 @@ function AuctionLog.Crafted(recipes)
   return set
 end
 
--- The live sales between two OwnedAuctions() lists, keyed by auctionID:
--- { { itemID, units }, ... }. Only an auction in both lists can sell: a
--- smaller count is a partial fill, and status 0 to 1 sold what was left. A
--- pending cancel never counts; nor does a first snapshot (`before` nil).
-function AuctionLog.DiffOwned(before, after, pendingCancels)
-  local sales = {}
-  if not before then
-    return sales
-  end
-  pendingCancels = pendingCancels or {}
-  local byID = {}
-  for _, auction in ipairs(before) do
-    if auction.auctionID ~= nil then
-      byID[auction.auctionID] = auction
-    end
-  end
-  for _, auction in ipairs(after or {}) do
-    local was = byID[auction.auctionID]
-    if was and not pendingCancels[auction.auctionID] and was.status == 0 then
-      local units
-      if auction.status == 1 then
-        units = was.units
-      elseif auction.status == 0 and auction.units < was.units then
-        units = was.units - auction.units
+-- One auction can have several rows in a list: what is still up, and one
+-- sold row per buyer, all under its one ID.
+-- { [auctionID] = { itemID, open|nil, sold, left|nil } }, and the IDs in
+-- list order.
+local function byAuction(rows)
+  local auctions, order = {}, {}
+  for _, row in ipairs(rows or {}) do
+    local id = row.auctionID
+    if id ~= nil then
+      local auction = auctions[id]
+      if not auction then
+        auction = { itemID = row.itemID, sold = 0 }
+        auctions[id] = auction
+        order[#order + 1] = id
       end
-      if units and units > 0 then
-        sales[#sales + 1] = { itemID = auction.itemID, units = units }
+      if row.status == 1 then
+        auction.sold = auction.sold + row.units
+      else
+        auction.open = (auction.open or 0) + row.units
+        auction.left = row.left
       end
     end
   end
-  return sales
+  return auctions, order
+end
+
+-- Units sold since the last list, for an auction seen before.
+local function newlySold(seen, auction)
+  local total = auction.sold
+  if auction.open then
+    if seen.original then
+      -- Sold rows leave once their gold is mailed; what is still up does not
+      -- forget them.
+      total = math.max(total, seen.original - auction.open)
+    else
+      seen.original = auction.open + math.max(total, seen.sold)
+    end
+  end
+  local units = math.max(total - seen.sold, 0)
+  seen.sold = seen.sold + units
+  return units
+end
+
+-- What changed since the last OwnedAuctions() list of this auction house
+-- visit: { { kind = "sale"|"cancel", itemID, units }, ... }, and whether an
+-- auction has left the list without an answer why, so a list GONE_CONFIRM
+-- seconds later is worth asking for.
+-- track starts as {} and is kept between calls. cancels is a set of the IDs
+-- the player asked to cancel. An auction that leaves the list was cancelled,
+-- unless its time ran out: at once when it is in `cancels`, else once it
+-- stays gone, since the game can leave one out of an answer.
+function AuctionLog.TrackOwned(track, rows, now, cancels)
+  local changes, waiting = {}, false
+  local auctions, order = byAuction(rows)
+  for _, id in ipairs(order) do
+    local auction, seen = auctions[id], track[id]
+    if not seen then
+      seen = {
+        itemID = auction.itemID, sold = auction.sold,
+        original = auction.open and auction.open + auction.sold,
+      }
+      track[id] = seen
+    else
+      local units = newlySold(seen, auction)
+      if units > 0 then
+        changes[#changes + 1] = { kind = "sale", itemID = seen.itemID, units = units }
+        seen.open = seen.open and math.max(seen.open - units, 0)
+      end
+    end
+    if auction.open and not seen.cancelled then
+      seen.open, seen.left, seen.at, seen.goneAt = auction.open, auction.left, now, nil
+    end
+  end
+  for id, seen in pairs(track) do
+    if (seen.open or 0) > 0 and not (auctions[id] and auctions[id].open) then
+      seen.goneAt = seen.goneAt or now
+      local asked = cancels ~= nil and cancels[id] ~= nil
+      local hadTime = type(seen.left) == "number" and seen.left - (seen.goneAt - seen.at) > EXPIRY_MARGIN
+      if asked or (hadTime and now - seen.goneAt >= AuctionLog.GONE_CONFIRM) then
+        changes[#changes + 1] = { kind = "cancel", itemID = seen.itemID, units = seen.open }
+        seen.open, seen.cancelled = nil, true
+      elseif hadTime then
+        waiting = true
+      else
+        seen.open = nil
+      end
+    end
+  end
+  return changes, waiting
 end

@@ -1,8 +1,8 @@
 local _, ns = ...
 
--- The rail: All professions, each profession, Queue, History, and the arrow
--- that shows names. A profession that is not open needs a secure button to
--- cast its spell; RailSecure.lua lays one over the entry.
+-- The rail: All professions, each profession, Queue, History, Settings, and
+-- the arrow that shows names. A profession that is not open needs a secure
+-- button to cast its spell; RailSecure.lua lays one over the entry.
 local Hub = ns.Hub
 local internal = Hub.internal
 local state = Hub.state
@@ -14,6 +14,7 @@ local ICONS = "Interface\\Icons\\"
 local ALL_ICON = ICONS .. "Trade_Engineering"
 local QUEUE_ICON = ICONS .. "INV_Scroll_03"
 local HISTORY_ICON = ICONS .. "INV_Misc_PocketWatch_01"
+local SETTINGS_ICON = ICONS .. "INV_Misc_Gear_01"
 local UNKNOWN_ICON = ICONS .. "INV_Misc_QuestionMark"
 
 -- Mining's recipes open with Smelting, which TSM casts on Forever too
@@ -21,7 +22,7 @@ local UNKNOWN_ICON = ICONS .. "INV_Misc_QuestionMark"
 local MINING = 186
 local SMELTING_SPELL = 2656
 
--- Tuned for a 10px font. Nine entries fit at the hub's minimum height.
+-- Tuned for a 10px font. Ten entries fit at the hub's minimum height.
 local BASE_ENTRY_HEIGHT = 24
 local BASE_ICON = 18
 local DIVIDER_GAP = 9
@@ -146,6 +147,7 @@ local function listEntries()
   end
   list[#list + 1] = { kind = "queue", name = "Queue", icon = QUEUE_ICON, divided = true }
   list[#list + 1] = { kind = "history", name = "History", icon = HISTORY_ICON }
+  list[#list + 1] = { kind = "settings", name = "Settings", icon = SETTINGS_ICON }
   return list
 end
 

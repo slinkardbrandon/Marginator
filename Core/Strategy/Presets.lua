@@ -156,6 +156,9 @@ local SHARE = { reserve = true, marketShare = true }
 -- Counts: whole numbers only.
 local WHOLE = { maxPicks = true, maxQuantity = true, positionLimit = true, lookbackDays = true }
 
+-- The auction log keeps no more (Core/AuctionLog.lua).
+local MAX_LOOKBACK_DAYS = 28
+
 -- A numeric dial's name from a typed word, any case, or nil.
 function Strategy.DialName(word)
   word = tostring(word or ""):lower()
@@ -179,6 +182,9 @@ function Strategy.ValidDial(name, value)
     return false
   end
   if WHOLE[name] and value ~= math.floor(value) then
+    return false
+  end
+  if name == "lookbackDays" and value > MAX_LOOKBACK_DAYS then
     return false
   end
   return true

@@ -8,7 +8,7 @@ local THEME = Style.THEME
 
 -- Tuned for a 10px font and scaled with the font size.
 local BASE_WIDTH, BASE_HEIGHT = 640, 400
-local BASE_MIN_HEIGHT = 260
+local BASE_MIN_HEIGHT = 284
 local BASE_RAIL, BASE_RAIL_EXPANDED = 40, 130
 -- The width the queue rows are built for.
 local BASE_CONTENT_MIN = 410

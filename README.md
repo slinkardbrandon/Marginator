@@ -28,13 +28,13 @@ Install from CurseForge, or download the zip from GitHub Releases and extract it
 
 Open a profession and Marginator's window opens in place of Blizzard's. `/marginator` opens it without a profession.
 
-- The icons down the left pick what it shows: All professions, each profession, Queue and History (the [craft log](#craft-log)). The arrow at the bottom shows their names.
+- The icons down the left pick what it shows: All professions, each profession, Queue, History (the [craft log](#craft-log)) and Settings (the [strategy](#strategies-beta)). The arrow at the bottom shows their names.
 - Clicking a profession's icon opens that profession. In combat, professions that aren't open are hidden.
 - All professions and each profession have three tabs: Craft today, All recipes and Learn. The window remembers the last one you clicked.
 - The right end of the tab row says what is being ranked: the profession, or every profession's icon and skill level. Hover the levels for the names.
 - Clicking a recipe row opens it in the recipe pane on the right. See [Recipe pane](#recipe-pane).
 - ESC or the corner `x` closes the window and the profession. While you are searching, the first ESC only ends the search.
-- Close it on Queue, History or All professions and it reopens there, unless you open a different profession. This lasts until `/reload`.
+- Close it on Queue, History, Settings or All professions and it reopens there, unless you open a different profession. This lasts until `/reload`.
 - Otherwise it opens on the open profession. With none open, it opens on Queue while a batch is running, else on All professions.
 - "Blizzard view" switches to Blizzard's window, and its "Marginator" button switches back. The choice lasts until `/reload`.
 - Another player's, a guild's or an NPC's profession stays in Blizzard's window.
@@ -48,7 +48,7 @@ The box and the "Can make now" button in the title bar search the recipes you kn
 - "Can make now" lists only recipes your bags cover right now. The bank does not count, and recipes on cooldown are left out. It works with or without text.
 - Results have the same columns as All recipes, plus Can make: how many crafts your bags cover.
 - Click a result to open it in the recipe pane. The results stay.
-- Clicking a tab, Queue or History ends the search. So does another profession's icon, unless the open recipe belongs to it.
+- Clicking a tab, Queue, History or Settings ends the search. So does another profession's icon, unless the open recipe belongs to it.
 
 ### All professions
 
@@ -83,7 +83,7 @@ A short list of what to make and how many. For each recipe it shows the suggeste
 
 #### Strategies (beta)
 
-The rules above are the Classic strategy, the default. Other presets rank the list differently. Pick one with `/marginator preset`.
+The rules above are the Classic strategy, the default. Other presets rank the list differently. Pick one on the Settings page (the gear icon on the left) or with `/marginator preset`.
 
 | Preset | Plays like |
 | --- | --- |
@@ -92,6 +92,9 @@ The rules above are the Classic strategy, the default. Other presets rank the li
 | Merchant Prince | Your own sales per hour listed, ranked by profit, smaller stock of each item. |
 | Hermit | Your own sales per hour listed, ranked by gold per hour, with your time worth 100g an hour. Fewer, smaller picks. |
 
+- Each preset is a set of dials. Settings shows the five main ones, and "Advanced" opens the rest. Hover a dial to see what it does.
+- Use `-` and `+` to move a dial, or click its value to type a number. Changed dials turn gold and "Custom" lights up. Right-click a value to put it back.
+- Picking a preset clears the dials you changed. A dimmed dial does nothing with the current "Demand from" setting.
 - The new presets read Marginator's own auction log. Until an item has a few hours of your own listings, they lean on TSM's region data, and the row shows a grey `TSM` tag. The tooltip says how many hours of your own it has.
 - An item with neither your own sales nor TSM data is left out, unless it is a cooldown recipe.
 

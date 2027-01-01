@@ -43,7 +43,7 @@ local function refreshControls()
   local hasText = state.search.text ~= ""
   placeholder:SetShown(not hasText and not box:HasFocus())
   clear:SetShown(hasText)
-  internal.paintButton(toggle, state.search.canMakeOnly)
+  Style.PaintButton(toggle, state.search.canMakeOnly)
 end
 
 -- Adds or removes a frame name in the list ESC closes.

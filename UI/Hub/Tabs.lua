@@ -13,8 +13,9 @@ local TAB_LABELS = {
   learn = "Learn",
   queue = "Queue",
   history = "History",
+  settings = "Settings",
 }
-local ALL_TABS = { "picks", "all", "learn", "queue", "history" }
+local ALL_TABS = { "picks", "all", "learn", "queue", "history", "settings" }
 
 local TAB_GAP = 4
 local TAB_PADDING = 20
@@ -23,8 +24,8 @@ local INSET = 8
 local buttons = {}
 local scope
 
--- The tab whose content shows: "picks", "all", "learn", "queue" or
--- "history".
+-- The tab whose content shows: "picks", "all", "learn", "queue",
+-- "history" or "settings".
 function Hub.ActiveTab()
   return Hub.TabFor(state.entry.kind, state.tab)
 end
@@ -40,17 +41,6 @@ local function onTabClick(key)
   MarginatorDB.hub.tab = key
   ns.Panel.Render()
 end
-
-local function paint(button, active)
-  local fill = active and THEME.TAB_ACTIVE or THEME.TAB
-  local edge = active and THEME.TAB_EDGE_ACTIVE or THEME.TAB_EDGE
-  button.fill:SetColorTexture(fill[1], fill[2], fill[3], fill[4])
-  for _, texture in ipairs(button.edges) do
-    texture:SetColorTexture(edge[1], edge[2], edge[3], edge[4])
-  end
-  Style.SetColor(button.Text, active and THEME.TAB_TEXT_ACTIVE or THEME.TAB_TEXT)
-end
-internal.paintButton = paint
 
 -- Shows the selected entry's tabs, left to right, with the active one lit.
 -- None is lit while search results cover them.
@@ -69,7 +59,7 @@ function Hub.RefreshTabs()
     button:ClearAllPoints()
     button:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", offset, 1)
     button:Show()
-    paint(button, key == active)
+    Style.PaintButton(button, key == active)
     offset = offset + button:GetWidth() + TAB_GAP
   end
   scope:ClearAllPoints()

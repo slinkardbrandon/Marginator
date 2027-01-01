@@ -5,6 +5,7 @@
   <Include file="QueueView\Manifest.xml"/>
   <Script file="Tracker.lua"/>
   <Script file="CraftLogList.lua"/>
+  <Include file="Settings\Manifest.xml"/>
   <Include file="Panel\Manifest.xml"/>
   <Include file="Hub\Manifest.xml"/>
   <Script file="RecipePanel.lua"/>

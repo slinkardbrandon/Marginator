@@ -67,4 +67,9 @@ function Panel.Init()
   Panel.historyView.frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
   Panel.historyView.frame:Hide()
   ns.CraftLogList.ClearButton(Panel.historyView.frame):SetPoint("TOPLEFT", Panel.historyView.frame, "TOPLEFT", 0, 0)
+
+  Panel.settingsView = ns.SettingsPage.Create(panel)
+  Panel.settingsView.frame:SetPoint("TOPLEFT", tabs, "BOTTOMLEFT", 0, -4)
+  Panel.settingsView.frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -8, 8)
+  Panel.settingsView.frame:Hide()
 end

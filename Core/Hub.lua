@@ -4,7 +4,7 @@ local _, ns = ...
 -- and closes around Blizzard's profession window, what it ranks and how its
 -- width is shared. Pure; UI/Hub/ passes in live frame state.
 --
--- entry = { kind = "all"|"profession"|"queue"|"history",
+-- entry = { kind = "all"|"profession"|"queue"|"history"|"settings",
 --           professionID = number|nil },
 -- what the rail has selected.
 local Hub = {}
@@ -12,7 +12,10 @@ ns.Hub = Hub
 
 local RECIPE_TABS = { "picks", "all", "learn" }
 -- Entries with one tab of their own.
-local OWN_TABS = { queue = { "queue" }, history = { "history" } }
+local OWN_TABS = { queue = { "queue" }, history = { "history" }, settings = { "settings" } }
+-- Entries that stay on screen when a profession closes at the auction house
+-- or bank.
+local KEPT_AT_SERVICE = { history = true, settings = true }
 local DEFAULT_TAB = "picks"
 
 -- Both side edges together.
@@ -54,8 +57,8 @@ end
 
 -- Where the hub opens: `entry, tab`. A nil tab means the tab last clicked.
 -- closed = { kind, professionID }, or nil: the entry the player closed the
--- hub on and the last profession open by then. Closed on Queue, All or
--- History, the hub returns there unless a different profession opens.
+-- hub on and the last profession open by then. Closed on Queue, All,
+-- History or Settings, the hub returns there unless a different profession opens.
 function Hub.Land(professionID, batchRunning, closed)
   if closed and closed.kind ~= "profession"
     and (professionID == nil or professionID == closed.professionID) then
@@ -72,7 +75,7 @@ end
 
 -- What gets ranked: "profession" (the open one's live recipes) or "all"
 -- (every snapshot). Never nil: craft logging and the row tint need results
--- on Queue and History, and while Blizzard's frame is up.
+-- on Queue, History and Settings, and while Blizzard's frame is up.
 function Hub.Scope(hubShown, entry, professionID)
   if hubShown and entry and entry.kind == "all" then
     return "all"
@@ -116,7 +119,7 @@ end
 
 -- What to do once a profession has closed: "none", "land", "stay" or
 -- "close". Opening the auction house or bank can close the profession, so
--- the hub stays up there, and History stays on screen.
+-- the hub stays up there, and History and Settings stay on screen.
 -- facts = { hubShown, professionID, frameShown, atService, entryKind }
 function Hub.OnProfessionClosed(facts)
   if not facts.hubShown or facts.professionID or facts.frameShown then
@@ -125,7 +128,7 @@ function Hub.OnProfessionClosed(facts)
   if not facts.atService then
     return "close"
   end
-  return facts.entryKind == "history" and "stay" or "land"
+  return KEPT_AT_SERVICE[facts.entryKind] and "stay" or "land"
 end
 
 -- state = { batchRunning, queueVisible, trackerOff }. `queueVisible` is true

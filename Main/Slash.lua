@@ -52,10 +52,8 @@ local function strategyCommand(message)
       chat("presets: classic, peddler, prince, hermit")
       return true
     end
-    saved.preset = key
-    -- A new preset starts from its own values.
-    saved.dials = {}
-    ns.RequestRefresh()
+    Strategy.SetPreset(saved, key)
+    ns.StrategyChanged()
     chat("strategy: " .. Strategy.PRESET_NAMES[key])
     return true
   end
@@ -68,13 +66,11 @@ local function strategyCommand(message)
       return true
     end
     local value = tonumber(valueWord)
-    if not Strategy.ValidDial(name, value) then
+    if not Strategy.SetDial(saved, name, value) then
       chat("that is not a usable value for " .. name .. ".")
       return true
     end
-    local base = Strategy.PRESETS[Strategy.Resolve(saved).preset]
-    saved.dials[name] = value ~= base[name] and value or nil
-    ns.RequestRefresh()
+    ns.StrategyChanged()
     chat(name .. " set to " .. value .. ". strategy: " .. strategyText())
     return true
   end
@@ -82,14 +78,11 @@ local function strategyCommand(message)
   if message == "hassle" or message:match("^hassle%s") then
     local recipeID, gold = message:match("^hassle%s+(%d+)%s+(%S+)$")
     recipeID, gold = tonumber(recipeID), tonumber(gold)
-    if not recipeID or not gold or gold ~= gold or gold < 0 or gold == math.huge then
+    if not Strategy.SetHassle(saved, recipeID, gold) then
       chat("usage: /marginator hassle <recipeID> <gold per craft>, 0 removes it")
       return true
     end
-    local hassle = saved.dials.hassle or {}
-    hassle[recipeID] = gold > 0 and gold or nil
-    saved.dials.hassle = next(hassle) and hassle or nil
-    ns.RequestRefresh()
+    ns.StrategyChanged()
     if gold > 0 then
       chat("hassle tax on recipe " .. recipeID .. " set to " .. gold .. "g per craft.")
     else

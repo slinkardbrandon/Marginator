@@ -58,7 +58,7 @@ describe("Hub", function()
     end)
 
     it("returns to Queue, All or History when the player closed the hub there", function()
-      for _, kind in ipairs({ "queue", "all", "history" }) do
+      for _, kind in ipairs({ "queue", "all", "history", "settings" }) do
         local closed = { kind = kind, professionID = ALCHEMY }
         -- The ID is briefly nil while a profession opens.
         for _, professionID in ipairs({ ALCHEMY, false }) do
@@ -178,6 +178,11 @@ describe("Hub", function()
     it("leaves History up at the auction house or bank and closes it anywhere else", function()
       assert.are.equal("stay", closed({ entryKind = "history", atService = true }))
       assert.are.equal("close", closed({ entryKind = "history" }))
+    end)
+
+    it("leaves Settings up at the auction house or bank too", function()
+      assert.are.equal("stay", closed({ entryKind = "settings", atService = true }))
+      assert.are.equal("close", closed({ entryKind = "settings" }))
       assert.are.equal("land", closed({ entryKind = "queue", atService = true }))
     end)
 
@@ -243,6 +248,14 @@ describe("Hub", function()
       assert.are.same({ "picks", "all", "learn" }, Hub.Tabs("profession"))
       assert.are.same({ "queue" }, Hub.Tabs("queue"))
       assert.are.same({ "history" }, Hub.Tabs("history"))
+    end)
+
+    it("gives Settings its own tab and no recipe tabs", function()
+      assert.are.same({ "settings" }, Hub.Tabs("settings"))
+      for _, tab in ipairs({ "picks", "all", "learn" }) do
+        assert.are.equal("settings", Hub.TabFor("settings", tab))
+      end
+      assert.are.equal("picks", Hub.Tab("settings"))
     end)
 
     it("shows Queue and History whatever tab was last clicked", function()

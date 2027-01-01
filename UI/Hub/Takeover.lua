@@ -78,8 +78,8 @@ function Hub.Sync()
     internal.land(professionID)
   elseif answer == "stay" then
     blizzard.ParkFrame()
-    -- The open profession may have changed under the Queue, All or
-    -- History entry.
+    -- The open profession may have changed under the Queue, All,
+    -- History or Settings entry.
     if professionID ~= internal.railProfessionID then
       internal.railProfessionID = professionID
       internal.refreshRail()

@@ -210,6 +210,19 @@ function Style.FlatButton(parent, label, width, height, fontSize, onClick)
   return button
 end
 
+-- Lights a button or puts it out. It needs the `fill` from Style.Fill and the
+-- `edges` from Style.Outline.
+function Style.PaintButton(button, active)
+  local theme = Style.THEME
+  local fill = active and theme.TAB_ACTIVE or theme.TAB
+  local edge = active and theme.TAB_EDGE_ACTIVE or theme.TAB_EDGE
+  button.fill:SetColorTexture(fill[1], fill[2], fill[3], fill[4])
+  for _, texture in ipairs(button.edges) do
+    texture:SetColorTexture(edge[1], edge[2], edge[3], edge[4])
+  end
+  Style.SetColor(button.Text, active and theme.TAB_TEXT_ACTIVE or theme.TAB_TEXT)
+end
+
 -- Greys a flat button out while it does nothing.
 function Style.SetEnabled(button, enabled)
   button:SetEnabled(enabled)

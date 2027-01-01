@@ -100,6 +100,13 @@ function ns.RequestRefresh()
   end)
 end
 
+-- After the Craft today strategy changes, from the Settings page or a slash
+-- command.
+function ns.StrategyChanged()
+  ns.SettingsPage.Refresh()
+  ns.RequestRefresh()
+end
+
 -- After prices change: every screen that shows one. It keeps its own flag, or
 -- a waiting RequestRefresh would swallow it and leave the others stale.
 function ns.RequestPriceRefresh()

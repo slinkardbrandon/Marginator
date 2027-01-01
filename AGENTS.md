@@ -82,7 +82,7 @@ The short version:
 
 - Auctionator's price is the lowest listing at the last scan. Its `GetAuctionPriceByItemID` throws on a non-number ID.
 - TSM's `TSM_API.GetCustomPriceValue` rounds to whole numbers. Ask for `"<source> * 1000"` for rates and counts.
-- Price from realm TSM sources. Region figures run well below the owner's realm.
+- Price from realm TSM sources. TSM has no realm-level sale data; region and realm prices were within about 10% of each other on Dec 31, 2026.
 - TSM and ForeverLedger log the player's own sales. Only TSM records expired and cancelled auctions, so only TSM gives a real sale rate.
 
 ## Blizzard API notes learned the hard way

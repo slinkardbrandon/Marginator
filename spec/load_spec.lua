@@ -43,8 +43,11 @@ describe("whole addon", function()
     local ok, ns = pcall(helper.loadAddon, { skip = {} })
     setmetatable(_G, previous)
     assert.is_true(ok, tostring(ns))
-    -- Captured at load time, so Main/Refresh.lua must load before Main/Handlers.lua.
-    assert.is_function(ns.RequestRefresh)
-    assert.are.equal(ns.RequestRefresh, ns.Main.handlers.PLAYER_MONEY)
+    -- Money moves both the picks and a post's deposit.
+    local called = {}
+    ns.RequestRefresh = function() called[#called + 1] = "refresh" end
+    ns.AuctionEvents.OnMoney = function() called[#called + 1] = "deposit" end
+    ns.Main.handlers.PLAYER_MONEY()
+    assert.are.same({ "deposit", "refresh" }, called)
   end)
 end)

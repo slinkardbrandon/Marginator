@@ -10,6 +10,7 @@
   <Script file="Hub.lua"/>
   <Script file="Pane.lua"/>
   <Script file="Search.lua"/>
+  <Script file="CharKeys.lua"/>
   <Script file="CraftLog.lua"/>
   <Script file="AuctionLog.lua"/>
   <Script file="CraftTime.lua"/>

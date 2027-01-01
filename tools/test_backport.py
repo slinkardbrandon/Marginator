@@ -108,6 +108,13 @@ class CharacterTest(unittest.TestCase):
         self.assertEqual(chars.key_for("Mrs Poppy"), "Mrs-")
         self.assertIn("Poppy-", chars.ambiguous)
 
+    def test_full_name_keys_keep_two_poppys_apart(self):
+        chars = backport.CharacterMap(["Poppy Fizzlebolt-", "Poppy Cinderbloom-"],
+                                      {"Poppy Fizzlebolt", "Poppy Cinderbloom"}, warn)
+        self.assertEqual(chars.key_for("Poppy Fizzlebolt"), "Poppy Fizzlebolt-")
+        self.assertEqual(chars.key_for("Poppy Cinderbloom"), "Poppy Cinderbloom-")
+        self.assertEqual(chars.ambiguous, set())
+
 
 class MergeTest(unittest.TestCase):
     def test_posts_precede_closes_and_only_older_than_live_events_are_written(self):

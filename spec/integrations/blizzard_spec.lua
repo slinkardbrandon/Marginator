@@ -380,6 +380,16 @@ describe("Blizzard adapter contract", function()
       assert.is_true(adapter.IsCasting())
     end)
 
+    it("joins a Forever first and last name", function()
+      _G.UnitName = function(unit) if unit == "player" then return "Mrs", "Poppy" end end
+      assert.equal("Mrs Poppy", adapter.Name())
+    end)
+
+    it("ignores a realm in UnitName's second value", function()
+      _G.UnitName = function(unit) if unit == "player" then return "Alt1", "Some-Realm" end end
+      assert.equal("Alt1", adapter.Name())
+    end)
+
     it("UsesKeyDown reads the action button setting", function()
       local asked
       _G.GetCVarBool = function(name)

@@ -30,7 +30,7 @@ files["Integrations/Blizzard/**/*.lua"] = {
     "GetSpellBaseCooldown", "C_Spell", "UnitCastingInfo", "UnitName", "GetRealmName", "GetMoney",
     "GetProfessions", "GetProfessionInfo", "ProfessionsFrame", "HideUIPanel", "GetCVarBool",
     "ProfessionsFrameTabSideBar", "C_AuctionHouse",
-    "GetInboxInvoiceInfo", "GetInboxHeaderInfo", "GetInboxItem", "TakeInboxMoney", "TakeInboxItem",
+    "GetInboxInvoiceInfo", "GetInboxHeaderInfo", "GetInboxItem", "GetInboxNumItems", "TakeInboxMoney", "TakeInboxItem",
     "AutoLootMailItem", "AUCTION_EXPIRED_MAIL_SUBJECT",
   },
 }

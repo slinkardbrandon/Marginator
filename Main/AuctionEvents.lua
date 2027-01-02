@@ -13,8 +13,6 @@ local CONFIRM_WINDOW = 5
 -- How long a cancel waits for the auction to leave the owned list.
 local CANCEL_WINDOW = 30
 local MAIL_DAYS = 30
--- Loot hooks this close together on one mail key are the same mail.
-local MAIL_REPEAT = 0.5
 local DAY = 86400
 
 local AuctionEvents = {}
@@ -32,9 +30,7 @@ local pendingCancels = {}
 -- AuctionLog.TrackOwned's memory of this auction house visit.
 local track = {}
 local settling = false
--- When each mail key was last handled, so two loot hooks on one mail count
--- it once. A looted mail is deleted and the next one moves up to its index,
--- so a key only blocks for a moment: identical mails stay countable.
+-- Mail keys already handled this visit, so a mail looted again counts once.
 local handledMail = {}
 local hooked = false
 
@@ -248,7 +244,19 @@ local function mailTime(daysLeft)
   if type(daysLeft) ~= "number" then
     return now
   end
-  return now + math.floor((daysLeft - MAIL_DAYS) * DAY)
+  -- A fresh mail can show a little over 30 days left.
+  return now + math.min(0, math.floor((daysLeft - MAIL_DAYS) * DAY))
+end
+
+-- A slow mail is looted again until it goes, and its money and days left can
+-- change meanwhile. The inbox count only drops once it is gone, so the same
+-- count at the same index is the same mail.
+local function mailKey(index, header, invoice)
+  local shown, total = blizzard.MailCount()
+  return table.concat({
+    tostring(index), tostring(shown), tostring(total), tostring(header.subject),
+    tostring(invoice and invoice.gross), tostring(invoice and invoice.units),
+  }, "|")
 end
 
 local function onMailLoot(index)
@@ -257,15 +265,14 @@ local function onMailLoot(index)
     ns.Debug.Log("auction log: no mail header after loot", tostring(index))
     return
   end
-  local key = tostring(header.subject) .. tostring(header.money) .. tostring(header.daysLeft) .. tostring(index)
-  local seen = handledMail[key]
-  if seen and GetTime() - seen < MAIL_REPEAT then
+  local invoice = blizzard.Invoice(index)
+  local key = mailKey(index, header, invoice)
+  if handledMail[key] then
     return
   end
   local at = mailTime(header.daysLeft)
-  local invoice = blizzard.Invoice(index)
   if invoice and invoice.type == "seller" then
-    handledMail[key] = GetTime()
+    handledMail[key] = true
     local itemID = itemIDFor(invoice.itemName)
     if itemID and invoice.units then
       ns.AuctionLog.RecordMailSale(log(), {
@@ -278,7 +285,7 @@ local function onMailLoot(index)
   end
   local expired = blizzard.ExpiredSubject()
   if expired and header.subject and header.subject:find(expired, 1, true) then
-    handledMail[key] = GetTime()
+    handledMail[key] = true
     local attachment = blizzard.Attachment(index)
     if not attachment then
       ns.Debug.Log("auction log: expired mail with no attachment after loot", tostring(index))

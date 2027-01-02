@@ -167,9 +167,9 @@ MarginatorDB.strategy = { preset = "classic", dials = { [dialName] = value } }  
 - Cancel: the hook adds the ID to `pendingCancels` for 30s. `TrackOwned` records the cancel when the auction leaves the owned list, with or without the hook. `AUCTION_CANCELED` only asks for the list again.
 - Call `QueryOwned()` after each confirmed post and each recorded cancel, so the snapshot knows new auction IDs.
 - Live sale: only from `AuctionLog.TrackOwned` at an open AH, recorded at `time()`. Updates while the AH is closed are ignored. The sale notice by name is not used.
-- Sale mail: `type == "seller"` goes to `RecordMailSale`, with `at = time() + (daysLeft - 30) * 86400`.
+- Sale mail: `type == "seller"` goes to `RecordMailSale`, with `at = time() + (daysLeft - 30) * 86400`, never later than now.
 - Expired mail: a subject matching `ExpiredSubject()` records an expire with `Attachment(index)`'s item and units, at the backdated time.
-- One mail can fire both hooks. Skip a mail already handled this mailbox visit, keyed by `subject .. money .. daysLeft .. index`; clear the set on `MAIL_SHOW`.
+- One mail can be looted more than once: both hooks fire, and a slow mail is asked for again (doubled on Jan 1). Skip a mail already handled this mailbox visit, keyed by index, inbox counts, subject, gross and units; clear the set on `MAIL_SHOW`. The inbox count drops once a mail is gone, so identical mails still count.
 - Owned-auction updates go through `AuctionLog.TrackOwned`. Its `track` is reset on `AUCTION_HOUSE_SHOW`.
 - Register `AUCTION_HOUSE_AUCTION_CREATED`, `AUCTION_MULTISELL_UPDATE`, `AUCTION_CANCELED`, `OWNED_AUCTIONS_UPDATED` and `MAIL_SHOW` in the `Main/Events.lua` list. `OnAuctionHouseShow` resets the previous snapshot and calls `QueryOwned()`.
 

@@ -10,14 +10,14 @@ local CONTRACT = contracts.Blizzard
 local EXTRA = {
   "UnitName", "GetRealmName", "GetMoney", "ProfessionsFrameTabSideBar", "HideUIPanel", "GetCVarBool",
   "Item", "C_AuctionHouse", "hooksecurefunc",
-  "GetInboxInvoiceInfo", "GetInboxHeaderInfo", "GetInboxItem", "TakeInboxMoney", "TakeInboxItem",
+  "GetInboxInvoiceInfo", "GetInboxHeaderInfo", "GetInboxItem", "GetInboxNumItems", "TakeInboxMoney", "TakeInboxItem",
   "AutoLootMailItem", "AUCTION_EXPIRED_MAIL_SUBJECT",
 }
 
 local FUNCTIONS = {
   "GetSpellBaseCooldown", "UnitCastingInfo", "GetProfessions", "GetProfessionInfo", "GetItemCount",
   "UnitName", "GetRealmName", "GetMoney", "HideUIPanel", "GetCVarBool",
-  "GetInboxInvoiceInfo", "GetInboxHeaderInfo", "GetInboxItem", "TakeInboxMoney", "TakeInboxItem",
+  "GetInboxInvoiceInfo", "GetInboxHeaderInfo", "GetInboxItem", "GetInboxNumItems", "TakeInboxMoney", "TakeInboxItem",
   "AutoLootMailItem", "hooksecurefunc",
 }
 local NAMESPACES = { "C_TradeSkillUI", "C_Container", "C_Item", "C_Spell", "Item", "C_AuctionHouse" }
@@ -264,6 +264,7 @@ describe("Blizzard adapter contract", function()
           return nil, nil, "Auction House", "Auction successful: Flask of the Titans", 47620, 0, 29.5
         end
       end
+      _G.GetInboxNumItems = function() return 50, 63 end
       _G.GetInboxItem = function(index, attachment)
         if index == 2 and attachment == 1 then
           return "Flask of the Titans", 13510, 134829, 4
@@ -328,6 +329,12 @@ describe("Blizzard adapter contract", function()
       assert.same({ itemID = 13510, units = 4 }, adapter.Attachment(2))
       assert.is_nil(adapter.Attachment(1))
       assert.equal("Auction expired: ", adapter.ExpiredSubject())
+    end)
+
+    it("MailCount gives mails shown and in all, and nil without the API", function()
+      assert.same({ 50, 63 }, { adapter.MailCount() })
+      _G.GetInboxNumItems = nil
+      assert.is_nil(helper.loadAddon().Integrations.Blizzard.MailCount())
     end)
   end)
 

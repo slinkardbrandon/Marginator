@@ -7,7 +7,7 @@ describe("Auction log events", function()
   local TITANS, WISDOM, LINEN = 13510, 13511, 2589
   local ns, handlers, blizzard, clock, money, owned, timers
   local onPost, onCancel, onLoot, queries
-  local mails
+  local mails, mailCount
 
   local function events()
     return ns.GetAuctionLog().events
@@ -15,6 +15,7 @@ describe("Auction log events", function()
 
   before_each(function()
     clock, money, owned, timers, queries, mails = 100, 10000, {}, {}, 0, {}
+    mailCount = 10
     _G.MarginatorDB = { auctionLogs = {}, snapshots = {} }
     _G.time = function() return NOW end
     _G.GetTime = function() return clock end
@@ -43,6 +44,7 @@ describe("Auction log events", function()
     blizzard.Header = function(index) return mails[index] and mails[index].header end
     blizzard.Invoice = function(index) return mails[index] and mails[index].invoice end
     blizzard.Attachment = function(index) return mails[index] and mails[index].attachment end
+    blizzard.MailCount = function() return mailCount, mailCount end
     blizzard.ExpiredSubject = function() return "Auction expired: " end
     for _, file in ipairs({ "Storage.lua", "AuctionEvents.lua" }) do
       assert(loadfile("Main/" .. file))("Marginator", ns)
@@ -232,9 +234,34 @@ describe("Auction log events", function()
       invoice = { type = "seller", itemName = "Flask of Distilled Wisdom", gross = 10000, cut = 500, units = 1 },
     }
     onLoot(1)
-    clock = clock + 2
+    mailCount = 9
     onLoot(1)
     assert.equal(2, #events())
+  end)
+
+  it("counts a slow sale mail once when it is looted again later", function()
+    mails[1] = {
+      header = { subject = "Auction successful: Flask of Distilled Wisdom", money = 9500, daysLeft = 29 },
+      invoice = { type = "seller", itemName = "Flask of Distilled Wisdom", gross = 10000, cut = 500, units = 1 },
+    }
+    onLoot(1)
+    clock = clock + 2
+    mails[1].header.money = 0
+    mails[1].header.daysLeft = 28.99
+    onLoot(1)
+    assert.equal(1, #events())
+  end)
+
+  it("counts a slow expired mail once, and never dates it in the future", function()
+    mails[1] = {
+      header = { subject = "Auction expired: Flask of the Titans", money = 0, daysLeft = 30.04 },
+      attachment = { itemID = TITANS, units = 10 },
+    }
+    onLoot(1)
+    clock = clock + 2
+    onLoot(1)
+    assert.equal(1, #events())
+    assert.equal(NOW, events()[1].at)
   end)
 
   it("records an unmatched sale mail as a mail sale at the backdated time", function()

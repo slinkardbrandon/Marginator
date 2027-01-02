@@ -28,6 +28,14 @@ local FENCES = {
   HideUIPanel = "Integrations/Blizzard/",
   ProfessionsFrameTabSideBar = "Integrations/Blizzard/",
   GetCVarBool = "Integrations/Blizzard/",
+  GetInboxInvoiceInfo = "Integrations/Blizzard/",
+  GetInboxHeaderInfo = "Integrations/Blizzard/",
+  GetInboxItem = "Integrations/Blizzard/",
+  GetInboxNumItems = "Integrations/Blizzard/",
+  TakeInboxMoney = "Integrations/Blizzard/",
+  TakeInboxItem = "Integrations/Blizzard/",
+  AutoLootMailItem = "Integrations/Blizzard/",
+  AUCTION_EXPIRED_MAIL_SUBJECT = "Integrations/Blizzard/",
 }
 
 local SCANNED = { "Static", "Core", "Data", "Integrations", "UI", "Main" }

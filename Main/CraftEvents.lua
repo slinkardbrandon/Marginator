@@ -54,6 +54,7 @@ function handlers.AUCTION_HOUSE_SHOW()
   -- retries on every visit until the hook is in.
   ns.Integrations.Auctionator.HookCancellingTotals()
   ns.Hub.RefreshRecipe()
+  ns.AuctionEvents.OnAuctionHouseShow()
 end
 
 function handlers.AUCTION_HOUSE_CLOSED()

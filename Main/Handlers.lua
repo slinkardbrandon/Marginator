@@ -47,6 +47,7 @@ function handlers.ADDON_LOADED(name)
     ns.Batch.Init()
     ns.Hub.Init()
     ns.Tracker.Init()
+    ns.AuctionEvents.OnAddonLoaded()
   end
   if MarginatorDB then
     initUI()
@@ -101,4 +102,7 @@ handlers.BAG_UPDATE_DELAYED = refreshQueue
 handlers.BANKFRAME_OPENED = refreshQueue
 handlers.BANKFRAME_CLOSED = refreshQueue
 -- Picks are capped by gold on hand.
-handlers.PLAYER_MONEY = ns.RequestRefresh
+function handlers.PLAYER_MONEY()
+  ns.AuctionEvents.OnMoney()
+  ns.RequestRefresh()
+end

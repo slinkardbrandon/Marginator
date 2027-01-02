@@ -107,6 +107,10 @@ local function capture()
   snapshots[professionID] = snapshot
   pruneDropped(snapshots, professionID)
   ns.Debug.Log("snapshot saved", name, signature)
+  -- Main/AuctionEvents.lua logs only items a known recipe makes.
+  if ns.RebuildCraftedSet then
+    ns.RebuildCraftedSet()
+  end
   return true
 end
 

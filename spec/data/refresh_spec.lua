@@ -34,6 +34,7 @@ describe("Price refresh", function()
     ns.Style = { Chat = noop }
     ns.Hub = { Init = noop, IsShown = function() return hubShown end }
     ns.Tracker = { Init = noop }
+    ns.AuctionEvents = { OnAddonLoaded = noop }
     ns.Batch = { Init = noop, Refresh = counter("batch") }
     ns.CraftLogList = { Refresh = counter("craftLog") }
     ns.GetCraftLog = function() return {} end

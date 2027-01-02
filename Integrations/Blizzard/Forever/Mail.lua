@@ -67,6 +67,15 @@ function Adapter.Header(index)
   }
 end
 
+-- Mails shown and mails in all, or nil. Both drop once a looted mail is gone.
+function Adapter.MailCount()
+  local shown, total = call(GetInboxNumItems)
+  if type(shown) ~= "number" then
+    return nil
+  end
+  return shown, type(total) == "number" and total or shown
+end
+
 -- { itemID, units } of the mail's first attachment, or nil.
 function Adapter.Attachment(index)
   local _, itemID, _, count = call(GetInboxItem, index, 1)

@@ -31,6 +31,7 @@ local FENCES = {
   GetInboxInvoiceInfo = "Integrations/Blizzard/",
   GetInboxHeaderInfo = "Integrations/Blizzard/",
   GetInboxItem = "Integrations/Blizzard/",
+  GetInboxNumItems = "Integrations/Blizzard/",
   TakeInboxMoney = "Integrations/Blizzard/",
   TakeInboxItem = "Integrations/Blizzard/",
   AutoLootMailItem = "Integrations/Blizzard/",

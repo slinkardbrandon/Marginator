@@ -1,0 +1,9 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Script file="Init.lua"/>
+  <Script file="Presets.lua"/>
+  <Script file="Demand.lua"/>
+  <Script file="Quantity.lua"/>
+  <Script file="TimeCost.lua"/>
+  <Script file="Rank.lua"/>
+  <Script file="Run.lua"/>
+</Ui>

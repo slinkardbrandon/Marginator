@@ -81,6 +81,20 @@ A short list of what to make and how many. For each recipe it shows the suggeste
 - Without TradeSkillMaster there is no sales data, so the quantity shows `?` and the list ranks by profit per craft.
 - A footer shows how old the Auctionator scan and the TSM prices are. Past three hours it turns orange and tells you to rescan or `/reload`.
 
+#### Strategies (beta)
+
+The rules above are the Classic strategy, the default. Other presets rank the list differently. Pick one with `/marginator preset`.
+
+| Preset | Plays like |
+| --- | --- |
+| Classic | The rules above: TSM's sales per day, ranked by total profit. |
+| Peddler | Your own sales per hour listed, ranked by gold per hour, with your time worth 30g an hour. |
+| Merchant Prince | Your own sales per hour listed, ranked by profit, smaller stock of each item. |
+| Hermit | Your own sales per hour listed, ranked by gold per hour, with your time worth 100g an hour. Fewer, smaller picks. |
+
+- The new presets read Marginator's own auction log. Until an item has a few hours of your own listings, they lean on TSM's region data, and the row shows a grey `TSM` tag. The tooltip says how many hours of your own it has.
+- An item with neither your own sales nor TSM data is left out, unless it is a cooldown recipe.
+
 ### Queue
 
 The build queue holds one batch per character and tracks each recipe until it is ready to list. It has its own icon on the left of the window. While a batch is running and the Queue isn't on screen, a small tracker shows the same rows and errands, so it can follow you to the auction house, a vendor and the bank.
@@ -154,6 +168,10 @@ The list sorts by Profit by default.
 | `/marginator slow <0-100>` | Set the sale rate, in percent, below which a recipe counts as a slow seller. Default 40. Needs TSM. |
 | `/marginator spike <0-1000>` | Set how far above its usual price, in percent, a listing still sells at the listing. Default 50. `0` always uses the usual price when the listing is higher. |
 | `/marginator font <8-24>` | Set the font size. Default 14. Takes effect after `/reload`. |
+| `/marginator preset` | Print the current Craft today strategy. |
+| `/marginator preset <classic\|peddler\|prince\|hermit>` | Switch the Craft today strategy. Clears any dials you changed. |
+| `/marginator dial <name> <number>` | Change one strategy dial, such as `worthOfHour 50` (gold per hour of your time). `/marginator dial` lists them. |
+| `/marginator hassle <recipeID> <gold>` | Charge a recipe a hassle tax per craft in the ranking. `0` removes it. |
 
 ### Learn
 

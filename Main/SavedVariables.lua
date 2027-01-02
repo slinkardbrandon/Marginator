@@ -33,6 +33,15 @@ local function initSavedVariables()
   MarginatorDB.craftLogs = MarginatorDB.craftLogs or {}
   -- Auction logs, keyed by character.
   MarginatorDB.auctionLogs = MarginatorDB.auctionLogs or {}
+  -- Craft today's strategy: a preset key and the dials changed from it
+  -- (Core/Strategy/Presets.lua).
+  if type(MarginatorDB.strategy) ~= "table" then
+    MarginatorDB.strategy = { preset = "classic", dials = {} }
+  end
+  MarginatorDB.strategy.preset = MarginatorDB.strategy.preset or "classic"
+  if type(MarginatorDB.strategy.dials) ~= "table" then
+    MarginatorDB.strategy.dials = {}
+  end
   -- The recipe panel beside the profession window, until its x is clicked.
   if MarginatorDB.recipePanelShown == nil then
     MarginatorDB.recipePanelShown = true

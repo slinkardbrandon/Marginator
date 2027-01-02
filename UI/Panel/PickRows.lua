@@ -6,6 +6,9 @@ local internal = Panel.internal
 local Style = ns.Style
 local COLORS = Style.COLORS
 
+-- Width of the "TSM" tag beside a pick's name, at the base font size.
+local BASE_BADGE_WIDTH = 30
+
 local function quantityText(pick)
   if pick.quantity == nil then
     return "?"
@@ -89,6 +92,16 @@ local function buildPickRow(row)
   row.Quantity:SetAllPoints(row.Make)
   offset = offset + Panel.quantityWidth
 
+  -- "TSM": this pick's demand leans on TSM's region data, not the player's
+  -- own sales. Shown only when the pick says so.
+  row.Badge = Style.CreateText(row, "GameFontHighlight", "RIGHT", Panel.fontSize - 2)
+  row.Badge:SetWidth(Style.Scaled(BASE_BADGE_WIDTH, Panel.fontSize))
+  row.Badge:SetPoint("RIGHT", row, "RIGHT", -offset, 0)
+  row.Badge:SetText("TSM")
+  Style.SetColor(row.Badge, COLORS.GREY)
+  row.Badge:Hide()
+  row.nameRight = offset
+
   row.Name = Style.CreateText(row, "GameFontHighlight", "LEFT", Panel.fontSize)
   row.Name:SetPoint("LEFT", row, "LEFT", 2, 0)
   row.Name:SetPoint("RIGHT", row, "RIGHT", -offset, 0)
@@ -109,6 +122,12 @@ local function initPickRow(row, pick)
   internal.closeQuantityBox(row)
   row.pick = pick
   row.Name:SetText(internal.recipeLabel(pick.result))
+  -- The name gives up room to the badge only while it shows.
+  local badgeRoom = pick.fromTSM and row.Badge:GetWidth() or 0
+  row.Badge:SetShown(pick.fromTSM == true)
+  row.Name:ClearAllPoints()
+  row.Name:SetPoint("LEFT", row, "LEFT", 2, 0)
+  row.Name:SetPoint("RIGHT", row, "RIGHT", -(row.nameRight + badgeRoom), 0)
   row.Quantity:SetText(quantityText(pick))
   row.Spend:SetText(GetMoneyString(pick.spend))
   row.Total:SetText(GetMoneyString(pick.total))

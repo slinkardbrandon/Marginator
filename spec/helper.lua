@@ -122,7 +122,9 @@ end
 --              recent = {[itemID]=copper},
 --              recipes = { Recipe, ... }, afterCut, thinMargin, maxDepth,
 --              dismissed = {[recipeID]=true}, overrides = {[recipeID]=quantity},
---              cooldowns = {[recipeID]={group, seconds}} }
+--              cooldowns = {[recipeID]={group, seconds}},
+--              market = {[itemID]={ soldPerDay, available, own }},
+--              strategy = Strategy.Resolve(...), castMs = {[recipeID]=ms} }
 function helper.ctx(overrides)
   overrides = overrides or {}
   local auction = overrides.auction or {}
@@ -158,6 +160,8 @@ function helper.ctx(overrides)
     overrides = overrides.overrides,
     money = overrides.money,
     cooldowns = overrides.cooldowns,
+    strategy = overrides.strategy,
+    getCastTime = overrides.castMs and function(recipeID) return overrides.castMs[recipeID] end,
   }
 end
 
